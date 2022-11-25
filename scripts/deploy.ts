@@ -11,14 +11,15 @@ async function main() {
 
   [owner] = await ethers.getSigners();
 
-  token = await new SampleToken__factory(owner).deploy(
-    convertWithDecimal(1, 10 ** 8)
-  );
-  let contract = await token.deployed();
-  let block = await contract.provider?.getBlockNumber();
+  token = await new SampleToken__factory(owner).deploy(1000);
 
-  console.log(`Dev Token Contract: ${token.address}`);
-  console.log(`Block Number: ${block.toString()}`);
+  let contract = await token.deployed();
+  let blockNumber = await (
+    await contract.provider.getTransactionReceipt(token.deployTransaction.hash)
+  ).blockNumber;
+
+  console.log(`Sample Token Contract: ${token.address}`);
+  console.log(`Block Number: ${blockNumber.toString()}`);
 }
 
 main()
