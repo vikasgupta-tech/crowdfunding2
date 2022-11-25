@@ -16,44 +16,89 @@ export default {
     localhost: {
       url: "http://127.0.0.1:8545",
     },
-    rinkeby: {
-      url: `https://eth-rinkeby.alchemyapi.io/v2/${process.env.ALCHEMY_API_KEY}`,
+    goerli: {
+      url: `https://eth-goerli.g.alchemy.com/v2/${process.env.GOERLI_API_KEY}`,
       accounts: [process.env.PRIVATE_KEY],
-      // accounts: {
-      //   mnemonic: process.env.TESTNET_MNEMONIC,
-      // },
+    },
+    sepolia: {
+      url: `https://sepolia.infura.io/v3/${process.env.SEPOLIA_API_KEY}`,
+      accounts: [process.env.PRIVATE_KEY],
     },
     testnet: {
-      url: "https://data-seed-prebsc-1-s1.binance.org:8545/",
+      url: "https://bsctestapi.terminet.io/rpc",
       chainId: 97,
       accounts: [process.env.PRIVATE_KEY],
-      // accounts: {
-      //   mnemonic: process.env.TESTNET_MNEMONIC,
-      // },
     },
-    hardhat: {
-      accounts: {
-        mnemonic: process.env.TESTNET_MNEMONIC,
-        count: 1500,
-      },
-      chainId: 1337,
-      gas: 10000000,
-      // gasPrice: 1,
-      blockGasLimit: 10000000,
-      allowUnlimitedContractSize: true,
-    },
-    BinanceMainnet: {
-      url: "https://bsc-dataseed.binance.org/",
-      chainId: 56,
-      gasPrice: 20000000000,
+    mumbai: {
+      url: "https://rpc-mumbai.matic.today",
+      chainId: 80001,
       accounts: {
         mnemonic: process.env.MNEMONIC,
       },
     },
+    avalanche: {
+      url: "https://api.avax-test.network/ext/bc/C/rpc",
+      chainId: 43113,
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+      },
+    },
+    fantom: {
+      url: "https://rpc.testnet.fantom.network/",
+      chainId: 4002,
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+      },
+    },
+    BinanceMainnet: {
+      url: "https://bsc-dataseed.binance.org/",
+      chainId: 56,
+      // accounts: [process.env.PRIVATE_KEY],
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+      },
+    },
+    EthereumMainnet: {
+      url: `https://mainnet.infura.io/v3/${process.env.INFURA_ETH_MAIN_API_KEY}`,
+      // accounts: [process.env.PRIVATE_KEY],
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+      },
+    },
+    PolygonMainnet: {
+      url: `https://polygon-rpc.com/`,
+      chainId: 137,
+      // accounts: [process.env.PRIVATE_KEY],
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+      },
+    },
+    AvalancheMainnet: {
+      url: "https://avalanche-mainnet.infura.io",
+      chainId: 43114,
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+      },
+    },
+    FantomMainnet: {
+      url: "https://rpc.ftm.tools/",
+      chainId: 250,
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+      },
+    },
+    hardhat: {
+      accounts: {
+        mnemonic: process.env.MNEMONIC,
+        count: 1500,
+      },
+      chainId: 1337,
+      allowUnlimitedContractSize: true,
+    },
   },
 
   etherscan: {
-    apiKey: process.env.ETHERSCAN_API_FOR_TESTNET,
+    apiKey: process.env.ETHERSCAN_API_FOR_ETHEREUM,
   },
 
   solidity: {
