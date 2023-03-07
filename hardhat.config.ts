@@ -1,6 +1,8 @@
 import "@nomicfoundation/hardhat-toolbox";
 import { task } from "hardhat/config";
 import dotenv from "dotenv";
+import "solidity-coverage";
+import "hardhat-contract-sizer";
 
 dotenv.config();
 task("accounts", "Prints the list of accounts", async (args, hre) => {
@@ -98,7 +100,19 @@ export default {
   },
 
   etherscan: {
-    apiKey: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+    apiKey: {
+      goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      testnet: process.env.ETHERSCAN_API_FOR_BSC,
+      mumbai: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      EthereumMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      PolygonMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      AvalancheMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      FantomMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM
+    }
   },
 
   solidity: {
@@ -108,6 +122,12 @@ export default {
         enabled: true,
         runs: 200,
       },
+    },
+    contractSizer: {
+      alphaSort: true,
+      disambiguatePaths: false,
+      runOnCompile: false,
+      strict: true,
     },
   },
 

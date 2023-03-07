@@ -12,8 +12,8 @@ npm install
 
 ### Customize .env file
 
-Give your account mnemonic in TESTNET_MNEMONIC \
-Give your etherscan api key for rinkeby in ETHERSCAN_API_FOR_RINKEBY. You can create it from [here](https://etherscan.io/). Its important for verification. \
+Give your account mnemonic in MNEMONIC \
+Give your etherscan api key for Goerli in ETHERSCAN_API_FOR_RINKEBY. You can create it from [here](https://etherscan.io/). Its important for verification. \
 Give your alchemy api key in ALCHEMY_API_KEY.Get it from [here](https://auth.alchemyapi.io/).\
 Give your ethersacn api key for bscscan in ETHERSCAN_API_FOR_TESTNET. You can create it from [here](https://bscscan.com/myapikey). Its important for verification.
 
@@ -32,6 +32,13 @@ npx hardhat compile
 ```bash
 npx hardhat test
 ```
+
+## coverage
+
+```bash
+npx hardhat coverage
+```
+
 
 ## Clean artifacts and cache
 
