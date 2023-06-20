@@ -1,10 +1,10 @@
-import { SampleToken, SampleToken__factory } from "../typechain";
+import { Oris, Oris__factory } from "../typechain";
 import { ethers } from "hardhat";
 import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/signers";
 import { convertWithDecimal } from "../test/utilities/utilities";
 import fs from "fs";
 
-let token: SampleToken;
+let token: Oris;
 let owner: SignerWithAddress;
 
 async function main() {
@@ -12,14 +12,16 @@ async function main() {
 
   [owner] = await ethers.getSigners();
 
-  token = await new SampleToken__factory(owner).deploy(1000);
+  token = await new Oris__factory(owner).deploy();
+
+  await token.mint("0x9b253263DA5c8C564c2E9A04719aFbd7c6A6540A",10000000000,1681712898)
 
   let contract = await token.deployed();
   let blockNumber = await (
     await contract.provider.getTransactionReceipt(token.deployTransaction.hash)
   ).blockNumber;
 
-  console.log(`Sample Token Contract: ${token.address}`);
+  console.log(`Oris Token Contract: ${token.address}`);
   console.log(`Block Number: ${blockNumber.toString()}`);
 }
 

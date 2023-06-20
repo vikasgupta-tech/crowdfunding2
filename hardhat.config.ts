@@ -32,11 +32,9 @@ export default {
       accounts: [process.env.PRIVATE_KEY],
     },
     mumbai: {
-      url: "https://rpc-mumbai.matic.today",
+      url: "https://rpc.ankr.com/polygon_mumbai",
       chainId: 80001,
-      accounts: {
-        mnemonic: process.env.MNEMONIC,
-      },
+      accounts: [process.env.PRIVATE_KEY],
     },
     avalanche: {
       url: "https://api.avax-test.network/ext/bc/C/rpc",
@@ -104,7 +102,7 @@ export default {
       goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       testnet: process.env.ETHERSCAN_API_FOR_BSC,
-      mumbai: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      polygonMumbai: process.env.ETHERSCAN_API_FOR_POLYGON,
       avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
@@ -116,7 +114,7 @@ export default {
   },
 
   solidity: {
-    version: "0.8.17",
+    version: "0.8.14",
     settings: {
       optimizer: {
         enabled: true,
