@@ -2,7 +2,7 @@ import { ethers } from "hardhat";
 var BigNumber = require("big-number");
 
 const abi = require("ethereumjs-abi");
-const AbiCoder = ethers.utils.AbiCoder;
+const AbiCoder = ethers.AbiCoder;
 const ADDRESS_PREFIX_REGEX = /^(41)/;
 
 export async function mineBlocks(
@@ -34,14 +34,14 @@ export function getCreate2Address(
   const create2Inputs = [
     "0xff",
     factoryAddress,
-    ethers.utils.keccak256(
-      ethers.utils.solidityPack(["address", "address"], [token0, token1])
+    ethers.keccak256(
+      ethers.solidityPacked(["address", "address"], [token0, token1])
     ),
-    ethers.utils.keccak256(bytecode),
+    ethers.keccak256(bytecode),
   ];
   const sanitizedInputs = `0x${create2Inputs.map((i) => i.slice(2)).join("")}`;
-  return ethers.utils.getAddress(
-    `0x${ethers.utils.keccak256(sanitizedInputs).slice(-40)}`
+  return ethers.getAddress(
+    `0x${ethers.keccak256(sanitizedInputs).slice(-40)}`
   );
 }
 

@@ -114,7 +114,7 @@ export default {
   },
 
   solidity: {
-    version: "0.8.14",
+    version: "0.8.20",
     settings: {
       optimizer: {
         enabled: true,
@@ -131,7 +131,7 @@ export default {
 
   typechain: {
     outDir: "typechain",
-    target: "ethers-v5",
+    target: "ethers-v6",
   },
 
   gasReporter: {
