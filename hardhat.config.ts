@@ -27,13 +27,18 @@ export default {
       accounts: [process.env.PRIVATE_KEY],
     },
     testnet: {
-      url: "https://bsctestapi.terminet.io/rpc",
+      url: "https://bsc-testnet.blockpi.network/v1/rpc/public",
       chainId: 97,
       accounts: [process.env.PRIVATE_KEY],
     },
     mumbai: {
       url: "https://rpc.ankr.com/polygon_mumbai",
       chainId: 80001,
+      accounts: [process.env.PRIVATE_KEY],
+    },
+    polygonAmoy: {
+      url: "https://polygon-amoy.blockpi.network/v1/rpc/public",
+      chainId: 80002,
       accounts: [process.env.PRIVATE_KEY],
     },
     avalanche: {
@@ -99,18 +104,28 @@ export default {
 
   etherscan: {
     apiKey: {
-      goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      testnet: process.env.ETHERSCAN_API_FOR_BSC,
-      polygonMumbai: process.env.ETHERSCAN_API_FOR_POLYGON,
-      avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      EthereumMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      PolygonMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      AvalancheMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      FantomMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM
-    }
+      // goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // testnet: process.env.ETHERSCAN_API_FOR_BSC,
+      polygonAmoy: process.env.POLYGON_API,
+      // avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // EthereumMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // PolygonMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // AvalancheMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      // FantomMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM
+    },
+    customChains: [
+      {
+        network: "polygonAmoy",
+        chainId: 80002,
+        urls: {
+          apiURL: "https://api-amoy.polygonscan.com/api",
+          browserURL: "https://amoy.polygonscan.com/",
+        },
+      },
+    ],
   },
 
   solidity: {
