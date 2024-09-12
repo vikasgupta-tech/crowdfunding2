@@ -10,6 +10,8 @@ import "./libraries/TransferHelper.sol";
 import "./BasicSusuFund.sol";
 import "./SusumiPlusToken.sol";
 
+import "hardhat/console.sol";
+
 contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
     uint8 public fundType;
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
@@ -77,6 +79,7 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
             _isNftRequired
         );
         emit EnableDisableFund(fundType, address(this), _isEnable);
+        console.log("susumi token price ----> ",susumiPlusToken.price());
     }
 
     function createSusuFund(
@@ -85,6 +88,7 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         string memory _nftMetadata,
         bytes memory _uniqueId
     ) external {
+        console.log("1");
         address _fundCreator = msg.sender;
         if (latestFundCreated[_fundCreator] != address(0)) {
             BasicSusuFund basciSusu = BasicSusuFund(
@@ -98,29 +102,33 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
                 "You can not create new fund till fund has been expired or matured."
             );
         }
-
+        console.log("1");
+        console.log("SUSMI TOKEN PRICE",susumiPlusToken.price());
         require(
             _fundValue >= keyFundParams.minFundValue &&
                 _fundValue <= keyFundParams.maxFundValue,
             "Fund value must be the range of minimum  and maximum threshold."
         );
-
+        console.log("1");
         require(
             _numSlots >= keyFundParams.minSlots &&
                 _numSlots <= keyFundParams.maxSlots,
             "Number of slots must be range of the minimum and maximum threshold."
         );
 
+        console.log("1");
         // Calculate the Initial Stake
         uint256 _initialStake = getStakeAmountToCreateFund(
             _fundValue,
             _numSlots,
             keyFundParams.susuValueMultiplier
         );
+        console.log("_initialStake",_initialStake);
+        console.log("allowences", susumiPlusToken.allowance(_fundCreator, address(this)));
         require(
             susumiPlusToken.allowance(_fundCreator, address(this)) >=
                 _initialStake,
-            "User doesn't has enough balances."
+            "User doesn't has provide allowences."
         );
         require(
             susumiPlusToken.balanceOf(_fundCreator) >= _initialStake,
@@ -136,6 +144,7 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         details.tenor = keyFundParams.tenor;
         details.vestingDays = keyFundParams.vestingDays;
         details.slots = _numSlots;
+        details.fundType=fundType;
         details.susumiPlusToken = SusumiPlusToken(susumiPlusToken);
         details.centralRegistry = CentralRegistry(centralRegistry);
         details.fundCreator = _fundCreator;
@@ -144,11 +153,10 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         details.nftMetadata = _nftMetadata;
 
         BasicSusuFund newFund = new BasicSusuFund(address(USDT), details);
-
-        // Register the new fund in the Central Registry
-        centralRegistry.registerFactoryContract(address(newFund));
-        // bytes32 hash = keccak256(abi.encodePacked(address(newFund)));
-        centralRegistry.whitelistContract(address(newFund));
+        console.log("heeeeeeeeeeeeee");
+         console.log("register factory");
+        centralRegistry.whitelistContract(fundType,address(newFund));
+        console.log("register whitelist");
         latestFundCreated[_fundCreator] = address(newFund);
         //SUSU+ Token will transfer in new fund contract;
         TransferHelper.safeTransferFrom(
@@ -179,10 +187,11 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         uint256 _multiplier
     ) public view returns (uint256) {
         uint256 _slotValue = (_fundValue / _numSlots) * _multiplier;
-
+        //    uint256 _usdtToUsd=USDTOracle.latestAnswer();
+        uint256 _usdtToUsd = 10 ** 8; //for testing
         return
-            ((_slotValue * USDTOracle.latestAnswer()) /
-                susumiPlusToken.price()) * 10 ** 18;
+            ((_slotValue * _usdtToUsd) / susumiPlusToken.price()) *
+            10 ** susumiPlusToken.decimals();
     }
 
     function setKeyFundParmas(

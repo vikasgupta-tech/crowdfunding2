@@ -10,6 +10,7 @@ import "@openzeppelin/contracts/access/AccessControl.sol";
 import "./BasicSusuFund.sol";
 import "./CentralRegistry.sol";
 import "./interface/ISusumiPlusToken.sol";
+import "hardhat/console.sol";
 
 contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
@@ -29,42 +30,50 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
     address public RESERVEFUND = 0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
 
+
     constructor(
         address _USDT,
         address _centralRegistry
+
     ) ERC20("Susumi Plus", "SUSU+") {
         centralRegistry = CentralRegistry(_centralRegistry);
-        uint256 decimalFactors = (10 * decimals());
+        uint256 decimalFactors = (10 ** decimals());
         MAX_TOKEN = 1_000_000_000_000 * decimalFactors;
         price = 100000; //0.001
         USDT = ITOKEN20(_USDT);
-        perpetualFundRemainingTokens = (9500 * MAX_TOKEN) / 10000; //95% allocated to Perpetual Fund
+        perpetualFundRemainingTokens =
+            ((95 * MAX_TOKEN) / 100) *
+            decimalFactors; //95% allocated to Perpetual Fund
         PERPETUAL_FUND_USDT_VALUE = 950000000 * 10 ** USDT.decimals();
 
-        uint256 marketingFundRemainingTokens = ((700 * MAX_TOKEN) / 100000) *
-            decimals();
-        uint256 swappingFundRemainingTokens = ((300 * MAX_TOKEN) / 100000) *
-            decimals();
-        uint256 liquidityFundRemainingTokens = ((1000 * MAX_TOKEN) / 10000) *
-            decimals();
-        uint256 team_investorFundRemainingTokens = ((1500 * MAX_TOKEN) /
-            100000) * decimals();
-        uint256 reserveFundRemainingTokens = ((1500 * MAX_TOKEN) / 100000) *
-            decimals();
+        uint256 marketingFundRemainingTokens = ((7 * MAX_TOKEN) / 1000);
+
+        uint256 swappingFundRemainingTokens = ((3 * MAX_TOKEN) / 1000);
+        uint256 liquidityFundRemainingTokens = ((1 * MAX_TOKEN) / 100); 
+           
+        uint256 team_investorFundRemainingTokens = ((15 * MAX_TOKEN) / 1000);
+            
+        uint256 reserveFundRemainingTokens = ((15 * MAX_TOKEN) / 1000); 
+        
         _mint(MARKETINGFUND, marketingFundRemainingTokens);
         _mint(SWAPPINGFUND, swappingFundRemainingTokens);
         _mint(LIQUIDITYFUND, liquidityFundRemainingTokens);
         _mint(TEAM_INVESTORFUND, team_investorFundRemainingTokens);
-        _mint(RESERVEFUND, reserveFundRemainingTokens);
+        // _mint(RESERVEFUND, reserveFundRemainingTokens);
+
+        //For testing purpose 
+        _mint(msg.sender,reserveFundRemainingTokens);
     }
 
     function mint(
         address _recipient,
         uint256 _amount,
+        uint8 _fundType,
         BasicSusuFund _basicSusuFund
     ) external nonReentrant {
         require(_recipient != address(0), "Invalid address");
         require(_amount > 0, "Invalid amount");
+        console.log("totalSupply()", totalSupply());
         require(totalSupply() + _amount <= MAX_TOKEN, "Exceeds maximum supply");
         require(
             _amount <= perpetualFundRemainingTokens,
@@ -74,7 +83,7 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         // Is the fund whitelisted
         basicSusuFund = _basicSusuFund;
         require(
-            centralRegistry.whitelistedContracts(address(_basicSusuFund)),
+            centralRegistry.whitelistedContracts(_fundType,address(_basicSusuFund)),
             "Fund is not whitelisted"
         );
 
@@ -93,5 +102,9 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         _burn(msg.sender, _amount);
         perpetualFundRemainingTokens -= _amount;
         updateReferencePrice();
+    }
+
+    function decimals() public view override returns(uint8){
+        return 18;
     }
 }

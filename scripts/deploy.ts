@@ -26,7 +26,7 @@ let usdt: TOKEN;
 let owner: SignerWithAddress;
 
 async function main() {
-   await extractAbi();
+  await extractAbi();
   console.log("Deployment Started..");
 
   [owner] = await ethers.getSigners();
@@ -96,9 +96,9 @@ async function main() {
     susumiPlusToken.getAddress(),
     usdt.getAddress()
   );
-    // investor = await new InvestorPanel__factory(owner).attach(
-    //   "0xbfb4C0dA0B8c22d54480bf60CD1F121267C2AA61"
-    // );
+  // investor = await new InvestorPanel__factory(owner).attach(
+  //   "0xbfb4C0dA0B8c22d54480bf60CD1F121267C2AA61"
+  // );
   let contract4 = await investor.deploymentTransaction();
 
   let blockNumber4 = await(
@@ -120,16 +120,16 @@ async function main() {
 
   //   console.log("USDT contract verify");
 
-    // await hre.run("verify:verify", {
-    //   //Deployed contract address
-    //   address:(await  centralRegistry.getAddress()),
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await centralRegistry.getAddress(),
 
-    //   //Pass arguments as string and comma seprated values
-    //   constructorArguments: [],
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [],
 
-    //   //Path of your main contract.
-    //   contract: "contracts/CentralRegistry.sol:CentralRegistry",
-    // });
+    //Path of your main contract.
+    contract: "contracts/CentralRegistry.sol:CentralRegistry",
+  });
 
   console.log("Central registry contract verify");
 
@@ -180,6 +180,29 @@ async function main() {
     contract: "contracts/InvestorPanel.sol:InvestorPanel",
   });
   console.log("Investor Panel contract verify");
+
+  //Lets add factory in central registry
+
+  await centralRegistry
+    .connect(owner)
+    .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+
+  console.log("register factory");
+
+  await susumiPlusToken
+    .connect(owner)
+    .approve(
+      await basicSusuFundFactory.getAddress(),
+      convertWithDecimal(10000000000, 10 ** 18)
+    );
+
+  console.log("approval done");
+
+  await basicSusuFundFactory
+    .connect(owner)
+    .createSusuFund(convertWithDecimal(20, 10 ** 6), 12, "vikas", "0x");
+
+  console.log("fuind created");
 }
 
 // ABI Extraction

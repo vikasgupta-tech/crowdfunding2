@@ -11,6 +11,7 @@ library BasicSusuFundLib{
         uint64 vestingDays;
         uint64 platformFeePercentage;
         uint32 slots;
+        uint fundType;
         SusumiPlusToken susumiPlusToken;
         CentralRegistry centralRegistry;
         address fundCreator;

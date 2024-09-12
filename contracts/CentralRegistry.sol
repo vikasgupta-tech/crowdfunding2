@@ -15,8 +15,8 @@ import "hardhat/console.sol";
 contract CentralRegistry is AccessControl ,ICentralRegistry{
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     bytes32 public constant WHITELISTED_CONTRACT_ROLE = keccak256("WHITELISTED_CONTRACT_ROLE");
-    mapping(address => bool) public factoryContracts;
-    mapping(address => bool) public whitelistedContracts;
+    mapping(uint8 =>mapping(address=>bool)) public factoryContracts;
+    mapping(uint8 =>mapping(address=>bool)) public whitelistedContracts;
 
     constructor()  {
         _grantRole(WHITELISTED_CONTRACT_ROLE, msg.sender);
@@ -24,27 +24,32 @@ contract CentralRegistry is AccessControl ,ICentralRegistry{
     }
 
     function registerFactoryContract(
+        uint8 _fundType,
         address _factoryContract
     ) external onlyRole(ADMIN_ROLE){
-        factoryContracts[_factoryContract] = true;
+        console.log("Register _factoryContract",_factoryContract);
+        factoryContracts[_fundType][_factoryContract] = true;
+        // console.log("isfactoryContracts",factoryContracts[_factoryContract]);
         emit FactoryContractRegistered(_factoryContract);
     }
 
-    function whitelistContract(address _contract) external  {
-        console.log("_contract call",msg.sender);
+    function whitelistContract(uint8 _fundType,address _contract) external  {
+        // console.log("iaushdlkuhwlkqj_contract call",_contract);
         require(
-            factoryContracts[_contract],
+            factoryContracts[_fundType][msg.sender],
             "Caller is not an authorized factory contract"
         );
-        whitelistedContracts[_contract] = true;
+
+        whitelistedContracts[_fundType] [_contract]= true;
         _grantRole(WHITELISTED_CONTRACT_ROLE, _contract); // DEVNOTE: Old code that seems unecessary
         emit ContractWhitelisted(_contract);
     }
 
     function removeContractFromWhitelist(
+        uint8 _fundType,
         address _contract
     ) external  {
-        whitelistedContracts[_contract] = false;
+        whitelistedContracts[_fundType] [_contract]= false;
         _revokeRole(WHITELISTED_CONTRACT_ROLE, _contract); // DEVNOTE: Old code that seems unecessary
         emit ContractRemovedFromWhitelist(_contract);
     }

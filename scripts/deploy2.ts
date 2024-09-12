@@ -47,7 +47,7 @@ async function main() {
   //Deploy central registory contract
   // centralRegistry = await new CentralRegistry__factory(owner).deploy();
   centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0xd7E31E7Ae609C056264197b9b68092C5C9c59393"
+    "0x492B70fc76667BB02d3CD3f61E56eb4B00823977"
   );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
@@ -63,7 +63,7 @@ async function main() {
   //     await centralRegistry.getAddress()
   //   );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0xA499F4223486fAfe15a5F0e8Fc11d39A7a5be031"
+    "0xAa364f46e2338694d5f8Fb208fB5358dA92EbfA2"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -80,7 +80,7 @@ async function main() {
   //     await usdt.getAddress()
   //   );
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0x7952FE903046B1A3157cb768Dd2127bdDAd30564"
+    "0xFb50B43A30B8612Fa6B0f55735fCe76fAf56889B"
   );
   let contract3 = await basicSusuFundFactory.waitForDeployment();
   await sleep(5000);
@@ -100,7 +100,7 @@ async function main() {
   //   );
 
   investor = await new InvestorPanel__factory(owner).attach(
-    "0xa817d69Def4cb88eAB49336BC590AfFfB824BdE9"
+    "0x891F2514580f832DEc9fd79fE7d6FB604f8940Ad"
   );
   let contract4 = await investor.deploymentTransaction();
 
@@ -109,6 +109,28 @@ async function main() {
   )?.blockNumber;
   console.log("investor Contract:", await investor.getAddress());
   console.log("investor blocknumber", blockNumber4?.toString());
+
+
+  // await centralRegistry
+  //   .connect(owner)
+  //   .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+
+  console.log("register factory");
+
+  await susumiPlusToken
+    .connect(owner)
+    .approve(
+      await basicSusuFundFactory.getAddress(),
+      convertWithDecimal(1000000000000, 10 ** 18)
+    );
+
+  console.log("approval done");
+
+  await basicSusuFundFactory
+    .connect(owner)
+    .createSusuFund(convertWithDecimal(20, 10 ** 6), 12, "vikas", "0x");
+
+  console.log("fuind created");
 
     // await hre.run("verify:verify", {
     //   //Deployed contract address
@@ -123,34 +145,34 @@ async function main() {
 
     // console.log("USDT contract verify");
 
-    // await hre.run("verify:verify", {
-    //   //Deployed contract address
-    //   address:(await  centralRegistry.getAddress()),
+    await hre.run("verify:verify", {
+      //Deployed contract address
+      address:(await  centralRegistry.getAddress()),
 
-    //   //Pass arguments as string and comma seprated values
-    //   constructorArguments: [],
+      //Pass arguments as string and comma seprated values
+      constructorArguments: [],
 
-    //   //Path of your main contract.
-    //   contract: "contracts/CentralRegistry.sol:CentralRegistry",
-    // });
+      //Path of your main contract.
+      contract: "contracts/CentralRegistry.sol:CentralRegistry",
+    });
 
-  // console.log("Central registry contract verify");
+  console.log("Central registry contract verify");
 
-  // await hre.run("verify:verify", {
-  //   //Deployed contract address
-  //   address: await susumiPlusToken.getAddress(),
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await susumiPlusToken.getAddress(),
 
-  //   //Pass arguments as string and comma seprated values
-  //   constructorArguments: [
-  //     await usdt.getAddress(),
-  //     await centralRegistry.getAddress(),
-  //   ],
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [
+      await usdt.getAddress(),
+      await centralRegistry.getAddress(),
+    ],
 
-  //   //Path of your main contract.
-  //   contract: "contracts/SusumiPlusToken.sol:SusumiPlusToken",
-  // });
+    //Path of your main contract.
+    contract: "contracts/SusumiPlusToken.sol:SusumiPlusToken",
+  });
 
-  // console.log("SUSUMI PLUS TOKEN VERIFY");
+  console.log("SUSUMI PLUS TOKEN VERIFY");
 
   await hre.run("verify:verify", {
     //Deployed contract address

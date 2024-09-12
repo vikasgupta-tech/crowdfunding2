@@ -35,6 +35,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
     uint256 platformFeePercentage;
     uint64 relaunchTimeDelay;
     uint32 public startTime;
+    uint8 fundType;
     string public nftMetadata;
     bytes public uniqueId;
     bool public fundMatured;
@@ -60,7 +61,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
         fundValue = slotValue * (slots);
         fundMakeUpBalance = fundValue;
         totalReceivedDonations = 0;
-
+        
         tenor = _BasicSusuFundInfo.tenor;
         uniqueId = _BasicSusuFundInfo.uniqueId; // Assign the unique ID
 
