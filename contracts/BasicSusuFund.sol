@@ -13,6 +13,7 @@ import "./interface/IBasicSusuFund.sol";
 contract BasicSusuFund is AccessControl, IBasicSusuFund {
     using BasicSusuFundLib for BasicSusuFundLib.BasicSusuFundInfo;
     using BasicSusuFundLib for BasicSusuFundLib.VestingSchedule;
+    using BasicSusuFundLib for BasicSusuFundLib.donor;
 
     bytes32 public constant CREATOR_ROLE = keccak256("CREATOR_ROLE");
     SusumiPlusToken public susumiPlusToken;
@@ -20,7 +21,6 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
     ITOKEN20 public USDT;
     address public fundCreator;
     address public platfromFeesReceiver;
-    address[] public donationAddresses;
     uint256 public fundValue;
     uint256 public fundMakeUpBalance;
     uint256 totalReceivedDonations;
@@ -35,13 +35,14 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
     uint256 platformFeePercentage;
     uint64 relaunchTimeDelay;
     uint32 public startTime;
+    uint32 public donatorCount;
     uint8 fundType;
     string public nftMetadata;
     bytes public uniqueId;
     bool public fundMatured;
     bool public fundExpired;
     bool public fundTerminated;
-    mapping(address => uint256) Donations;
+    mapping(address => BasicSusuFundLib.donor) public isDonator;
     constructor(
         address _USDT,
         BasicSusuFundLib.BasicSusuFundInfo memory _BasicSusuFundInfo
@@ -61,7 +62,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
         fundValue = slotValue * (slots);
         fundMakeUpBalance = fundValue;
         totalReceivedDonations = 0;
-        
+
         tenor = _BasicSusuFundInfo.tenor;
         uniqueId = _BasicSusuFundInfo.uniqueId; // Assign the unique ID
 
@@ -91,6 +92,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
             _amount == slotValue,
             "Donation amount equal the fund slot value"
         );
+        totalReceivedDonations += _amount;
 
         if (totalReceivedDonations == slotValue) {
             fundMatured = true;
@@ -100,12 +102,12 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
         if (startTime + tenor <= block.timestamp) {
             fundExpired = true;
         } else revert("Fund has been expired");
-
-        require(Donations[_donor] == 0, "You have already donate");
+        BasicSusuFundLib.donor storage donor = isDonator[_donor];
+        require(donor.isDonated, "You have already donate");
         require(!fundMatured, "Fund has already matured");
-        totalReceivedDonations += _amount;
-        Donations[_donor] = _amount;
-        donationAddresses.push(_donor);
+        donor.isDonated = true;
+        donor.donationAmount = _amount;
+        donatorCount++;
 
         TransferHelper.safeTransferFrom(
             address(USDT),
@@ -114,12 +116,13 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
             _amount
         );
 
-        emit DonationReceived(_donor, _amount);
+        emit DonationReceived(_donor, address(this), _amount, fundType);
     }
 
-    function claimUSDT() external {
+    function creatorClaimUSDT() external {
+        address _creator = msg.sender;
         require(
-            fundCreator == msg.sender,
+            fundCreator == _creator,
             "Only fund creator has access to claim USDT."
         );
 
@@ -137,6 +140,59 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
             fundCreator,
             fundCreatorAmount
         );
+
+        emit ClaimCreatorUSDT(_creator, address(this), fundCreatorAmount, fees);
+    }
+
+    function creatorClaimSUSUToken() external {
+        address _creator = msg.sender;
+        uint256 susuBalances = susumiPlusToken.balanceOf(address(this));
+        require(
+            fundCreator == _creator,
+            "Only fund creator has access to claim SUSU+ token"
+        );
+        require(fundMatured, "Fund is mature !You can't claim SUSU+ token");
+        require(
+            fundTerminated,
+            "Fund is not terminated!You can't claim SUSU+ token"
+        );
+        TransferHelper.safeTransfer(
+            address(susumiPlusToken),
+            fundCreator,
+            susuBalances
+        );
+        emit ClaimCreatorSUSUToken(fundCreator, address(this), susuBalances);
+    }
+
+    function donatorClaimUSDT() external {
+        address _donor = msg.sender;
+        uint256 _expirationTime = startTime + tenor;
+        BasicSusuFundLib.donor storage donor = isDonator[_donor];
+        require(
+            donor.isDonated,
+            "Sorry!You are not donor .You can't claim USDT"
+        );
+        require(fundTerminated, "Fund is not terminated!You can't claim USDT");
+        require(fundMatured, "Fund is mature!You can't claim USDT");
+        require(
+            _expirationTime >= block.timestamp,
+            "Fund is live!You can't claim USDT"
+        );
+        require(
+            donor.donationAmount <= USDT.balanceOf(address(this)),
+            "Contract does't have enough USDT balances"
+        );
+        donor.isDonated = false;
+        donor.donationAmount = 0;
+        totalReceivedDonations-=donor.donationAmount;
+        donatorCount--;
+        TransferHelper.safeTransfer(
+            address(USDT),
+            _donor,
+            donor.donationAmount
+        );
+
+        emit DonorClaimUSDT(_donor, address(this), donor.donationAmount);
     }
 
     function terminateFund() external {
@@ -170,11 +226,19 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund {
         );
         require(
             !fundTerminated,
-            "Fund is already mature !You can't relaunch Fund"
+            "Fund is already terminated !You can't relaunch Fund"
+        );
+        require(
+            _expirationTime >= block.timestamp,
+            "Fund is active !You can't relaunch."
         );
         require(
             block.timestamp >= _expirationTime + relaunchTimeDelay,
             "You cant' relaunch fund ! wait 24 hours "
         );
+        startTime = uint32(block.timestamp);
+        tenor = 30 days;
+
+        emit FundRelaunch(address(this), _user, uint64(block.timestamp));
     }
 }

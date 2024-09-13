@@ -27,4 +27,8 @@ library BasicSusuFundLib{
         uint256 duration;
         bool isStaked;
     }
+    struct donor{
+       bool isDonated;
+       uint256 donationAmount;
+    }
 }

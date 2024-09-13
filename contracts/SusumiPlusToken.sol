@@ -104,7 +104,7 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         updateReferencePrice();
     }
 
-    function decimals() public view override returns(uint8){
+    function decimals() public pure override returns(uint8){
         return 18;
     }
 }
