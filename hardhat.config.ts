@@ -106,8 +106,8 @@ export default {
     apiKey: {
       // goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // testnet: process.env.ETHERSCAN_API_FOR_BSC,
-      polygonAmoy: process.env.POLYGON_API,
+      bscTestnet: process.env.ETHERSCAN_API_FOR_BSC,
+      // polygonAmoy: process.env.POLYGON_API,
       // avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,

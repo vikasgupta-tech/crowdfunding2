@@ -35,15 +35,15 @@ async function main() {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
   // Deploy USDT token
-  // usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
-  usdt = await new TOKEN__factory(owner).attach(
-    "0xB6693ed0bCf460A0210A954Be3A2740eB18FdD5e"
-  );
+  usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
+  // usdt = await new TOKEN__factory(owner).attach(
+  //   "0xB6693ed0bCf460A0210A954Be3A2740eB18FdD5e"
+  // );
   let contract11 = await usdt.waitForDeployment();
   console.log("USDT Contract", await contract11.getAddress());
   // //Mint USDT token
-  // await usdt.mint(owner.getAddress(), convertWithDecimal(10000000000, 10 ** 6));
-  // await sleep(5000);
+  await usdt.mint(owner.getAddress(), convertWithDecimal(10000000000, 10 ** 6));
+  await sleep(5000);
 
   //Deploy central registory contract
   centralRegistry = await new CentralRegistry__factory(owner).deploy();
@@ -107,18 +107,18 @@ async function main() {
   console.log("investor Contract:", await investor.getAddress());
   console.log("investor blocknumber", blockNumber4?.toString());
 
-  //   await hre.run("verify:verify", {
-  //     //Deployed contract address
-  //     address: await usdt.getAddress(),
+    await hre.run("verify:verify", {
+      //Deployed contract address
+      address: await usdt.getAddress(),
 
-  //     //Pass arguments as string and comma seprated values
-  //     constructorArguments: ["USDT", "USDT", 6],
+      //Pass arguments as string and comma seprated values
+      constructorArguments: ["USDT", "USDT", 6],
 
-  //     //Path of your main contract.
-  //     contract: "contracts/Token.sol:TOKEN",
-  //   });
+      //Path of your main contract.
+      contract: "contracts/Token.sol:TOKEN",
+    });
 
-  //   console.log("USDT contract verify");
+    console.log("USDT contract verify");
 
   await hre.run("verify:verify", {
     //Deployed contract address
@@ -200,7 +200,12 @@ async function main() {
 
   await basicSusuFundFactory
     .connect(owner)
-    .createSusuFund(convertWithDecimal(20, 10 ** 6), 12, "vikas", "0x");
+    .createSusuFund(
+      convertWithDecimal(120, 10 ** 8),
+      12,
+      "vikas",
+      "0x66e3d01444aa27cbe68f9cb5"
+    );
 
   console.log("fuind created");
 }

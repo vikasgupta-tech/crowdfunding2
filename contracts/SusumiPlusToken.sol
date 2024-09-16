@@ -39,7 +39,7 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         centralRegistry = CentralRegistry(_centralRegistry);
         uint256 decimalFactors = (10 ** decimals());
         MAX_TOKEN = 1_000_000_000_000 * decimalFactors;
-        price = 100000; //0.001
+        price = 100000; //0.001$
         USDT = ITOKEN20(_USDT);
         perpetualFundRemainingTokens =
             ((95 * MAX_TOKEN) / 100) *
