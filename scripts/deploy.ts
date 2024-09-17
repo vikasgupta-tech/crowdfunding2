@@ -52,7 +52,7 @@ async function main() {
   //  );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
-  let blockNumber1 = await(
+  let blockNumber1 = await (
     await contract1.deploymentTransaction()
   )?.blockNumber;
   console.log("centralRegistry Contract:", await centralRegistry.getAddress());
@@ -68,7 +68,7 @@ async function main() {
   //  );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
-  let blockNumber2 = await(
+  let blockNumber2 = await (
     await contract2.deploymentTransaction()
   )?.blockNumber;
   console.log("susumiPlusToken Contract:", await susumiPlusToken.getAddress());
@@ -82,7 +82,7 @@ async function main() {
   );
   let contract3 = await basicSusuFundFactory.waitForDeployment();
   await sleep(5000);
-  let blockNumber3 = await(
+  let blockNumber3 = await (
     await contract3.deploymentTransaction()
   )?.blockNumber;
   console.log(
@@ -101,24 +101,24 @@ async function main() {
   // );
   let contract4 = await investor.deploymentTransaction();
 
-  let blockNumber4 = await(
+  let blockNumber4 = await (
     await contract3.deploymentTransaction()
   )?.blockNumber;
   console.log("investor Contract:", await investor.getAddress());
   console.log("investor blocknumber", blockNumber4?.toString());
 
-    await hre.run("verify:verify", {
-      //Deployed contract address
-      address: await usdt.getAddress(),
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await usdt.getAddress(),
 
-      //Pass arguments as string and comma seprated values
-      constructorArguments: ["USDT", "USDT", 6],
+    //Pass arguments as string and comma seprated values
+    constructorArguments: ["USDT", "USDT", 6],
 
-      //Path of your main contract.
-      contract: "contracts/Token.sol:TOKEN",
-    });
+    //Path of your main contract.
+    contract: "contracts/Token.sol:TOKEN",
+  });
 
-    console.log("USDT contract verify");
+  console.log("USDT contract verify");
 
   await hre.run("verify:verify", {
     //Deployed contract address
@@ -183,11 +183,15 @@ async function main() {
 
   //Lets add factory in central registry
 
+  await sleep(5000);
+
   await centralRegistry
     .connect(owner)
     .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
 
   console.log("register factory");
+
+  await sleep(5000);
 
   await susumiPlusToken
     .connect(owner)
@@ -197,8 +201,9 @@ async function main() {
     );
 
   console.log("approval done");
+  await sleep(5000);
 
-  await basicSusuFundFactory
+  await await basicSusuFundFactory
     .connect(owner)
     .createSusuFund(
       convertWithDecimal(120, 10 ** 8),

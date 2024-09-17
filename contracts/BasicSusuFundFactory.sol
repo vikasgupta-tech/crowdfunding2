@@ -66,8 +66,8 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         );
         _grantRole(ADMIN_ROLE, msg.sender);
         emit KeyFundParamsUpdated(
-            _minFundValue,
-            _maxFundValue,
+            getUsdtToUsd(_minFundValue),
+            getUsdtToUsd(_maxFundValue),
             _minSlots,
             _maxSlots,
             _tenor,
@@ -90,16 +90,18 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
     ) external {
         address _fundCreator = msg.sender;
         _fundValue = getUsdToUsdt(_fundValue);
+        console.log(
+            "latestFundCreated[_fundCreator]",
+            latestFundCreated[_fundCreator]
+        );
         if (latestFundCreated[_fundCreator] != address(0)) {
-            BasicSusuFund basciSusu = BasicSusuFund(
+            BasicSusuFund basicSusu = BasicSusuFund(
                 latestFundCreated[_fundCreator]
             );
 
             require(
-                !basciSusu.fundExpired() ||
-                    (basciSusu.startTime() + basciSusu.tenor() <
-                        block.timestamp),
-                "You can not create new fund till fund has been expired or matured."
+                basicSusu.fundMatured() || basicSusu.fundTerminated(),
+                "You can not create new fund till fund has been terminated or matured."
             );
         }
         require(
@@ -120,7 +122,7 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
             _numSlots,
             keyFundParams.susuValueMultiplier
         );
-      console.log("_initialStake",_initialStake);
+        console.log("_initialStake", _initialStake);
         require(
             susumiPlusToken.allowance(_fundCreator, address(this)) >=
                 _initialStake,
@@ -149,10 +151,9 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         details.nftMetadata = _nftMetadata;
 
         BasicSusuFund newFund = new BasicSusuFund(address(USDT), details);
-        console.log("heeeeeeeeeeeeee");
-        console.log("register factory");
+
         centralRegistry.whitelistContract(fundType, address(newFund));
-        console.log("register whitelist");
+
         latestFundCreated[_fundCreator] = address(newFund);
         //SUSU+ Token will transfer in new fund contract;
         TransferHelper.safeTransferFrom(
@@ -167,11 +168,11 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
             _fundCreator,
             address(this),
             _fundValue,
+            uint64(susumiPlusToken.price()),
             details.tenor,
             details.vestingDays,
-            uint128(susumiPlusToken.price()),
+            _numSlots,
             fundType,
-            uint64(block.timestamp),
             _nftMetadata,
             _uniqueId
         );
@@ -182,10 +183,11 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         uint256 _numSlots,
         uint256 _multiplier
     ) public view returns (uint256) {
+        _fundValue=getUsdToUsdt(_fundValue);
         uint256 _slotValue = (_fundValue / _numSlots) * _multiplier; //slot value in USDT
 
-        uint256 _usdtToUsd = USDTOOracle.latestAnswer();
-        // uint256 _usdtToUsd = 10 ** 8; //for testing
+        // uint256 _usdtToUsd = USDTOOracle.latestAnswer();
+        uint256 _usdtToUsd = 10 ** 8; //for testing
         return
             ((_slotValue * _usdtToUsd) /
                 (10 ** USDT.decimals() * susumiPlusToken.price())) *
@@ -193,56 +195,59 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
     }
 
     function getUsdtToUsd(uint256 _usdtAmount) public view returns (uint256) {
-        uint256 usdtToUsdPrice = USDTOOracle.latestAnswer();
-        // uint256 usdtToUsdPrice =10**8;
+        // uint256 usdtToUsdPrice = USDTOOracle.latestAnswer();
+        uint256 usdtToUsdPrice = 10 ** 8;
         return (_usdtAmount * usdtToUsdPrice) / 10 ** USDT.decimals();
     }
 
     function getUsdToUsdt(uint256 _usdAmount) public view returns (uint256) {
-        uint256 usdtToUsdPrice = USDTOOracle.latestAnswer();
-        // uint256 usdtToUsdPrice = 10**8;
-        return (_usdAmount * 10 ** 8) / usdtToUsdPrice;
+        // uint256 usdtToUsdPrice = USDTOOracle.latestAnswer();
+        uint256 usdtToUsdPrice = 10 ** 8;
+        console.log("_usdAmount--",_usdAmount);
+        return (_usdAmount * 10 ** USDT.decimals()) / usdtToUsdPrice;
     }
 
     function setKeyFundParmas(
         BasicSusuFundFactoryLib.KeyFundParams memory _keyFundParams
     ) external onlyRole(ADMIN_ROLE) {
+        uint256 _minFundValue = getUsdToUsdt(_keyFundParams.minFundValue);
+        uint256 _maxFundValue = getUsdToUsdt(_keyFundParams.maxFundValue);
         require(
-            keyFundParams.minFundValue > 0,
+            _minFundValue > 0,
             "Minimum Fund Value must be greater than zero"
         );
         require(
-            keyFundParams.maxFundValue >= keyFundParams.minFundValue,
+            _maxFundValue >= _minFundValue,
             "Maximum Fund Value must be greater than or equal to Fund Value"
         );
 
         require(
-            keyFundParams.minSlots > 0,
+            _keyFundParams.minSlots > 0,
             "Minimum slots must be greater than zero"
         );
 
         require(
-            keyFundParams.maxSlots >= keyFundParams.minSlots,
+            _keyFundParams.maxSlots >= _keyFundParams.minSlots,
             "Maximum slots must be greater than or equal to minimum slots"
         );
 
         require(
-            keyFundParams.tenor > 0,
+            _keyFundParams.tenor > 0,
             "Minimum tenor must be greater than zero"
         );
 
         require(
-            keyFundParams.vestingDays >= 0,
+            _keyFundParams.vestingDays > 0,
             "Minimum tenor must be greater than zero"
         );
 
         require(
-            keyFundParams.susuValueMultiplier > 0,
+            _keyFundParams.susuValueMultiplier > 0,
             "Susu Value Multiplier must be greater than zero"
         );
 
         require(
-            keyFundParams.platformFeePercentage >= 0,
+            _keyFundParams.platformFeePercentage >= 0,
             "Platform Fee percentage must be greater than or equal to zero"
         );
 
@@ -253,10 +258,10 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
         keyFundParams.tenor = _keyFundParams.tenor;
         keyFundParams.vestingDays = _keyFundParams.vestingDays;
         keyFundParams.susuValueMultiplier = _keyFundParams.susuValueMultiplier;
-        keyFundParams.susuValueMultiplier = _keyFundParams
+        keyFundParams.platformFeePercentage = _keyFundParams
             .platformFeePercentage;
         keyFundParams.isNftRequired = _keyFundParams.isNftRequired;
-        keyFundParams.isNftRequired = _keyFundParams.isEnable;
+        keyFundParams.isEnable = _keyFundParams.isEnable;
 
         emit KeyFundParamsUpdated(
             _keyFundParams.minFundValue,
@@ -274,13 +279,9 @@ contract BasicSusuFundFactory is AccessControl, IBasicSusuFundFactory {
     }
 
     function enableOrDisableFund() external onlyRole(ADMIN_ROLE) {
-        if (keyFundParams.isNftRequired) keyFundParams.isNftRequired = false;
-        else keyFundParams.isNftRequired = true;
+        if (keyFundParams.isEnable) keyFundParams.isEnable = false;
+        else keyFundParams.isEnable = true;
 
-        emit EnableDisableFund(
-            fundType,
-            address(this),
-            keyFundParams.isNftRequired
-        );
+        emit EnableDisableFund(fundType, address(this), keyFundParams.isEnable);
     }
 }

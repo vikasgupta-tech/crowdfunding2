@@ -36,7 +36,7 @@ async function main() {
   // Deploy USDT token
   // usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
   usdt = await new TOKEN__factory(owner).attach(
-    "0x7BD5aDC51a556c699B4bc8D4063bf29d944FBDA0"
+    "0x274501bc4A35295A4B89a6345957a843e8F05e27"
   );
   let contract11 = await usdt.waitForDeployment();
   console.log("USDT Contract", await contract11.getAddress());
@@ -47,7 +47,7 @@ async function main() {
   //Deploy central registory contract
   // centralRegistry = await new CentralRegistry__factory(owner).deploy();
   centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0x770578B5D65f0eB9D842Dd210D448498f846fA39"
+    "0xDaFF0b9f6Ff2bB5A5e9EA72c17DCeAF1A0C2c3fD"
   );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
@@ -63,7 +63,7 @@ async function main() {
   //     await centralRegistry.getAddress()
   //   );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0xeb9078263483a98D53eF6C47F078564F3A82D9F2"
+    "0x5C7Ec80B900FD2F4C43E2Aa3FC7A339BE45FaB42"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -100,7 +100,7 @@ async function main() {
   //   );
 
   investor = await new InvestorPanel__factory(owner).attach(
-    "0x7F42c37c5CCFe53560bA27806bFAFBce327EC25d"
+    "0x5Ad7dFD54207bf0410e26b7fBe2782CAf6Ee1ebd"
   );
   let contract4 = await investor.deploymentTransaction();
 
