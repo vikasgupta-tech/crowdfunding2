@@ -30,11 +30,9 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
     address public RESERVEFUND = 0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
 
-
     constructor(
         address _USDT,
         address _centralRegistry
-
     ) ERC20("Susumi Plus", "SUSU+") {
         centralRegistry = CentralRegistry(_centralRegistry);
         uint256 decimalFactors = (10 ** decimals());
@@ -49,20 +47,28 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         uint256 marketingFundRemainingTokens = ((7 * MAX_TOKEN) / 1000);
 
         uint256 swappingFundRemainingTokens = ((3 * MAX_TOKEN) / 1000);
-        uint256 liquidityFundRemainingTokens = ((1 * MAX_TOKEN) / 100); 
-           
+        uint256 liquidityFundRemainingTokens = ((1 * MAX_TOKEN) / 100);
+
         uint256 team_investorFundRemainingTokens = ((15 * MAX_TOKEN) / 1000);
-            
-        uint256 reserveFundRemainingTokens = ((15 * MAX_TOKEN) / 1000); 
-        
+
+        uint256 reserveFundRemainingTokens = ((15 * MAX_TOKEN) / 1000);
+
         _mint(MARKETINGFUND, marketingFundRemainingTokens);
         _mint(SWAPPINGFUND, swappingFundRemainingTokens);
         _mint(LIQUIDITYFUND, liquidityFundRemainingTokens);
         _mint(TEAM_INVESTORFUND, team_investorFundRemainingTokens);
         // _mint(RESERVEFUND, reserveFundRemainingTokens);
 
-        //For testing purpose 
-        _mint(msg.sender,reserveFundRemainingTokens);
+        //For testing purpose
+        _mint(0x56c63dE19799ba91D4F93D485e4B9cE1A2C1254D, 1000000 * 10 ** 18);
+
+        _mint(0x5e68dBBa71746Bc172Ad6c075e7Efa96260EfBd9, 1000000 * 10 ** 18);
+
+        _mint(0x2974F082b5A4Da331A94946559b4F959A6083dca, 1000000 * 10 ** 18);
+
+        _mint(0xbc1E68213f6c92e9171cAB2A1ea9348d1Dec749c, 1000000 * 10 ** 18);
+
+        _mint(msg.sender, 1000000 * 10 ** 18);
     }
 
     function mint(
@@ -83,7 +89,10 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         // Is the fund whitelisted
         basicSusuFund = _basicSusuFund;
         require(
-            centralRegistry.whitelistedContracts(_fundType,address(_basicSusuFund)),
+            centralRegistry.whitelistedContracts(
+                _fundType,
+                address(_basicSusuFund)
+            ),
             "Fund is not whitelisted"
         );
 
@@ -104,7 +113,7 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         updateReferencePrice();
     }
 
-    function decimals() public pure override returns(uint8){
+    function decimals() public pure override returns (uint8) {
         return 18;
     }
 }

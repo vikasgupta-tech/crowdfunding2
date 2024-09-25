@@ -29,9 +29,74 @@ interface IBasicSusuFundFactory {
         bytes uniqueId
     );
 
+    event CreatorStake(
+       address creator,
+       address fundTypeFactoryAddress,
+       uint256 stakingAmount,
+       uint64  stakingTime,
+       uint8 fundType,
+       bytes uniqueId
+
+    );
+
     event EnableDisableFund(
         uint8 fundType,
         address FundTypeFactoryAddress,
         bool isEnable
+    );
+
+    event DonationReceived(
+        address indexed fundAddress,
+        address indexed donor,
+        uint256 amount,
+        uint8 fundType,
+        bytes fundId
+    );
+    event RewardTokensRequested(address indexed recipient, uint256 amount);
+    event RewardTokensDistributed(address indexed recipient, uint256 amount);
+    event InitialStakeClaimed(address indexed recipient, uint256 amount);
+    event NFTMetadataTagged(address indexed recipient, string metadata);
+    event PlatformFeesDistributed(
+        uint256 investorPanelAmount,
+        uint256 operationsAmount,
+        uint256 reserveAmount,
+        uint256 gasTankAmount,
+        uint256 nftRoyaltyAmount
+    );
+    event GasFeePaid(address indexed user, uint256 amount);
+    event PlatformFeePaid(address indexed user, uint256 amount);
+    event FundMatured();
+    event TerminatedFund(
+        address indexed fundAddress,
+        address indexed creator,
+        uint64 terminationTime,
+        bool fundTerminated,
+        bytes fundId
+    );
+
+    event RelaunchFund(
+        address indexed fundAddress,
+        address indexed creator,
+        uint64 relaunchTime,
+         bytes fundId
+    );
+    event CreatorClaimUSDT(
+        address indexed fundAddress,
+        address indexed creator,
+        uint256 claimAmount,
+        uint256 fees,
+        bytes fundId
+    );
+    event CreatorWithdrawSUSUToken(
+        address indexed fundAddress,
+        address indexed creator,
+        uint256 withdrawAmount,
+        bytes fundId
+    );
+    event DonorWithdrawUSDT(
+        address indexed fundAddress,
+        address indexed donor,
+        uint256 donorWithdrawAmount,
+        bytes fundId
     );
 }

@@ -5,6 +5,8 @@ import {
   SusumiPlusToken__factory,
   BasicSusuFundFactory,
   BasicSusuFundFactory__factory,
+  BasicSusuFund,
+  BasicSusuFund__factory,
   InvestorPanel,
   InvestorPanel__factory,
   TOKEN,
@@ -20,6 +22,7 @@ describe("Test", async () => {
   let centralRegistry: CentralRegistry;
   let susumiPlusToken: SusumiPlusToken;
   let factory: BasicSusuFundFactory;
+  let basicSusuFund: BasicSusuFund;
   let investor: InvestorPanel;
   let usdt: TOKEN;
   let owner: SignerWithAddress;
@@ -42,9 +45,16 @@ describe("Test", async () => {
       await usdt.getAddress(),
       await centralRegistry.getAddress()
     );
+
+    //Deploy master basicsusufund
+    basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
+  
+  
+     
     // console.log("susumiPlusToken",( await susumiPlusToken.getAddress()));
     //Deploy BASICSUSUFUND FACTORY CONTRACT
     factory = await new BasicSusuFundFactory__factory(owner).deploy(
+      await basicSusuFund.getAddress(),
       await susumiPlusToken.getAddress(),
       await centralRegistry.getAddress(),
       await usdt.getAddress()
@@ -87,7 +97,7 @@ describe("Test", async () => {
   });
 
   describe("Create Susu Fund", function () {
-        const newParams = {
+        let newParams = {
           minFundValue: convertWithDecimal(20,10**8),//ethers.utils.parseUnits("20", 6),
           maxFundValue: convertWithDecimal(1000,10**8),//ethers.utils.parseUnits("1000", 6),
           minSlots: 10,
@@ -101,7 +111,7 @@ describe("Test", async () => {
         };
     
      const fundDetails = {
-       fundValue:convertWithDecimal(20,10**8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+       fundValue:convertWithDecimal(200,10**8), //ethers.utils.parseUnits("100", 6), // 100 USDT
        numSlots: 12,
        nftMetadata: "ipfs://sample-nft",
        uniqueId:"0x" //ethers.utils.formatBytes32String("unique-id-123"),
@@ -112,10 +122,10 @@ describe("Test", async () => {
       const nftMetadata = "https://example.com/metadata";
       const uniqueId = "0x";
 
-      const _fundValue = await factory.getUsdToUsdt(fundValue);
+      
 
       let intialStake = await factory.getStakeAmountToCreateFund(
-        _fundValue,
+        fundValue,
         12,
         1
       );
@@ -123,9 +133,59 @@ describe("Test", async () => {
       await susumiPlusToken.approve(await factory.getAddress(), intialStake);
 
       await expect(
-        factory.createSusuFund(fundValue, numSlots, nftMetadata, uniqueId)
+        factory.connect(owner).createSusuFund(fundValue, numSlots, nftMetadata, uniqueId)
       ).to.emit(factory, "FundCreated");
     });
+
+    it("Create susufund with update values", async () => {
+       newParams = {
+        minFundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(2500, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 15,
+        maxSlots: 19,
+        tenor: 300,
+        vestingDays: 2592000,
+        susuValueMultiplier: 1,
+        platformFeePercentage: 900,
+        isNftRequired: false,
+        isEnable: true,
+      };
+
+      await expect(factory.setKeyFundParmas(newParams))
+        .to.emit(factory, "KeyFundParamsUpdated")
+        .withArgs(
+          newParams.minFundValue, // Expected minFundValue
+          newParams.maxFundValue, // Expected maxFundValue
+          newParams.minSlots, // Expected minSlots
+          newParams.maxSlots, // Expected maxSlots
+          newParams.tenor, // Expected tenor
+          newParams.vestingDays, // Expected vestingDays
+          newParams.susuValueMultiplier, // Expected susuValueMultiplier
+          newParams.platformFeePercentage, // Expected platformFeePercentage
+          1, // fundType (hardcoded as 1 in the constructor)
+          factory.getAddress(), // factoryAddress
+          newParams.isNftRequired // Expected isNftRequired
+        );
+      // Approve SUSU+ tokens for the fund creation
+      const initialStake = await factory.getStakeAmountToCreateFund(
+        fundDetails.fundValue,
+        15,
+        newParams.susuValueMultiplier
+      );
+
+      await susumiPlusToken.approve(await factory.getAddress(), initialStake);
+      // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
+
+      // Create the fund
+      await expect(
+        factory.createSusuFund(
+          fundDetails.fundValue,
+          15,
+          fundDetails.nftMetadata,
+          fundDetails.uniqueId
+        )
+      ).to.emit(factory, "FundCreated");
+    })
 
     it("Should create a new SusuFund successfully", async function () {
       // Approve SUSU+ tokens for the fund creation
@@ -134,10 +194,10 @@ describe("Test", async () => {
         fundDetails.numSlots,
         newParams.susuValueMultiplier
       );
-
+      console.log("initialStake", initialStake);
       await susumiPlusToken.approve((await factory.getAddress()), initialStake);
       // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
-
+      console.log("factory key params", (await factory.keyFundParams()));
       // Create the fund
       await expect(
         factory.createSusuFund(
@@ -190,10 +250,10 @@ describe("Test", async () => {
       const nftMetadata = "https://example.com/metadata";
       const uniqueId = "0x";
 
-      const _fundValue = await factory.getUsdToUsdt(fundValue);
-      console.log("_fundValue---", _fundValue);
+    
+
       let intialStake = await factory.getStakeAmountToCreateFund(
-        _fundValue,
+        fundValue,
         12,
         1
       );
@@ -203,7 +263,7 @@ describe("Test", async () => {
 
       await susumiPlusToken.approve(await factory.getAddress(), intialStake);
       await expect(
-        factory.createSusuFund(_fundValue, numSlots, nftMetadata, uniqueId)
+        factory.createSusuFund(fundValue, numSlots, nftMetadata, uniqueId)
       ).to.be.revertedWith(
         "You can not create new fund till fund has been terminated or matured."
       );
@@ -237,9 +297,9 @@ describe("Test", async () => {
       const nftMetadata = "https://example.com/metadata";
       const uniqueId = "0x";
 
-      const _fundValue = await factory.getUsdToUsdt(fundValue);
+      // const _fundValue = await factory.getUsdToUsdt(fundValue);
       let intialStake = await factory.getStakeAmountToCreateFund(
-        _fundValue,
+        fundValue,
         12,
         1
       );
@@ -372,8 +432,8 @@ describe("Test", async () => {
 
       // Verify that the keyFundParams struct is updated with the correct values
       const updatedParams = await factory.keyFundParams();
-      expect(updatedParams.minFundValue).to.equal(newParams.minFundValue);
-      expect(updatedParams.maxFundValue).to.equal(newParams.maxFundValue);
+      expect(updatedParams.minFundValue).to.equal(convertWithDecimal(20,10**6));
+      expect(updatedParams.maxFundValue).to.equal(convertWithDecimal(10000,10**6));
       expect(updatedParams.minSlots).to.equal(newParams.minSlots);
       expect(updatedParams.maxSlots).to.equal(newParams.maxSlots);
       expect(updatedParams.tenor).to.equal(newParams.tenor);
