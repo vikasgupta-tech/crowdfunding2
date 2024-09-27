@@ -11,7 +11,7 @@ var BigNumber = require("big-number");
 let centralRegistry: CentralRegistry;
 let owner: SignerWithAddress;
 
-describe("Test", async () => {
+describe("Central Registry Test", async () => {
   let centralRegistry: CentralRegistry;
   let owner: SignerWithAddress;
   let user1: SignerWithAddress;

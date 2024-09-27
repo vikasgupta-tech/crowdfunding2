@@ -38,17 +38,17 @@ async function main() {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
   // *****************Deploy USDT token *****************************
-  usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
-  // usdt = await new TOKEN__factory(owner).attach(
-  //   "0x46E90b8040BE1aFFf8e39A0062CFb04cD237393b"
-  // );
+  // usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
+  usdt = await new TOKEN__factory(owner).attach(
+    "0x940172739b32768E73F25bBd7Bf6f413dc2aE3Ff"
+  );
   let contract11 = await usdt.waitForDeployment();
   console.log("USDT Contract", await contract11.getAddress());
   // //Mint USDT token
-  await usdt.mint(
-    "0x8b5dfefd095eF2109b2989407165D92EcFAF9553",
-    convertWithDecimal(10000000000, 10 ** 6)
-  );
+  // await usdt.mint(
+  //   "0x8b5dfefd095eF2109b2989407165D92EcFAF9553",
+  //   convertWithDecimal(10000000000, 10 ** 6)
+  // );
   // await usdt.mint(owner.getAddress(), convertWithDecimal(10000000000, 10 ** 6));
   // await sleep(5000);
 
@@ -66,13 +66,13 @@ async function main() {
   console.log("centralRegistry blocknumber", blockNumber1?.toString());
 
   //********************Deploy SUSUMI PLUS Token ***************************8
-  susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
-    await usdt.getAddress(),
-    await centralRegistry.getAddress()
-  );
-  //  susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-  //    "0xBFf6D0C8d46a971652Cf2D1CDCA2bE3f7C141030"
-  //  );
+  // susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
+  //   await usdt.getAddress(),
+  //   await centralRegistry.getAddress()
+  // );
+   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
+     "0xBFf6D0C8d46a971652Cf2D1CDCA2bE3f7C141030"
+   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
   let blockNumber2 = await (
@@ -105,13 +105,13 @@ async function main() {
   console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
 
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  investor = await new InvestorPanel__factory(owner).deploy(
-    susumiPlusToken.getAddress(),
-    usdt.getAddress()
-  );
-  // investor = await new InvestorPanel__factory(owner).attach(
-  //   "0x7b91BAE4eeaF3aBA0556E1E562D6F1E48A0753c9"
+  // investor = await new InvestorPanel__factory(owner).deploy(
+  //   susumiPlusToken.getAddress(),
+  //   usdt.getAddress()
   // );
+  investor = await new InvestorPanel__factory(owner).attach(
+    "0x7b91BAE4eeaF3aBA0556E1E562D6F1E48A0753c9"
+  );
   let contract4 = await investor.deploymentTransaction();
 
   let blockNumber4 = await (
@@ -217,7 +217,7 @@ async function main() {
 
   console.log("register factory");
 
-  await sleep(5000);
+  // await sleep(5000);
 
   await susumiPlusToken
     .connect(owner)

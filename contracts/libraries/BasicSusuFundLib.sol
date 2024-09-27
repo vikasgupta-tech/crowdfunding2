@@ -16,6 +16,7 @@ library BasicSusuFundLib{
         CentralRegistry centralRegistry;
         address fundCreator;
         address platformFeesReceiver;
+        address signer;
         bytes uniqueId;
         string nftMetadata;
     }
@@ -28,7 +29,10 @@ library BasicSusuFundLib{
         bool isStaked;
     }
     struct donor{
-       bool isDonated;
        uint256 donationAmount;
+       uint256 susuTokenAllocated;
+       uint256 bonusToken;
+       uint256 vestingPercentage;
+       bool isDonated;
     }
 }

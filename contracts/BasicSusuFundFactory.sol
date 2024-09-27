@@ -9,6 +9,7 @@ import "./interface/IBasicSusuFundFactory.sol";
 import "./interface/OracleWrapper.sol";
 import "./interface/IBasicSusuFund.sol";
 import "./libraries/BasicSusuFundFactoryLib.sol";
+import "./libraries/BasicSusuFundLib.sol";
 import "./libraries/TransferHelper.sol";
 import "./BasicSusuFund.sol";
 import "./SusumiPlusToken.sol";
@@ -17,12 +18,14 @@ import "hardhat/console.sol";
 
 contract BasicSusuFundFactory is
     AccessControl,
+    ReentrancyGuard,
     IBasicSusuFundFactory,
     Initializable
 {
     uint8 public fundType;
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     using BasicSusuFundFactoryLib for BasicSusuFundFactoryLib.KeyFundParams;
+    using BasicSusuFundLib for BasicSusuFundLib.donor;
     // using BasicSusuFundLib for BasicSusuFundLib.BasicSusuFundInfo;
     SusumiPlusToken public susumiPlusToken;
     CentralRegistry public centralRegistry;
@@ -61,8 +64,10 @@ contract BasicSusuFundFactory is
         uint64 _platformFeePercentage = 830;
         bool _isNftRequired = true;
         bool _isEnable = true;
+        address _signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
 
         keyFundParams = BasicSusuFundFactoryLib.KeyFundParams(
+            _signer,
             _minFundValue,
             _maxFundValue,
             _minSlots,
@@ -86,10 +91,40 @@ contract BasicSusuFundFactory is
             _platformFeePercentage,
             fundType,
             address(this),
+            _signer,
             _isNftRequired
         );
         emit EnableDisableFund(fundType, address(this), _isEnable);
-        console.log("susumi token price ----> ", susumiPlusToken.price());
+    }
+
+    function donatorCreateSusuFund(
+        uint256 _fundValue,
+        uint32 _numSlots,
+        string memory _nftMetadata,
+        bytes memory _uniqueId,
+        BasicSusuFund _basicSusuFundAddress
+    ) external {
+        (
+            uint256 _donationAmount,
+            uint256 _susuTokenAllocated,
+            uint256 _bonusToken,
+            uint256 _vestingPercentage,
+            bool _isDonated
+        ) = _basicSusuFundAddress.isDonator(msg.sender);
+        require(
+            _isDonated,
+            "You are not donator of these fund !You can't create fund"
+        );
+        uint256 _donatorIntialStake = getStakeAmountToCreateFund(
+            getUsdtToUsd(_fundValue),
+            _numSlots,
+            keyFundParams.susuValueMultiplier
+        );
+        require(
+            _susuTokenAllocated <= _donatorIntialStake,
+            "You don't have enough susu token "
+        );
+        createSusuFund(_fundValue, _numSlots, _nftMetadata, _uniqueId);
     }
 
     function createSusuFund(
@@ -97,13 +132,9 @@ contract BasicSusuFundFactory is
         uint32 _numSlots,
         string memory _nftMetadata,
         bytes memory _uniqueId
-    ) external returns (address newFund) {
+    ) public nonReentrant returns (address newFund) {
         address _fundCreator = msg.sender;
         _fundValue = getUsdToUsdt(_fundValue);
-        console.log(
-            "latestFundCreated[_fundCreator]",
-            latestFundCreated[_fundCreator]
-        );
         if (latestFundCreated[_fundCreator] != address(0)) {
             BasicSusuFund basicSusu = BasicSusuFund(
                 latestFundCreated[_fundCreator]
@@ -139,10 +170,6 @@ contract BasicSusuFundFactory is
             "User doesn't has provide allowences."
         );
 
-        console.log(
-            "susumiPlusToken.balanceOf(_fundCreator)",
-            susumiPlusToken.balanceOf(_fundCreator)
-        );
         require(
             susumiPlusToken.balanceOf(_fundCreator) >= _initialStake,
             "User does't have enough SUSU+ token"
@@ -285,6 +312,7 @@ contract BasicSusuFundFactory is
         keyFundParams.susuValueMultiplier = _keyFundParams.susuValueMultiplier;
         keyFundParams.platformFeePercentage = _keyFundParams
             .platformFeePercentage;
+        keyFundParams.signer = _keyFundParams.signer;
         keyFundParams.isNftRequired = _keyFundParams.isNftRequired;
         keyFundParams.isEnable = _keyFundParams.isEnable;
 
@@ -299,6 +327,7 @@ contract BasicSusuFundFactory is
             _keyFundParams.platformFeePercentage,
             fundType,
             address(this),
+            _keyFundParams.signer,
             _keyFundParams.isNftRequired
         );
     }
@@ -314,15 +343,11 @@ contract BasicSusuFundFactory is
         address _fundAddress,
         address _donor,
         uint256 _amount,
+        uint32 _fundMatureVestingDays,
         uint8 _fundType,
+        bool _isMature,
         bytes memory _fundId
     ) external {
-        console.log(
-            "centralRegistry.whitelistedContracts(_fundType, _fundAddress)",
-            centralRegistry.whitelistedContracts(_fundType, _fundAddress)
-        );
-
-        console.log("msg.sender",msg.sender);
         require(
             centralRegistry.whitelistedContracts(_fundType, _fundAddress),
             "Only whitelisted fund contract has access"
@@ -331,7 +356,9 @@ contract BasicSusuFundFactory is
             _fundAddress,
             _donor,
             _amount,
+            _fundMatureVestingDays,
             _fundType,
+            _isMature,
             _fundId
         );
     }
@@ -364,10 +391,10 @@ contract BasicSusuFundFactory is
         uint8 _fundType,
         bytes memory _fundId
     ) external {
-        // require(
-        //     centralRegistry.whitelistedContracts(_fundType, _fundAddrss),
-        //     "Only whitelisted fund contract has access"
-        // );
+        require(
+            centralRegistry.whitelistedContracts(_fundType, _fundAddrss),
+            "Only whitelisted fund contract has access"
+        );
 
         emit RelaunchFund(_fundAddrss, _creator, _relaunchTime, _fundId);
     }
@@ -425,5 +452,20 @@ contract BasicSusuFundFactory is
         );
 
         emit DonorWithdrawUSDT(_fundAddrss, _donor, _donorClaimAmount, _fundId);
+    }
+
+    function handleDonorClaimSususToken(
+        address _fundAddrss,
+        address _donor,
+        uint256 _claimAmount,
+        uint8 _fundType,
+        bytes memory _fundId
+    ) external {
+        require(
+            centralRegistry.whitelistedContracts(_fundType, _fundAddrss),
+            "Only whitelisted fund contract has access"
+        );
+
+        emit donorClaimSusuToken(_fundAddrss, _donor, _claimAmount, _fundId);
     }
 }

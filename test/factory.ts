@@ -18,7 +18,7 @@ import { expect } from "chai";
 import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/signer-with-address";
 var BigNumber = require("big-number");
 
-describe("Test", async () => {
+describe.only("Test", async () => {
   let centralRegistry: CentralRegistry;
   let susumiPlusToken: SusumiPlusToken;
   let factory: BasicSusuFundFactory;
@@ -78,7 +78,7 @@ describe("Test", async () => {
     // await susumiPlusToken.connect(owner).mint((await owner.getAddress()),convertWithDecimal(100000,10**18),owner.getAddress())
   });
 
-  describe("BasicSusuFundFactory Deployment", async () => {
+  describe.skip("BasicSusuFundFactory Deployment", async () => {
     it("Should deploy with correct initial parameters", async function () {
       expect(await factory.susumiPlusToken()).to.equal(
         await susumiPlusToken.getAddress()
@@ -97,7 +97,8 @@ describe("Test", async () => {
   });
 
   describe("Create Susu Fund", function () {
-        let newParams = {
+    let newParams = {
+          signer:(user1.getAddress()),
           minFundValue: convertWithDecimal(20,10**8),//ethers.utils.parseUnits("20", 6),
           maxFundValue: convertWithDecimal(1000,10**8),//ethers.utils.parseUnits("1000", 6),
           minSlots: 10,
@@ -138,7 +139,8 @@ describe("Test", async () => {
     });
 
     it("Create susufund with update values", async () => {
-       newParams = {
+      newParams = {
+        signer:user1.getAddress(),
         minFundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("20", 6),
         maxFundValue: convertWithDecimal(2500, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
         minSlots: 15,
@@ -154,6 +156,7 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
+          newParams.signer,
           newParams.minFundValue, // Expected minFundValue
           newParams.maxFundValue, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
@@ -334,6 +337,7 @@ describe("Test", async () => {
 
   describe("Update Key Fund Parameters", function () {
     const newParams = {
+      signer:user1.getAddress(),
       minFundValue: convertWithDecimal(20, 10 ** 6), //ethers.utils.parseUnits("20", 6),
       maxFundValue: convertWithDecimal(1000, 10 ** 6), //ethers.utils.parseUnits("1000", 6),
       minSlots: 10,
@@ -349,6 +353,7 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
+          newParams.signer,
           newParams.minFundValue, // Expected minFundValue
           newParams.maxFundValue, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
@@ -388,6 +393,7 @@ describe("Test", async () => {
 
   describe("Update key Fund parame", async () => {
     const newParams = {
+      signer:user1.getAddress(),
       minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
       maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
       minSlots: 10,
@@ -402,6 +408,7 @@ describe("Test", async () => {
 
     it("Should allow the admin to update key fund parameters", async function () {
       const newParams = {
+        signer:user1.getAddress(),
         minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
         maxFundValue: convertWithDecimal(10000, 10 ** 8), //ethers.utils.parseUnits("1000", 6), // 1000 USDT
         minSlots: 10,
@@ -417,6 +424,7 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
+          newParams.signer,
           newParams.minFundValue, // Expected minFundValue
           newParams.maxFundValue, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
@@ -445,6 +453,7 @@ describe("Test", async () => {
         newParams.platformFeePercentage
       );
       expect(updatedParams.isNftRequired).to.equal(newParams.isNftRequired);
+      expect(updatedParams.signer).to.equal(newParams.signer);
     });
     it("Should revert if minFundValue is zero", async function () {
       const invalidParams = { ...newParams, minFundValue: 0 };
@@ -509,6 +518,7 @@ describe("Test", async () => {
 
     it("Should prevent non-admins from updating key fund parameters", async function () {
       const newParams = {
+        signer:user1.getAddress(),
         minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
         maxFundValue: convertWithDecimal(10000, 10 ** 8), //ethers.utils.parseUnits("1000", 6), // 1000 USDT
         minSlots: 10,

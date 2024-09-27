@@ -12,6 +12,7 @@ interface IBasicSusuFundFactory {
         uint64 platformFeePercentage,
         uint8 fundType,
         address FundTypeFactoryAddress,
+        address signer,
         bool isNftRequired
     );
 
@@ -49,7 +50,9 @@ interface IBasicSusuFundFactory {
         address indexed fundAddress,
         address indexed donor,
         uint256 amount,
+        uint32 fundMatureVestingDays,
         uint8 fundType,
+        bool isMature,
         bytes fundId
     );
     event RewardTokensRequested(address indexed recipient, uint256 amount);
@@ -98,5 +101,13 @@ interface IBasicSusuFundFactory {
         address indexed donor,
         uint256 donorWithdrawAmount,
         bytes fundId
+    );
+
+    event donorClaimSusuToken(
+        address indexed fundAddress,
+        address indexed donor,
+        uint256 claimAmount,
+        bytes fundId
+
     );
 }

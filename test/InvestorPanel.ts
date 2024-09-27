@@ -17,7 +17,7 @@ import { expect } from "chai";
 import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/signer-with-address";
 var BigNumber = require("big-number");
 
-describe("Test", async () => {
+describe("Investor panelTest", async () => {
   let investorPanel: InvestorPanel;
   let susumiPlusToken: SusumiPlusToken;
   let centralRegistry: CentralRegistry;

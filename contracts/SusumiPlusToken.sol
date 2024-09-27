@@ -97,6 +97,8 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         );
 
         _mint(_recipient, _amount);
+        console.log("_recipient",_recipient);
+        console.log("_amount",_amount);
         perpetualFundRemainingTokens -= _amount;
 
         updateReferencePrice();
