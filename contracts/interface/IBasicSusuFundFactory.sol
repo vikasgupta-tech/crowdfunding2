@@ -12,7 +12,6 @@ interface IBasicSusuFundFactory {
         uint64 platformFeePercentage,
         uint8 fundType,
         address FundTypeFactoryAddress,
-        address signer,
         bool isNftRequired
     );
 
@@ -81,6 +80,7 @@ interface IBasicSusuFundFactory {
         address indexed fundAddress,
         address indexed creator,
         uint64 relaunchTime,
+        uint64 newTenor,
          bytes fundId
     );
     event CreatorClaimUSDT(
@@ -103,11 +103,19 @@ interface IBasicSusuFundFactory {
         bytes fundId
     );
 
-    event donorClaimSusuToken(
+    event DonorClaimSusuToken(
         address indexed fundAddress,
         address indexed donor,
         uint256 claimAmount,
         bytes fundId
 
     );
+
+    event DonorDetailsUpdatedAtCreationTime(
+         address indexed fundAddress,
+        address indexed donor,
+        uint256 donorUpdatedSusuAmount,
+        bytes fundId
+    );
+     
 }

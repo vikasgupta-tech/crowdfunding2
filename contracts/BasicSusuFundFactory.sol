@@ -21,7 +21,9 @@ contract BasicSusuFundFactory is
     ReentrancyGuard,
     IBasicSusuFundFactory,
     Initializable
-{
+{   
+    address public signer;
+    uint64 public reLaunchTimeDelay;
     uint8 public fundType;
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     using BasicSusuFundFactoryLib for BasicSusuFundFactoryLib.KeyFundParams;
@@ -54,20 +56,20 @@ contract BasicSusuFundFactory is
         masterBasicSusuFund = _masterBasicSusuFund;
         USDT = ITOKEN20(_USDT);
         fundType = 1;
-        uint256 _minFundValue = 12 * 10 ** USDT.decimals();
-        uint256 _maxFundValue = 2500 * 10 ** USDT.decimals();
-        uint64 _minSlots = 12;
+        reLaunchTimeDelay = 5 minutes;
+        uint256 _minFundValue = 12 * 10 ** USDT.decimals(); //12 * 10 ** USDT.decimals();
+        uint256 _maxFundValue = 2500 * 10 ** USDT.decimals(); //2500 * 10 ** USDT.decimals();
+        uint64 _minSlots = 3; //12
         uint64 _maxSlots = 12;
-        uint64 _tenor = 30 days;
-        uint64 _vestingDays = 30 days;
+        uint64 _tenor = 10 minutes; //30 days;
+        uint64 _vestingDays = 5 minutes; //30 days;
         uint64 _susuValueMultiplier = 1;
         uint64 _platformFeePercentage = 830;
         bool _isNftRequired = true;
         bool _isEnable = true;
-        address _signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
+         signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
 
         keyFundParams = BasicSusuFundFactoryLib.KeyFundParams(
-            _signer,
             _minFundValue,
             _maxFundValue,
             _minSlots,
@@ -91,7 +93,6 @@ contract BasicSusuFundFactory is
             _platformFeePercentage,
             fundType,
             address(this),
-            _signer,
             _isNftRequired
         );
         emit EnableDisableFund(fundType, address(this), _isEnable);
@@ -104,27 +105,49 @@ contract BasicSusuFundFactory is
         bytes memory _uniqueId,
         BasicSusuFund _basicSusuFundAddress
     ) external {
+        address _donor = msg.sender;
         (
             uint256 _donationAmount,
             uint256 _susuTokenAllocated,
             uint256 _bonusToken,
             uint256 _vestingPercentage,
             bool _isDonated
-        ) = _basicSusuFundAddress.isDonator(msg.sender);
+        ) = _basicSusuFundAddress.isDonator(_donor);
         require(
             _isDonated,
             "You are not donator of these fund !You can't create fund"
         );
+        require(
+            _basicSusuFundAddress.fundMatured(),
+            "Fund is not mature!You can't create fund"
+        );
+        require(
+            block.timestamp <= _basicSusuFundAddress.fundMatureVestingDays(),
+            "Vesting days started!You can't create fund"
+        );
+
         uint256 _donatorIntialStake = getStakeAmountToCreateFund(
-            getUsdtToUsd(_fundValue),
+            _fundValue,
             _numSlots,
             keyFundParams.susuValueMultiplier
         );
-        require(
-            _susuTokenAllocated <= _donatorIntialStake,
-            "You don't have enough susu token "
-        );
-        createSusuFund(_fundValue, _numSlots, _nftMetadata, _uniqueId);
+        
+        // require(
+        //     _susuTokenAllocated <= _donatorIntialStake,
+        //     "You don't have enough susu token "
+        // );
+        if (_donatorIntialStake >= _susuTokenAllocated)
+            _basicSusuFundAddress.updateDonorDetailsAtFundCreationTime(
+                _donor,
+                0
+            );
+        else
+            _basicSusuFundAddress.updateDonorDetailsAtFundCreationTime(
+                _donor,
+                (_susuTokenAllocated - _donatorIntialStake)
+            );
+       address _newFund= createSusuFund(_fundValue, _numSlots, _nftMetadata, _uniqueId);
+
     }
 
     function createSusuFund(
@@ -134,49 +157,18 @@ contract BasicSusuFundFactory is
         bytes memory _uniqueId
     ) public nonReentrant returns (address newFund) {
         address _fundCreator = msg.sender;
-        _fundValue = getUsdToUsdt(_fundValue);
-        if (latestFundCreated[_fundCreator] != address(0)) {
-            BasicSusuFund basicSusu = BasicSusuFund(
-                latestFundCreated[_fundCreator]
-            );
-
-            require(
-                basicSusu.fundMatured() || basicSusu.fundTerminated(),
-                "You can not create new fund till fund has been terminated or matured."
-            );
-        }
-        require(
-            _fundValue >= keyFundParams.minFundValue &&
-                _fundValue <= keyFundParams.maxFundValue,
-            "Fund value must be the range of minimum  and maximum threshold."
-        );
-
-        require(
-            _numSlots >= keyFundParams.minSlots &&
-                _numSlots <= keyFundParams.maxSlots,
-            "Number of slots must be range of the minimum and maximum threshold."
-        );
-
+        checkValidationToCreateSusuFund(_fundValue, _numSlots);
         // Calculate the Initial Stake
         uint256 _initialStake = getStakeAmountToCreateFund(
-            getUsdtToUsd(_fundValue),
+            _fundValue,
             _numSlots,
             keyFundParams.susuValueMultiplier
         );
 
-        require(
-            susumiPlusToken.allowance(_fundCreator, address(this)) >=
-                _initialStake,
-            "User doesn't has provide allowences."
-        );
-
-        require(
-            susumiPlusToken.balanceOf(_fundCreator) >= _initialStake,
-            "User does't have enough SUSU+ token"
-        );
+        checkAllowanceAndBalance(_initialStake);
 
         IBasicSusuFund.BasicSusuFundInfo memory details;
-        details.fundValue = _fundValue;
+        details.fundValue = getUsdToUsdt(_fundValue);
         details.referencePrice = susumiPlusToken.price();
         details.initialStake = _initialStake;
 
@@ -210,9 +202,9 @@ contract BasicSusuFundFactory is
             address(newFund),
             _fundCreator,
             address(this),
-            getUsdtToUsd(_fundValue),
+           _fundValue,
             uint64(susumiPlusToken.price()),
-            details.tenor,
+            uint64(block.timestamp + details.tenor),
             details.vestingDays,
             _numSlots,
             fundType,
@@ -232,12 +224,11 @@ contract BasicSusuFundFactory is
 
     function getStakeAmountToCreateFund(
         uint256 _fundValue,
-        uint256 _numSlots,
-        uint256 _multiplier
+        uint128 _numSlots,
+        uint128 _multiplier
     ) public view returns (uint256) {
         _fundValue = getUsdToUsdt(_fundValue);
         uint256 _slotValue = (_fundValue / _numSlots) * _multiplier; //slot value in USDT
-
         // uint256 _usdtToUsd = USDTOOracle.latestAnswer();
         uint256 _usdtToUsd = 10 ** 8; //for testing
         return
@@ -255,7 +246,7 @@ contract BasicSusuFundFactory is
     function getUsdToUsdt(uint256 _usdAmount) public view returns (uint256) {
         // uint256 usdtToUsdPrice = USDTOOracle.latestAnswer();
         uint256 usdtToUsdPrice = 10 ** 8;
-        console.log("_usdAmount--", _usdAmount);
+
         return (_usdAmount * 10 ** USDT.decimals()) / usdtToUsdPrice;
     }
 
@@ -312,7 +303,7 @@ contract BasicSusuFundFactory is
         keyFundParams.susuValueMultiplier = _keyFundParams.susuValueMultiplier;
         keyFundParams.platformFeePercentage = _keyFundParams
             .platformFeePercentage;
-        keyFundParams.signer = _keyFundParams.signer;
+       
         keyFundParams.isNftRequired = _keyFundParams.isNftRequired;
         keyFundParams.isEnable = _keyFundParams.isEnable;
 
@@ -327,7 +318,6 @@ contract BasicSusuFundFactory is
             _keyFundParams.platformFeePercentage,
             fundType,
             address(this),
-            _keyFundParams.signer,
             _keyFundParams.isNftRequired
         );
     }
@@ -337,6 +327,10 @@ contract BasicSusuFundFactory is
         else keyFundParams.isEnable = true;
 
         emit EnableDisableFund(fundType, address(this), keyFundParams.isEnable);
+    }
+
+    function setSigner(address _signer) external onlyRole((ADMIN_ROLE)){
+        signer=_signer;
     }
 
     function handleDonationRecievedEvent(
@@ -388,6 +382,7 @@ contract BasicSusuFundFactory is
         address _fundAddrss,
         address _creator,
         uint64 _relaunchTime,
+        uint64 _newTenor,
         uint8 _fundType,
         bytes memory _fundId
     ) external {
@@ -396,7 +391,13 @@ contract BasicSusuFundFactory is
             "Only whitelisted fund contract has access"
         );
 
-        emit RelaunchFund(_fundAddrss, _creator, _relaunchTime, _fundId);
+        emit RelaunchFund(
+            _fundAddrss,
+            _creator,
+            _relaunchTime,
+            _newTenor,
+            _fundId
+        );
     }
 
     function handleCreatorClaimUSDTEvent(
@@ -466,6 +467,71 @@ contract BasicSusuFundFactory is
             "Only whitelisted fund contract has access"
         );
 
-        emit donorClaimSusuToken(_fundAddrss, _donor, _claimAmount, _fundId);
+        emit DonorClaimSusuToken(_fundAddrss, _donor, _claimAmount, _fundId);
+    }
+
+    function handleUpdateDonorDetailsAtCreationTime(
+        address _fundAddress,
+        address _donor,
+        uint256 _susuTokenAmount,
+        uint8 _fundType,
+        bytes memory _fundId
+    ) external {
+        require(
+            centralRegistry.whitelistedContracts(_fundType, _fundAddress),
+            "Only whitelisted fund contract has access"
+        );
+
+        emit DonorDetailsUpdatedAtCreationTime(
+            _fundAddress,
+            _donor,
+            _susuTokenAmount,
+            _fundId
+        );
+    }
+
+    function updateReLaunchTimeDelay(
+        uint64 _reLaunchTimeDelay
+    ) external onlyRole(ADMIN_ROLE) {
+        reLaunchTimeDelay = _reLaunchTimeDelay;
+    }
+    function checkValidationToCreateSusuFund(uint256 _fundValue,uint32 _numSlots) internal view {
+        address _fundCreator=msg.sender;
+        _fundValue = getUsdToUsdt(_fundValue);
+         if (latestFundCreated[_fundCreator] != address(0)) {
+            BasicSusuFund basicSusu = BasicSusuFund(
+                latestFundCreated[_fundCreator]
+            );
+
+            require(
+                basicSusu.fundMatured() || basicSusu.fundTerminated(),
+                "You can not create new fund till fund has been terminated or matured."
+            );
+        }
+        require(
+            _fundValue >= keyFundParams.minFundValue &&
+                _fundValue <= keyFundParams.maxFundValue,
+            "Fund value must be the range of minimum  and maximum threshold."
+        );
+
+        require(
+            _numSlots >= keyFundParams.minSlots &&
+                _numSlots <= keyFundParams.maxSlots,
+            "Number of slots must be range of the minimum and maximum threshold."
+        );
+
+    }
+    function checkAllowanceAndBalance(uint256 _initialStake) internal view  {
+      address  _fundCreator=msg.sender;
+       require(
+            susumiPlusToken.allowance(_fundCreator, address(this)) >=
+                _initialStake,
+            "User doesn't has provide allowences."
+        );
+
+        require(
+            susumiPlusToken.balanceOf(_fundCreator) >= _initialStake,
+            "User does't have enough SUSU+ token"
+        );
     }
 }

@@ -18,7 +18,7 @@ import { expect } from "chai";
 import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/signer-with-address";
 var BigNumber = require("big-number");
 
-describe.only("Test", async () => {
+describe("Test", async () => {
   let centralRegistry: CentralRegistry;
   let susumiPlusToken: SusumiPlusToken;
   let factory: BasicSusuFundFactory;
@@ -48,9 +48,7 @@ describe.only("Test", async () => {
 
     //Deploy master basicsusufund
     basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
-  
-  
-     
+
     // console.log("susumiPlusToken",( await susumiPlusToken.getAddress()));
     //Deploy BASICSUSUFUND FACTORY CONTRACT
     factory = await new BasicSusuFundFactory__factory(owner).deploy(
@@ -76,9 +74,30 @@ describe.only("Test", async () => {
     //Lets mint some susumi plus token on owner address so that he can create susu fund
 
     // await susumiPlusToken.connect(owner).mint((await owner.getAddress()),convertWithDecimal(100000,10**18),owner.getAddress())
+
+    let newParams = {
+      signer: user1.getAddress(),
+      minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+      maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+      minSlots: 10,
+      maxSlots: 20,
+      tenor: 60 * 60 * 24 * 30, // 30 days
+      vestingDays: 60 * 60 * 24 * 30, // 30 days
+      susuValueMultiplier: 2,
+      platformFeePercentage: 500, // 5%
+      isNftRequired: false,
+      isEnable: true,
+    };
+
+    const fundDetails = {
+      fundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+      numSlots: 12,
+      nftMetadata: "ipfs://sample-nft",
+      uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+    };
   });
 
-  describe.skip("BasicSusuFundFactory Deployment", async () => {
+  describe("BasicSusuFundFactory Deployment", async () => {
     it("Should deploy with correct initial parameters", async function () {
       expect(await factory.susumiPlusToken()).to.equal(
         await susumiPlusToken.getAddress()
@@ -97,33 +116,11 @@ describe.only("Test", async () => {
   });
 
   describe("Create Susu Fund", function () {
-    let newParams = {
-          signer:(user1.getAddress()),
-          minFundValue: convertWithDecimal(20,10**8),//ethers.utils.parseUnits("20", 6),
-          maxFundValue: convertWithDecimal(1000,10**8),//ethers.utils.parseUnits("1000", 6),
-          minSlots: 10,
-          maxSlots: 20,
-          tenor: 60 * 60 * 24 * 30, // 30 days
-          vestingDays: 60 * 60 * 24 * 30, // 30 days
-          susuValueMultiplier: 2,
-          platformFeePercentage: 500, // 5%
-          isNftRequired: false,
-          isEnable: true,
-        };
-    
-     const fundDetails = {
-       fundValue:convertWithDecimal(200,10**8), //ethers.utils.parseUnits("100", 6), // 100 USDT
-       numSlots: 12,
-       nftMetadata: "ipfs://sample-nft",
-       uniqueId:"0x" //ethers.utils.formatBytes32String("unique-id-123"),
-     };
     it("Should create a Susu fund with valid parameters", async function () {
       const fundValue = convertWithDecimal(120, 10 ** 8);
       const numSlots = 12;
       const nftMetadata = "https://example.com/metadata";
       const uniqueId = "0x";
-
-      
 
       let intialStake = await factory.getStakeAmountToCreateFund(
         fundValue,
@@ -134,13 +131,14 @@ describe.only("Test", async () => {
       await susumiPlusToken.approve(await factory.getAddress(), intialStake);
 
       await expect(
-        factory.connect(owner).createSusuFund(fundValue, numSlots, nftMetadata, uniqueId)
+        factory
+          .connect(owner)
+          .createSusuFund(fundValue, numSlots, nftMetadata, uniqueId)
       ).to.emit(factory, "FundCreated");
     });
 
     it("Create susufund with update values", async () => {
-      newParams = {
-        signer:user1.getAddress(),
+      let newParams = {
         minFundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("20", 6),
         maxFundValue: convertWithDecimal(2500, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
         minSlots: 15,
@@ -156,7 +154,6 @@ describe.only("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.signer,
           newParams.minFundValue, // Expected minFundValue
           newParams.maxFundValue, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
@@ -169,6 +166,13 @@ describe.only("Test", async () => {
           factory.getAddress(), // factoryAddress
           newParams.isNftRequired // Expected isNftRequired
         );
+
+      const fundDetails = {
+        fundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        numSlots: 12,
+        nftMetadata: "ipfs://sample-nft",
+        uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+      };
       // Approve SUSU+ tokens for the fund creation
       const initialStake = await factory.getStakeAmountToCreateFund(
         fundDetails.fundValue,
@@ -188,9 +192,31 @@ describe.only("Test", async () => {
           fundDetails.uniqueId
         )
       ).to.emit(factory, "FundCreated");
-    })
+    });
 
     it("Should create a new SusuFund successfully", async function () {
+
+      let newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30, // 30 days
+        vestingDays: 60 * 60 * 24 * 30, // 30 days
+        susuValueMultiplier: 2,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
+
+    
+      const fundDetails = {
+        fundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        numSlots: 12,
+        nftMetadata: "ipfs://sample-nft",
+        uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+      };
       // Approve SUSU+ tokens for the fund creation
       const initialStake = await factory.getStakeAmountToCreateFund(
         fundDetails.fundValue,
@@ -198,9 +224,9 @@ describe.only("Test", async () => {
         newParams.susuValueMultiplier
       );
       console.log("initialStake", initialStake);
-      await susumiPlusToken.approve((await factory.getAddress()), initialStake);
+      await susumiPlusToken.approve(await factory.getAddress(), initialStake);
       // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
-      console.log("factory key params", (await factory.keyFundParams()));
+      console.log("factory key params", await factory.keyFundParams());
       // Create the fund
       await expect(
         factory.createSusuFund(
@@ -209,21 +235,43 @@ describe.only("Test", async () => {
           fundDetails.nftMetadata,
           fundDetails.uniqueId
         )
-      )
-        .to.emit(factory, "FundCreated")
-        
+      ).to.emit(factory, "FundCreated");
+
       const latestFund = await factory.latestFundCreated(owner.address);
       expect(latestFund).to.not.equal("0x0000000000000000000000000000"); // Check if the new fund is correctly registered
     });
 
     it("Should fail if the user already has an active fund", async function () {
+
+      let newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30, // 30 days
+        vestingDays: 60 * 60 * 24 * 30, // 30 days
+        susuValueMultiplier: 2,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
+
+      const fundDetails = {
+        fundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        numSlots: 12,
+        nftMetadata: "ipfs://sample-nft",
+        uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+      };
       const initialStake = await factory.getStakeAmountToCreateFund(
         fundDetails.fundValue,
         fundDetails.numSlots,
         newParams.susuValueMultiplier
       );
 
-      await susumiPlusToken.approve((await factory.getAddress()), initialStake);
+
+
+      await susumiPlusToken.approve(await factory.getAddress(), initialStake);
       // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
 
       // Create the first fund successfully
@@ -253,8 +301,6 @@ describe.only("Test", async () => {
       const nftMetadata = "https://example.com/metadata";
       const uniqueId = "0x";
 
-    
-
       let intialStake = await factory.getStakeAmountToCreateFund(
         fundValue,
         12,
@@ -271,7 +317,6 @@ describe.only("Test", async () => {
         "You can not create new fund till fund has been terminated or matured."
       );
     });
-    
 
     it("Should revert if fund value is out of bounds", async function () {
       const fundValue = convertWithDecimal(500000, 10 ** 8);
@@ -306,6 +351,8 @@ describe.only("Test", async () => {
         12,
         1
       );
+
+      console.log("intialStake",intialStake)
       await susumiPlusToken
         .connect(user1)
         .approve(await factory.getAddress(), intialStake);
@@ -336,24 +383,25 @@ describe.only("Test", async () => {
   });
 
   describe("Update Key Fund Parameters", function () {
-    const newParams = {
-      signer:user1.getAddress(),
-      minFundValue: convertWithDecimal(20, 10 ** 6), //ethers.utils.parseUnits("20", 6),
-      maxFundValue: convertWithDecimal(1000, 10 ** 6), //ethers.utils.parseUnits("1000", 6),
-      minSlots: 10,
-      maxSlots: 20,
-      tenor: 60 * 60 * 24 * 30,
-      vestingDays: 60 * 60 * 24 * 30,
-      susuValueMultiplier: 2,
-      platformFeePercentage: 5,
-      isNftRequired: false,
-      isEnable: true,
-    };
+    
     it("Should allow the admin to update key fund parameters", async function () {
+
+      const newParams = {
+      
+        minFundValue: convertWithDecimal(20, 10 ** 6), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 6), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30,
+        vestingDays: 60 * 60 * 24 * 30,
+        susuValueMultiplier: 2,
+        platformFeePercentage: 5,
+        isNftRequired: false,
+        isEnable: true,
+      };
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.signer,
           newParams.minFundValue, // Expected minFundValue
           newParams.maxFundValue, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
@@ -369,6 +417,19 @@ describe.only("Test", async () => {
     });
 
     it("Should prevent non-admins from updating key fund parameters", async function () {
+      const newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30, // 30 days
+        vestingDays: 60 * 60 * 24 * 30, // 30 days
+        susuValueMultiplier: 2,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
       await expect(factory.connect(user1).setKeyFundParmas(newParams)).to.be
         .reverted;
     });
@@ -392,23 +453,10 @@ describe.only("Test", async () => {
   });
 
   describe("Update key Fund parame", async () => {
-    const newParams = {
-      signer:user1.getAddress(),
-      minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
-      maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
-      minSlots: 10,
-      maxSlots: 20,
-      tenor: 60 * 60 * 24 * 30, // 30 days
-      vestingDays: 60 * 60 * 24 * 30, // 30 days
-      susuValueMultiplier: 2,
-      platformFeePercentage: 500, // 5%
-      isNftRequired: false,
-      isEnable: true,
-    };
+    
 
     it("Should allow the admin to update key fund parameters", async function () {
       const newParams = {
-        signer:user1.getAddress(),
         minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
         maxFundValue: convertWithDecimal(10000, 10 ** 8), //ethers.utils.parseUnits("1000", 6), // 1000 USDT
         minSlots: 10,
@@ -424,7 +472,6 @@ describe.only("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.signer,
           newParams.minFundValue, // Expected minFundValue
           newParams.maxFundValue, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
@@ -440,8 +487,12 @@ describe.only("Test", async () => {
 
       // Verify that the keyFundParams struct is updated with the correct values
       const updatedParams = await factory.keyFundParams();
-      expect(updatedParams.minFundValue).to.equal(convertWithDecimal(20,10**6));
-      expect(updatedParams.maxFundValue).to.equal(convertWithDecimal(10000,10**6));
+      expect(updatedParams.minFundValue).to.equal(
+        convertWithDecimal(20, 10 ** 6)
+      );
+      expect(updatedParams.maxFundValue).to.equal(
+        convertWithDecimal(10000, 10 ** 6)
+      );
       expect(updatedParams.minSlots).to.equal(newParams.minSlots);
       expect(updatedParams.maxSlots).to.equal(newParams.maxSlots);
       expect(updatedParams.tenor).to.equal(newParams.tenor);
@@ -453,9 +504,21 @@ describe.only("Test", async () => {
         newParams.platformFeePercentage
       );
       expect(updatedParams.isNftRequired).to.equal(newParams.isNftRequired);
-      expect(updatedParams.signer).to.equal(newParams.signer);
     });
     it("Should revert if minFundValue is zero", async function () {
+      const newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30, // 30 days
+        vestingDays: 60 * 60 * 24 * 30, // 30 days
+        susuValueMultiplier: 2,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
       const invalidParams = { ...newParams, minFundValue: 0 };
       console.log("invalidParams", invalidParams);
       await expect(factory.setKeyFundParmas(invalidParams)).to.be.revertedWith(
@@ -464,6 +527,20 @@ describe.only("Test", async () => {
     });
 
     it("Should revert if maxFundValue is less than minFundValue", async function () {
+
+      const newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30, // 30 days
+        vestingDays: 60 * 60 * 24 * 30, // 30 days
+        susuValueMultiplier: 2,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
       const invalidParams = {
         ...newParams,
         minFundValue: convertWithDecimal(100, 10 ** 8), //ethers.utils.parseUnits("100", 6),
@@ -476,6 +553,19 @@ describe.only("Test", async () => {
     });
 
     it("Should revert if minSlots is zero", async function () {
+      const newParams = {
+      signer: user1.getAddress(),
+      minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+      maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+      minSlots: 10,
+      maxSlots: 20,
+      tenor: 60 * 60 * 24 * 30, // 30 days
+      vestingDays: 60 * 60 * 24 * 30, // 30 days
+      susuValueMultiplier: 2,
+      platformFeePercentage: 500, // 5%
+      isNftRequired: false,
+      isEnable: true,
+    };
       const invalidParams = { ...newParams, minSlots: 0 };
 
       await expect(factory.setKeyFundParmas(invalidParams)).to.be.revertedWith(
@@ -483,14 +573,40 @@ describe.only("Test", async () => {
       );
     });
     it("Should revert if maxSlots is less than minSlots", async function () {
+      const newParams = {
+      signer: user1.getAddress(),
+      minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+      maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+      minSlots: 10,
+      maxSlots: 20,
+      tenor: 60 * 60 * 24 * 30, // 30 days
+      vestingDays: 60 * 60 * 24 * 30, // 30 days
+      susuValueMultiplier: 2,
+      platformFeePercentage: 500, // 5%
+      isNftRequired: false,
+      isEnable: true,
+    };
       const invalidParams = { ...newParams, minSlots: 20, maxSlots: 10 };
 
       await expect(factory.setKeyFundParmas(invalidParams)).to.be.revertedWith(
         "Maximum slots must be greater than or equal to minimum slots"
       );
     });
-     
+
     it("Should revert if tenor is zero", async function () {
+      const newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30, // 30 days
+        vestingDays: 60 * 60 * 24 * 30, // 30 days
+        susuValueMultiplier: 2,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
       const invalidParams = { ...newParams, tenor: 0 };
 
       await expect(factory.setKeyFundParmas(invalidParams)).to.be.revertedWith(
@@ -499,6 +615,19 @@ describe.only("Test", async () => {
     });
 
     it("Should revert if vestingDays is negative", async function () {
+      const newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60 * 60 * 24 * 30, // 30 days
+        vestingDays: 60 * 60 * 24 * 30, // 30 days
+        susuValueMultiplier: 2,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
       // Solidity does not allow negative integers directly, but let's assume that it could be set to an invalid value
       const invalidParams = { ...newParams, vestingDays: 0 };
 
@@ -518,7 +647,7 @@ describe.only("Test", async () => {
 
     it("Should prevent non-admins from updating key fund parameters", async function () {
       const newParams = {
-        signer:user1.getAddress(),
+        signer: user1.getAddress(),
         minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
         maxFundValue: convertWithDecimal(10000, 10 ** 8), //ethers.utils.parseUnits("1000", 6), // 1000 USDT
         minSlots: 10,

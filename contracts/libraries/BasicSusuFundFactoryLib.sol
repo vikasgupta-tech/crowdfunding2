@@ -3,7 +3,6 @@ pragma solidity 0.8.20;
 
 library BasicSusuFundFactoryLib{
      struct KeyFundParams {
-        address signer;
         uint256 minFundValue; // Default minimum fund value
         uint256 maxFundValue; // Default maximum fund value
         uint64 minSlots; // Default minimum slots

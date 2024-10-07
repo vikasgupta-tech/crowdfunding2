@@ -29,18 +29,17 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
     ITOKEN20 public USDT;
     address public fundCreator;
     address public platformFeesReceiver;
-    address public signer;
     uint256 public fundValue;
     uint256 public totalReceivedDonations;
 
     uint256 public referencePrice;
     uint256 public initialStake;
 
-    uint256 public rewardTokensRequested;
     uint256 slots;
     uint256 public slotValue;
     uint256 public tenor;
     uint256 public platformFeePercentage;
+    uint64 public donorCompleteFundCreationCount;
     uint64 relaunchTimeDelay;
     uint32 public startTime;
     uint32 vestingDays;
@@ -80,11 +79,10 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
         fundId = _BasicSusuFundInfo.uniqueId; // Assign the unique ID
 
         platformFeePercentage = _BasicSusuFundInfo.platformFeePercentage;
-        
+
         startTime = uint32(block.timestamp);
         isInitalized = true;
-        relaunchTimeDelay = 5 minutes; //for testing 5 minutes (24 hours);
-        signer = _BasicSusuFundInfo.signer;
+        relaunchTimeDelay = basicSusuFundFactory.reLaunchTimeDelay(); //for testing 5 minutes (24 hours);
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
         _grantRole(CREATOR_ROLE, _BasicSusuFundInfo.fundCreator);
     }
@@ -150,7 +148,6 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             fundMatured,
             fundId
         );
-        // emit DonationReceived(_donor, address(this), _amount, fundType, fundId);
     }
 
     function creatorClaimUSDT() external nonReentrant {
@@ -183,12 +180,11 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             fundType,
             fundId
         );
-        // emit ClaimCreatorUSDT(_creator, address(this), fundCreatorAmount, fees);
     }
 
     function creatorWithdrawSUSUToken() external nonReentrant {
         address _creator = msg.sender;
-        uint256 susuBalances = susumiPlusToken.balanceOf(address(this));
+
         require(
             fundCreator == _creator,
             "Only fund creator has access to claim SUSU+ token"
@@ -198,19 +194,24 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             fundTerminated,
             "Fund is not terminated!You can't claim SUSU+ token"
         );
+        require(
+            initialStake <= susumiPlusToken.balanceOf(address(this)),
+            "Contract does't have enough balances"
+        );
+        console.log("inital stake ",initialStake);
         TransferHelper.safeTransfer(
             address(susumiPlusToken),
             fundCreator,
-            susuBalances
+            initialStake
         );
         basicSusuFundFactory.handleFundCreatorWithdrawSUSUTokenEvent(
             address(this),
             _creator,
-            susuBalances,
+            initialStake,
             fundType,
             fundId
         );
-        // emit ClaimCreatorSUSUToken(fundCreator, address(this), susuBalances);
+        initialStake = 0;
     }
 
     function donatorWithdrawUSDT() external nonReentrant {
@@ -233,7 +234,6 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
         );
 
         totalReceivedDonations -= donor.donationAmount;
-        delete isDonator[_donor];
         donatorCount--;
         TransferHelper.safeTransfer(
             address(USDT),
@@ -247,10 +247,10 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             fundType,
             fundId
         );
-        // emit DonorClaimUSDT(_donor, address(this), donor.donationAmount);
+        delete isDonator[_donor];
     }
 
-    function donorClaimSUSUToken(
+    function donatoClaimSUSUToken(
         uint256 _amount,
         bytes memory _transactionId,
         bytes memory _signature
@@ -262,24 +262,29 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             block.timestamp >= fundMatureVestingDays,
             "After vesting period !You can claim token"
         );
+        console.log("1");
         require(
             !isDonatorClaimSususToken[_transactionId],
             "Donor already claim token"
         );
+        console.log("1");
         bytes32 message = UtilityHelper.prefixed(
             keccak256(
                 abi.encodePacked(address(this), _donor, _amount, _transactionId)
             )
         );
-
+       console.log("1");
         require(
             _amount <= susumiPlusToken.balanceOf(address(this)),
             "Contract does't have enough susu token"
         );
+        console.log("basicSusuFundFactory.signer()",basicSusuFundFactory.signer());
+        console.log(" UtilityHelper.recoverSigner(message, _signature)", UtilityHelper.recoverSigner(message, _signature));
         require(
-            UtilityHelper.recoverSigner(message, _signature) == signer,
+            UtilityHelper.recoverSigner(message, _signature) == basicSusuFundFactory.signer(),
             "Invalid Signer"
         );
+        console.log("1");
         // uint256 _totalSusuToken = donor.susuTokenAllocated + donor.bonusToken;
 
         TransferHelper.safeTransfer(address(susumiPlusToken), _donor, _amount);
@@ -316,12 +321,6 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             fundTerminated,
             fundId
         );
-        // emit FundTerminated(
-        //     address(this),
-        //     _user,
-        //     uint32(block.timestamp),
-        //     fundTerminated
-        // );
     }
 
     function reLaunchFund() external nonReentrant {
@@ -347,16 +346,43 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
         );
 
         startTime = uint32(block.timestamp);
-        tenor = 30 days;
 
         basicSusuFundFactory.handleRelaunchFundEvent(
             address(this),
             _user,
             uint64(block.timestamp),
+            uint64(startTime + tenor),
             fundType,
             fundId
         );
+    }
 
-        // emit FundRelaunch(address(this), _user, uint64(block.timestamp));
+    function updateDonorDetailsAtFundCreationTime(
+        address _donor,
+        uint256 _susuTokenAmount
+    ) external nonReentrant {
+        require(
+            msg.sender == address(basicSusuFundFactory),
+            "Only basicSusu fund factroy contract has access."
+        );
+        BasicSusuFundLib.donor storage donor = isDonator[_donor];
+
+        donor.susuTokenAllocated -= _susuTokenAmount;
+        if (donor.susuTokenAllocated == 0) {
+            donorCompleteFundCreationCount++;
+            donor.isDonated = false;
+        }
+
+        if (donorCompleteFundCreationCount == donatorCount) {
+            susumiPlusToken.burn(initialStake);
+            initialStake = 0;
+        }
+        basicSusuFundFactory.handleUpdateDonorDetailsAtCreationTime(
+            address(this),
+            _donor,
+            donor.susuTokenAllocated,
+            fundType,
+            fundId
+        );
     }
 }

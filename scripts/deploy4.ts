@@ -1,0 +1,202 @@
+import {
+  CentralRegistry,
+  CentralRegistry__factory,
+  SusumiPlusToken,
+  SusumiPlusToken__factory,
+  BasicSusuFundFactory,
+  BasicSusuFundFactory__factory,
+  InvestorPanel,
+  InvestorPanel__factory,
+  BasicSusuFund,
+  BasicSusuFund__factory,
+  TOKEN,
+  TOKEN__factory,
+} from "../typechain";
+import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
+import { ethers } from "hardhat";
+import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/signers";
+// import { convertWithDecimal } from "../test/utilities/utilities";
+import fs from "fs";
+import { convertWithDecimal } from "../test/utilities/utilities";
+const hre = require("hardhat");
+
+let centralRegistry: CentralRegistry;
+let susumiPlusToken: SusumiPlusToken;
+let basicSusuFundFactory: BasicSusuFundFactory;
+let basicSusuFund: BasicSusuFund;
+let susu1: BasicSusuFund;
+let investor: InvestorPanel;
+let usdt: TOKEN;
+let owner: SignerWithAddress;
+
+async function main() {
+  await extractAbi();
+  console.log("Deployment Started..");
+
+  [owner] = await ethers.getSigners();
+
+  function sleep(ms: any) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+  // *****************Deploy USDT token *****************************
+  // usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
+  usdt = await new TOKEN__factory(owner).attach(
+    "0x940172739b32768E73F25bBd7Bf6f413dc2aE3Ff"
+  );
+  let contract11 = await usdt.waitForDeployment();
+  console.log("USDT Contract", await contract11.getAddress());
+  // //Mint USDT token
+  // await usdt.mint(
+  //   "0x8b5dfefd095eF2109b2989407165D92EcFAF9553",
+  //   convertWithDecimal(10000000000, 10 ** 6)
+  // );
+  // await usdt.mint(owner.getAddress(), convertWithDecimal(10000000000, 10 ** 6));
+  // await sleep(5000);
+
+  //*********************Deploy central registory contract ********************
+  // centralRegistry = await new CentralRegistry__factory(owner).deploy();
+  centralRegistry = await new CentralRegistry__factory(owner).attach(
+    "0xC4651Dd3d3a8f5d8096d6458B93BF2E0D1930E2b"
+  );
+  let contract1 = await centralRegistry.waitForDeployment();
+  await sleep(5000);
+  let blockNumber1 = await (
+    await contract1.deploymentTransaction()
+  )?.blockNumber;
+  console.log("centralRegistry Contract:", await centralRegistry.getAddress());
+  console.log("centralRegistry blocknumber", blockNumber1?.toString());
+
+  //********************Deploy SUSUMI PLUS Token ***************************8
+  // susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
+  //   await usdt.getAddress(),
+  //   await centralRegistry.getAddress()
+  // );
+  susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
+    "0xBFf6D0C8d46a971652Cf2D1CDCA2bE3f7C141030"
+  );
+  let contract2 = await susumiPlusToken.waitForDeployment();
+  await sleep(5000);
+  let blockNumber2 = await (
+    await contract2.deploymentTransaction()
+  )?.blockNumber;
+  console.log("susumiPlusToken Contract:", await susumiPlusToken.getAddress());
+  console.log("susumiPlusToken blocknumber", blockNumber2?.toString());
+
+  //*****************Deploy basicsusufund contract ****************************
+  //   basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
+  //   let contract5 = await basicSusuFund.waitForDeployment();
+  //   console.log("basicSusuFund", await basicSusuFund.getAddress());
+
+  //******************Deploy BASICSUSUFUND FACTORY CONTRACT *********************
+  //   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).deploy(
+  //     await basicSusuFund.getAddress(),
+  //     await susumiPlusToken.getAddress(),
+  //     await centralRegistry.getAddress(),
+  //     await usdt.getAddress()
+  //   );
+  basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
+    "0x34395120faCF0Add4790B4Ea6f64a50f46dEDE4d"
+  );
+  let contract3 = await basicSusuFundFactory.waitForDeployment();
+  await sleep(5000);
+  let blockNumber3 = await (
+    await contract3.deploymentTransaction()
+  )?.blockNumber;
+  console.log(
+    "basicSusuFundFactory Contract:",
+    await basicSusuFundFactory.getAddress()
+  );
+  console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
+  console.log("Initial stake",await basicSusuFundFactory.getStakeAmountToCreateFund(convertWithDecimal(120,10**8),12,1));
+  // **************************Deploy INVESTOR PANEL CONTRACT ********************8
+  // investor = await new InvestorPanel__factory(owner).deploy(
+  //   susumiPlusToken.getAddress(),
+  //   usdt.getAddress()
+  // );
+  investor = await new InvestorPanel__factory(owner).attach(
+    "0x7b91BAE4eeaF3aBA0556E1E562D6F1E48A0753c9"
+  );
+  let contract4 = await investor.deploymentTransaction();
+
+  let blockNumber4 = await (
+    await contract3.deploymentTransaction()
+  )?.blockNumber;
+  console.log("investor Contract:", await investor.getAddress());
+  console.log("investor blocknumber", blockNumber4?.toString());
+
+  susu1 = await new BasicSusuFund__factory(owner).attach(
+    "0xf28017cbe615ceae060ee7cceea505af2b577e5c"
+  );
+    
+    // // //Lets relaunch fund
+    // await susu1.connect(owner).reLaunchFund();
+    // console.log("fund relaunch");
+
+    // //Lets terminate fund
+    // await susu1.connect(owner).terminateFund();
+    // console.log("fund terminated");
+
+    //lets donator withdrawa USDT
+    // await susu1.connect(owner).donatorWithdrawUSDT();
+    // console.log("donator withdraw usdt")
+
+    //Lets creator withdraw SUUStoken
+    // await susu1.connect(owner).creatorWithdrawSUSUToken();
+    // console.log("Creator withdraw susu token");
+//   await usdt
+//     .connect(owner)
+//     .approve(await susu1.getAddress(), convertWithDecimal(100000, 10 ** 6));
+
+//   await sleep(5000);
+//   console.log("Approval done");
+//   await susu1.connect(owner).donate(await susu1.slotValue());
+//   console.log("donate done");
+}
+
+// ABI Extraction
+var extractAbi = async () => {
+  const mainFolder = "artifacts/contracts/";
+  fs.readdirSync(mainFolder).forEach((folder) => {
+    if (folder.includes(".sol")) {
+      const absolutePath = mainFolder + folder + "/";
+
+      fs.readdirSync(absolutePath).forEach((file: any) => {
+        if (!file.includes(".dbg.json")) {
+          const finalPath = absolutePath + file;
+          const parentDirectory = __dirname.substr(
+            0,
+            __dirname.lastIndexOf("/")
+          );
+          const abiFolder = parentDirectory + "/abis";
+
+          try {
+            if (!fs.existsSync(abiFolder)) {
+              fs.mkdirSync(abiFolder);
+            }
+          } catch (err) {
+            console.error(err);
+          }
+
+          let data: any = fs.readFileSync(finalPath);
+
+          fs.writeFileSync(
+            `abis/${file}`,
+            JSON.stringify(JSON.parse(data).abi)
+          );
+        }
+      });
+    }
+  });
+};
+-main()
+  .then(async () => {
+    // await extractAbi();
+    process.exit(0);
+  })
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+//npx hardhat run --network testnet scripts/deploy.ts
+
+//npx hardhat run --network polygonAmoy scripts/deploy.ts
