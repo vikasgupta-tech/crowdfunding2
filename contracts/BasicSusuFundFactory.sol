@@ -61,13 +61,13 @@ contract BasicSusuFundFactory is
         uint256 _maxFundValue = 2500 * 10 ** USDT.decimals(); //2500 * 10 ** USDT.decimals();
         uint64 _minSlots = 3; //12
         uint64 _maxSlots = 12;
-        uint64 _tenor = 10 minutes; //30 days;
+        uint64 _tenor = 10 minutes;//30 days;
         uint64 _vestingDays = 5 minutes; //30 days;
         uint64 _susuValueMultiplier = 1;
         uint64 _platformFeePercentage = 830;
         bool _isNftRequired = true;
         bool _isEnable = true;
-         signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
+        signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
 
         keyFundParams = BasicSusuFundFactoryLib.KeyFundParams(
             _minFundValue,

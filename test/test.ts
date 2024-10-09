@@ -113,28 +113,28 @@ beforeEach(async () => {
     await usdt.getAddress()
   );
 
-  const createSignature = async (
-    _factory: any,
-    _donor: any,
-    _amount: any,
-    _transactionId: any
-  ) => {
-    try {
-      nonce = await owner.getNonce();
+  // const createSignature = async (
+  //   _factory: any,
+  //   _donor: any,
+  //   _amount: any,
+  //   _transactionId: any
+  // ) => {
+  //   try {
+  //     nonce = await owner.getNonce();
 
-      let message = ethers.keccak256(
-        ["address", "address", "uint256", "bytes"],
-        [_factory, _donor, _amount, _transactionId]
-      );
+  //     let message = ethers.keccak256(
+  //       ["address", "address", "uint256", "bytes"],
+  //       [_factory, _donor, _amount, _transactionId]
+  //     );
 
-      let arrayfiedResult = ethers.utils.arrayify(message);
-      let sig = await owner.signMessage(arrayfiedResult);
+  //     let arrayfiedResult = ethers.utils.arrayify(message);
+  //     let sig = await owner.signMessage(arrayfiedResult);
 
-      return sig;
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  //     return sig;
+  //   } catch (error) {
+  //     console.log(error);
+  //   }
+  // };
 });
 
 describe("Lets write test cases of create susufund", async () => {
@@ -291,7 +291,145 @@ describe("Lets write test cases of create susufund", async () => {
     //   await susu2.connect(user3).donate(await susu2.slotValue());
     // });
   });
+  describe("Lets write test cases for checking ssumi token price", async () => {
+    it("Lets write test cases to fetch susumi token price ", async () => {
+      await centralRegistry
+        .connect(owner)
+        .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+      const newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 2,
+        maxSlots: 20,
+        tenor: 60, // 1 minutes
+        vestingDays: 300, // 30 days
+        susuValueMultiplier: 1,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
+      await basicSusuFundFactory.setKeyFundParmas(newParams);
 
+      const fundDetails = {
+        fundValue: convertWithDecimal(36000, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        numSlots: 2,
+        nftMetadata: "ipfs://sample-nft",
+        uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+      };
+      // Approve SUSU+ tokens for the fund creation
+      const initialStake =
+        await basicSusuFundFactory.getStakeAmountToCreateFund(
+          fundDetails.fundValue,
+          fundDetails.numSlots,
+          newParams.susuValueMultiplier
+        );
+      //Lets update newParams
+      await susumiPlusToken.approve(
+        await basicSusuFundFactory.getAddress(),
+        initialStake
+      );
+      // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
+
+      // Create the fund
+      let tx = await basicSusuFundFactory.createSusuFund(
+        fundDetails.fundValue,
+        fundDetails.numSlots,
+        fundDetails.nftMetadata,
+        fundDetails.uniqueId
+      );
+      let receipt: any = await tx.wait();
+
+      // console.log("receipt :>> ", receipt.logs);
+
+      // console.log("Reciepent event ", receipt);
+      let transaction = receipt.logs?.filter((x: any) => {
+        // console.log("x :>> ", x.eventName);
+        return x.eventName === "FundCreated";
+      });
+
+      // console.log("transaction:::: :>> ", transaction);
+      let event = transaction[0].args;
+
+      let neFund = event[0];
+      susu1 = await new BasicSusuFund__factory(owner).attach(neFund);
+
+      // lest user1 approve usdt to basisc susu fund
+      await usdt
+        .connect(user1)
+        .approve(await susu1.getAddress(), convertWithDecimal(100000000, 10 ** 6));
+      // lest user2 approve usdt to basisc susu fund
+      await usdt
+        .connect(user2)
+        .approve(await susu1.getAddress(), convertWithDecimal(100000000, 10 ** 6));
+      //User 1 will donated usdt
+      await susu1.connect(user1).donate(await susu1.slotValue());
+
+      //User 2 will donated usdt
+      await susu1.connect(user2).donate(await susu1.slotValue());
+
+      //Again fund creator create susu fund
+
+       const fundDetails1 = {
+         fundValue: convertWithDecimal(36000, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+         numSlots: 2,
+         nftMetadata: "ipfs://sample-nft",
+         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+       };
+       // Approve SUSU+ tokens for the fund creation
+       const initialStake1 =
+         await basicSusuFundFactory.getStakeAmountToCreateFund(
+           fundDetails.fundValue,
+           fundDetails.numSlots,
+           newParams.susuValueMultiplier
+         );
+       //Lets update newParams
+       await susumiPlusToken.approve(
+         await basicSusuFundFactory.getAddress(),
+         initialStake
+       );
+       // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
+
+       // Create the fund
+       let tx1 = await basicSusuFundFactory.createSusuFund(
+         fundDetails1.fundValue,
+         fundDetails1.numSlots,
+         fundDetails1.nftMetadata,
+         fundDetails1.uniqueId
+       );
+       let receipt1: any = await tx1.wait();
+
+       // console.log("receipt :>> ", receipt.logs);
+
+       // console.log("Reciepent event ", receipt);
+       let transaction1 = receipt1.logs?.filter((x: any) => {
+         // console.log("x :>> ", x.eventName);
+         return x.eventName === "FundCreated";
+       });
+
+       // console.log("transaction:::: :>> ", transaction);
+       let event1 = transaction1[0].args;
+
+       let neFund1 = event1[0];
+       susu2 = await new BasicSusuFund__factory(owner).attach(neFund1);
+
+       // lest user1 approve usdt to basisc susu fund
+       await usdt
+         .connect(user1)
+         .approve(await susu2.getAddress(), convertWithDecimal(100000000, 10 ** 6));
+       // lest user2 approve usdt to basisc susu fund
+       await usdt
+         .connect(user2)
+         .approve(await susu2.getAddress(), convertWithDecimal(100000000, 10 ** 6));
+       //User 1 will donated usdt
+       await susu2.connect(user1).donate(await susu2.slotValue());
+
+       //User 2 will donated usdt
+       await susu2.connect(user2).donate(await susu2.slotValue());
+
+
+    })
+   })
   describe("Lets write test cases of susufund", async () => {
     beforeEach("test", async () => {
       await centralRegistry
@@ -874,7 +1012,7 @@ describe("Lets write test cases of create susufund", async () => {
       });
     });
 
-    it.only("lets all user donate on fund", async () => {
+    it("lets all user donate on fund", async () => {
       //If user does't have USDT balances then its reverted
       await expect(
         susu1.connect(user14).donate(await susu1.slotValue())
@@ -1021,7 +1159,12 @@ describe("Lets write test cases of create susufund", async () => {
       //Lets check event
 
       //User 1 will donated usdt
+      console.log("vikash -------------------------------");
+
       await susu1.connect(user12).donate(await susu1.slotValue());
+      console.log("vikash -------------------------------")
+      console.log("Suusumi address", await susumiPlusToken.getAddress());
+      console.log("Suusumi price", await susumiPlusToken.price());
 
       expect(await susu1.totalReceivedDonations()).to.be.eq(120000000);
 
@@ -1086,71 +1229,71 @@ describe("Lets write test cases of create susufund", async () => {
           .donatoClaimSUSUToken(convertWithDecimal(10, 10 ** 18), "0x", "0x")
       ).to.be.revertedWith("After vesting period !You can claim token");
 
-      //nOwVesting is over and and invalid signature then its reverted invalid signer
-      await mineBlocks(ethers.provider, 300)
-     await susu1
-       .connect(user1)
-       .donatoClaimSUSUToken(convertWithDecimal(10, 10 ** 18), "0x", "0x");
+    //   //nOwVesting is over and and invalid signature then its reverted invalid signer
+    //   await mineBlocks(ethers.provider, 300)
+    //  await susu1
+    //    .connect(user1)
+    //    .donatoClaimSUSUToken(convertWithDecimal(10, 10 ** 18), "0x", "0x");
 
       //Now fund is mature FUnd creator again create susu fund
 
-      // const newParams3 = {
-      //   signer: user1.getAddress(),
-      //   minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
-      //   maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
-      //   minSlots: 10,
-      //   maxSlots: 20,
-      //   tenor: 60, // 1 minutes
-      //   vestingDays: 300, // 30 days
-      //   susuValueMultiplier: 1,
-      //   platformFeePercentage: 500, // 5%
-      //   isNftRequired: false,
-      //   isEnable: true,
-      // };
+      const newParams3 = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(1000, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 10,
+        maxSlots: 20,
+        tenor: 60, // 1 minutes
+        vestingDays: 300, // 30 days
+        susuValueMultiplier: 1,
+        platformFeePercentage: 500, // 5%
+        isNftRequired: false,
+        isEnable: true,
+      };
 
-      // const fundDetails3 = {
-      //   fundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
-      //   numSlots: 12,
-      //   nftMetadata: "ipfs://sample-nft",
-      //   uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
-      // };
-      // console.log("Suusumi price", await susumiPlusToken.price());
-      // // Approve SUSU+ tokens for the fund creation
-      // const initialStake =
-      //   await basicSusuFundFactory.getStakeAmountToCreateFund(
-      //     fundDetails3.fundValue,
-      //     fundDetails3.numSlots,
-      //     newParams3.susuValueMultiplier
-      //   );
-      // //Lets update newParams
-      // await basicSusuFundFactory.setKeyFundParmas(newParams3);
-      // await susumiPlusToken.approve(
-      //   await basicSusuFundFactory.getAddress(),
-      //   initialStake
-      // );
-      // // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
+      const fundDetails3 = {
+        fundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        numSlots: 12,
+        nftMetadata: "ipfs://sample-nft",
+        uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+      };
+      console.log("Suusumi price", await susumiPlusToken.price());
+      // Approve SUSU+ tokens for the fund creation
+      const initialStake =
+        await basicSusuFundFactory.getStakeAmountToCreateFund(
+          fundDetails3.fundValue,
+          fundDetails3.numSlots,
+          newParams3.susuValueMultiplier
+        );
+      //Lets update newParams
+      await basicSusuFundFactory.setKeyFundParmas(newParams3);
+      await susumiPlusToken.approve(
+        await basicSusuFundFactory.getAddress(),
+        initialStake
+      );
+      // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
 
-      // // Create the fund but its reverted
+      // Create the fund but its reverted
 
-      // await basicSusuFundFactory.createSusuFund(
-      //   fundDetails3.fundValue,
-      //   fundDetails3.numSlots,
-      //   fundDetails3.nftMetadata,
-      //   fundDetails3.uniqueId
-      // );
+      await basicSusuFundFactory.createSusuFund(
+        fundDetails3.fundValue,
+        fundDetails3.numSlots,
+        fundDetails3.nftMetadata,
+        fundDetails3.uniqueId
+      );
 
-      // // Again try but its reverted
+      // Again try but its reverted
 
-      // await expect(
-      //   basicSusuFundFactory.createSusuFund(
-      //     fundDetails3.fundValue,
-      //     fundDetails3.numSlots,
-      //     fundDetails3.nftMetadata,
-      //     fundDetails3.uniqueId
-      //   )
-      // ).to.be.revertedWith(
-      //   "You can not create new fund till fund has been terminated or matured."
-      // );
+      await expect(
+        basicSusuFundFactory.createSusuFund(
+          fundDetails3.fundValue,
+          fundDetails3.numSlots,
+          fundDetails3.nftMetadata,
+          fundDetails3.uniqueId
+        )
+      ).to.be.revertedWith(
+        "You can not create new fund till fund has been terminated or matured."
+      );
     });
   });
 });

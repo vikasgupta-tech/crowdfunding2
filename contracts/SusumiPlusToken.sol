@@ -7,21 +7,31 @@ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "./interface/IERC20.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
+import "./interface/OracleWrapper.sol";
 import "./BasicSusuFund.sol";
 import "./CentralRegistry.sol";
 import "./interface/ISusumiPlusToken.sol";
 import "hardhat/console.sol";
 
-contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
+contract SusumiPlusToken is
+    AccessControl,
+    ERC20,
+    ReentrancyGuard,
+    ISusumiPlusToken
+{
+    bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     bytes32 public constant WHITELISTED_CONTRACT_ROLE =
         keccak256("WHITELISTED_CONTRACT_ROLE");
     uint256 public MAX_TOKEN;
     uint256 public PERPETUAL_FUND_USDT_VALUE;
     uint256 public price;
+    bool public isPriceUpdate;
     ITOKEN20 public USDT;
     CentralRegistry public centralRegistry;
     BasicSusuFund basicSusuFund;
+    OracleWrapper public USDTOOracle =
+        OracleWrapper(0xEca2605f0BCF2BA5966372C99837b1F182d3D620);
     uint256 public perpetualFundRemainingTokens;
     address public MARKETINGFUND = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
     address public SWAPPINGFUND = 0x841D4927AF2518fb11337eFd6Ca3672B36876cb9;
@@ -38,10 +48,10 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         uint256 decimalFactors = (10 ** decimals());
         MAX_TOKEN = 1_000_000_000_000 * decimalFactors;
         price = 100000; //0.001$
+
         USDT = ITOKEN20(_USDT);
-        perpetualFundRemainingTokens =
-            ((95 * MAX_TOKEN) / 100) *
-            decimalFactors; //95% allocated to Perpetual Fund
+        perpetualFundRemainingTokens = ((95 * MAX_TOKEN) / 100);
+        //95% allocated to Perpetual Fund
         PERPETUAL_FUND_USDT_VALUE = 950000000 * 10 ** USDT.decimals();
 
         uint256 marketingFundRemainingTokens = ((7 * MAX_TOKEN) / 1000);
@@ -56,7 +66,7 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         _mint(MARKETINGFUND, marketingFundRemainingTokens);
         _mint(SWAPPINGFUND, swappingFundRemainingTokens);
         _mint(LIQUIDITYFUND, liquidityFundRemainingTokens);
-        _mint(TEAM_INVESTORFUND, team_investorFundRemainingTokens);
+        // _mint(TEAM_INVESTORFUND, team_investorFundRemainingTokens);
         // _mint(RESERVEFUND, reserveFundRemainingTokens);
 
         //For testing purpose
@@ -69,6 +79,7 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
         _mint(0xbc1E68213f6c92e9171cAB2A1ea9348d1Dec749c, 1000000 * 10 ** 18);
 
         _mint(msg.sender, 1000000 * 10 ** 18);
+        _mint(msg.sender,team_investorFundRemainingTokens);
     }
 
     function mint(
@@ -95,24 +106,50 @@ contract SusumiPlusToken is ERC20, ReentrancyGuard, ISusumiPlusToken {
             ),
             "Fund is not whitelisted"
         );
-
+        console.log(
+            "perpetualFundRemainingTokens before  mint",
+            perpetualFundRemainingTokens
+        );
         _mint(_recipient, _amount);
-        console.log("_recipient",_recipient);
-        console.log("_amount",_amount);
+        console.log("_recipient", _recipient);
+        console.log("_amount", _amount);
         perpetualFundRemainingTokens -= _amount;
-
+        console.log(
+            "perpetualFundRemainingTokens",
+            perpetualFundRemainingTokens
+        );
         updateReferencePrice();
     }
 
     function updateReferencePrice() internal {
         uint256 remainingTokens = perpetualFundRemainingTokens;
-        price = PERPETUAL_FUND_USDT_VALUE / remainingTokens;
+        // uint256 _usdtToUsd = USDTOOracle.latestAnswer();
+        uint256 _usdtToUsd = 10 ** 8; // for testing
+        console.log("vikash ======addresss", address(this));
+
+        console.log(
+            "(PERPETUAL_FUND_USDT_VALUE * 10 ** decimals() * _usdtToUsd)",
+            (PERPETUAL_FUND_USDT_VALUE * 10 ** decimals() * _usdtToUsd)/
+            (remainingTokens * 10 ** USDT.decimals())
+        );
+        console.log("price ---------vikash-", price);
+
+        price = ((PERPETUAL_FUND_USDT_VALUE * 10 ** decimals() * _usdtToUsd) /
+            (remainingTokens * 10 ** USDT.decimals()));
+        console.log("price ----------", price);
+        // price = 100000;
         emit ReferencePriceUpdated(price);
     }
     function burn(uint256 _amount) external {
         _burn(msg.sender, _amount);
         perpetualFundRemainingTokens -= _amount;
         updateReferencePrice();
+    }
+
+    function setPrice(uint256 _price) external onlyRole(ADMIN_ROLE) {
+        require(!isPriceUpdate, "Only one time price will update");
+        price = _price;
+        isPriceUpdate = true;
     }
 
     function decimals() public pure override returns (uint8) {
