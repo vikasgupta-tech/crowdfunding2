@@ -55,7 +55,7 @@ async function main() {
   //*********************Deploy central registory contract ********************
   // centralRegistry = await new CentralRegistry__factory(owner).deploy();
   centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0xC4651Dd3d3a8f5d8096d6458B93BF2E0D1930E2b"
+    "0xf59CA8268BaC806470a0A0B1ce5C242C54B36610"
   );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
@@ -66,13 +66,13 @@ async function main() {
   console.log("centralRegistry blocknumber", blockNumber1?.toString());
 
   //********************Deploy SUSUMI PLUS Token ***************************8
-  susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
-    await usdt.getAddress(),
-    await centralRegistry.getAddress()
-  );
-  // susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-  //   "0xd208d966E86852513d00A1698c85778789f0A5AE"
+  // susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
+  //   await usdt.getAddress(),
+  //   await centralRegistry.getAddress()
   // );
+  susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
+    "0x9B9c6c5109cEA4c951296222b77e2e10Bb925ee1"
+  );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
   let blockNumber2 = await (
@@ -108,13 +108,13 @@ async function main() {
   console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
 
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  // investor = await new InvestorPanel__factory(owner).deploy(
-  //   susumiPlusToken.getAddress(),
-  //   usdt.getAddress()
-  // );
-  investor = await new InvestorPanel__factory(owner).attach(
-    "0x7b91BAE4eeaF3aBA0556E1E562D6F1E48A0753c9"
+  investor = await new InvestorPanel__factory(owner).deploy(
+    susumiPlusToken.getAddress(),
+    usdt.getAddress()
   );
+  // investor = await new InvestorPanel__factory(owner).attach(
+  //   "0x7b91BAE4eeaF3aBA0556E1E562D6F1E48A0753c9"
+  // );
   let contract4 = await investor.deploymentTransaction();
 
   let blockNumber4 = await (

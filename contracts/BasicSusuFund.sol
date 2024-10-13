@@ -143,6 +143,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             address(this),
             _donor,
             _amount,
+            donor.susuTokenAllocated,
             fundMatureVestingDays,
             fundType,
             fundMatured,
@@ -198,7 +199,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             initialStake <= susumiPlusToken.balanceOf(address(this)),
             "Contract does't have enough balances"
         );
-        console.log("inital stake ",initialStake);
+        console.log("inital stake ", initialStake);
         TransferHelper.safeTransfer(
             address(susumiPlusToken),
             fundCreator,
@@ -244,6 +245,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             address(this),
             _donor,
             donor.donationAmount,
+            donor.susuTokenAllocated,
             fundType,
             fundId
         );
@@ -273,15 +275,22 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
                 abi.encodePacked(address(this), _donor, _amount, _transactionId)
             )
         );
-       console.log("1");
+        console.log("1");
         require(
             _amount <= susumiPlusToken.balanceOf(address(this)),
             "Contract does't have enough susu token"
         );
-        console.log("basicSusuFundFactory.signer()",basicSusuFundFactory.signer());
-        console.log(" UtilityHelper.recoverSigner(message, _signature)", UtilityHelper.recoverSigner(message, _signature));
+        console.log(
+            "basicSusuFundFactory.signer()",
+            basicSusuFundFactory.signer()
+        );
+        console.log(
+            " UtilityHelper.recoverSigner(message, _signature)",
+            UtilityHelper.recoverSigner(message, _signature)
+        );
         require(
-            UtilityHelper.recoverSigner(message, _signature) == basicSusuFundFactory.signer(),
+            UtilityHelper.recoverSigner(message, _signature) ==
+                basicSusuFundFactory.signer(),
             "Invalid Signer"
         );
         console.log("1");
@@ -367,7 +376,7 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
         );
         BasicSusuFundLib.donor storage donor = isDonator[_donor];
 
-        donor.susuTokenAllocated -= _susuTokenAmount;
+        donor.susuTokenAllocated = _susuTokenAmount;
         if (donor.susuTokenAllocated == 0) {
             donorCompleteFundCreationCount++;
             donor.isDonated = false;
@@ -383,6 +392,21 @@ contract BasicSusuFund is AccessControl, IBasicSusuFund, ReentrancyGuard {
             donor.susuTokenAllocated,
             fundType,
             fundId
+        );
+    }
+
+    function transferSusuTokenFromFundToFund(
+        address _newFund,
+        uint256 _susuAmount
+    ) external nonReentrant {
+        require(
+            msg.sender == address(basicSusuFundFactory),
+            "Only basicSusu fund factroy contract has access."
+        );
+        TransferHelper.safeTransfer(
+            address(susumiPlusToken),
+            _newFund,
+            _susuAmount
         );
     }
 }

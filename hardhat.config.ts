@@ -27,7 +27,7 @@ export default {
       accounts: [process.env.PRIVATE_KEY],
     },
     testnet: {
-      url: "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
+      url: "https://bsc-testnet.blockpi.network/v1/rpc/public",
       chainId: 97,
       accounts: [process.env.PRIVATE_KEY],
     },

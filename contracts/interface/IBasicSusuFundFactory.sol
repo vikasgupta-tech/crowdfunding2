@@ -18,25 +18,24 @@ interface IBasicSusuFundFactory {
     event FundCreated(
         address newFund,
         address creator,
-        address fundTypeFactoryAddress,
         uint256 fundValue,
         uint64 referencePrice,
         uint64 tenor,
         uint64 vestingDays,
-        uint64 numSlots,
         uint8 fundType,
         string metadata,
         bytes uniqueId
     );
 
     event CreatorStake(
-       address creator,
-       address fundTypeFactoryAddress,
-       uint256 stakingAmount,
-       uint64  stakingTime,
-       uint8 fundType,
-       bytes uniqueId
-
+        address creator,
+        address fundTypeFactoryAddress,
+        uint256 stakingAmount,
+        uint256 slotValue,
+        uint64 numSlots,
+        uint64 stakingTime,
+        uint8 fundType,
+        bytes uniqueId
     );
 
     event EnableDisableFund(
@@ -49,6 +48,7 @@ interface IBasicSusuFundFactory {
         address indexed fundAddress,
         address indexed donor,
         uint256 amount,
+        uint256 susutokenAllocated,
         uint32 fundMatureVestingDays,
         uint8 fundType,
         bool isMature,
@@ -81,7 +81,7 @@ interface IBasicSusuFundFactory {
         address indexed creator,
         uint64 relaunchTime,
         uint64 newTenor,
-         bytes fundId
+        bytes fundId
     );
     event CreatorClaimUSDT(
         address indexed fundAddress,
@@ -100,6 +100,7 @@ interface IBasicSusuFundFactory {
         address indexed fundAddress,
         address indexed donor,
         uint256 donorWithdrawAmount,
+        uint256 donorWithdrawSusuToken,
         bytes fundId
     );
 
@@ -108,14 +109,12 @@ interface IBasicSusuFundFactory {
         address indexed donor,
         uint256 claimAmount,
         bytes fundId
-
     );
 
     event DonorDetailsUpdatedAtCreationTime(
-         address indexed fundAddress,
+        address indexed fundAddress,
         address indexed donor,
         uint256 donorUpdatedSusuAmount,
         bytes fundId
     );
-     
 }

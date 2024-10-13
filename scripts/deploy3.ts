@@ -50,7 +50,7 @@ async function main() {
   //Deploy central registory contract
   // centralRegistry = await new CentralRegistry__factory(owner).deploy();
   centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0xb23Ddd57088E901b7424a63D1648Ae27a3F3BE71"
+    "0xB1D358b70f5Fb398F3a1aBBD8680B7932Ecb3287"
   );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
@@ -71,7 +71,7 @@ async function main() {
   //   await centralRegistry.getAddress()
   // );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0x6FcE6C9c4d1f5a48985938dfE305A06586543F0E"
+    "0xC85B99EDE1ED1559b3AB5301e46Ae7dA3Bab04B4"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -88,7 +88,7 @@ async function main() {
   //   await usdt.getAddress()
   // );
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0x17978840cAaDb48E807Cfe2ED63abe79E6353D0B"
+    "0x4235E0701a31ccBc30D25045CD7417BcC9a94fAf"
   );
   let contract3 = await basicSusuFundFactory.waitForDeployment();
   await sleep(5000);
@@ -108,7 +108,7 @@ async function main() {
   //   );
 
   investor = await new InvestorPanel__factory(owner).attach(
-    "0xF97a26a4E37E7524f58A3BbDEA6CC12d788C045D"
+    "0x7b91BAE4eeaF3aBA0556E1E562D6F1E48A0753c9"
   );
   let contract4 = await investor.deploymentTransaction();
 
@@ -126,13 +126,13 @@ async function main() {
   //   await basicSusuFund.donate(convertWithDecimal(10, 10 ** 6))
   //   console.log("donated");
    await sleep(5000);
-  // await susumiPlusToken
-  //   .connect(owner)
-  //   .approve(
-  //     await basicSusuFundFactory.getAddress(),
-  //     convertWithDecimal(10000000000000000000000, 10 ** 18)
-  //   );
-  //  await sleep(5000);
+  await susumiPlusToken
+    .connect(owner)
+    .approve(
+      await basicSusuFundFactory.getAddress(),
+      convertWithDecimal(10000000000000000000000, 10 ** 18)
+    );
+   await sleep(5000);
   console.log("approval done");
 
   await basicSusuFundFactory
@@ -141,7 +141,7 @@ async function main() {
       convertWithDecimal(30, 10 ** 8),
       12,
       "vikas",
-      "0x66e3d01444aa27cbe68f9cb5"
+      "0x67091b5b5b73c93281473c5c"
     );
 
   console.log("fuind created");
