@@ -6,7 +6,7 @@ pragma solidity =0.8.20;
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "./interface/IERC20.sol";
-import "@openzeppelin/contracts/access/AccessControl.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
 import "./interface/OracleWrapper.sol";
 import "./BasicSusuFund.sol";
 import "./CentralRegistry.sol";
@@ -14,15 +14,13 @@ import "./interface/ISusumiPlusToken.sol";
 import "hardhat/console.sol";
 
 contract SusumiPlusToken is
-    AccessControl,
+    Ownable,
     ERC20,
     ReentrancyGuard,
     ISusumiPlusToken
 {
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
-    bytes32 public constant WHITELISTED_CONTRACT_ROLE =
-        keccak256("WHITELISTED_CONTRACT_ROLE");
     uint256 public MAX_TOKEN;
     uint256 public PERPETUAL_FUND_USDT_VALUE;
     uint256 public price;
@@ -43,7 +41,7 @@ contract SusumiPlusToken is
     constructor(
         address _USDT,
         address _centralRegistry
-    ) ERC20("Susumi Plus", "SUSU+") {
+    ) ERC20("Susumi Plus", "SUSU+") Ownable(msg.sender){
         centralRegistry = CentralRegistry(_centralRegistry);
         uint256 decimalFactors = (10 ** decimals());
         MAX_TOKEN = 1_000_000_000_000 * decimalFactors;
@@ -79,7 +77,7 @@ contract SusumiPlusToken is
         _mint(0xbc1E68213f6c92e9171cAB2A1ea9348d1Dec749c, 1000000 * 10 ** 18);
 
         _mint(msg.sender, 1000000 * 10 ** 18);
-        _mint(msg.sender,team_investorFundRemainingTokens);
+        _mint(msg.sender, team_investorFundRemainingTokens);
     }
 
     function mint(
@@ -125,18 +123,9 @@ contract SusumiPlusToken is
         uint256 remainingTokens = perpetualFundRemainingTokens;
         // uint256 _usdtToUsd = USDTOOracle.latestAnswer();
         uint256 _usdtToUsd = 10 ** 8; // for testing
-        console.log("vikash ======addresss", address(this));
-
-        console.log(
-            "(PERPETUAL_FUND_USDT_VALUE * 10 ** decimals() * _usdtToUsd)",
-            (PERPETUAL_FUND_USDT_VALUE * 10 ** decimals() * _usdtToUsd)/
-            (remainingTokens * 10 ** USDT.decimals())
-        );
-        console.log("price ---------vikash-", price);
 
         price = ((PERPETUAL_FUND_USDT_VALUE * 10 ** decimals() * _usdtToUsd) /
             (remainingTokens * 10 ** USDT.decimals()));
-        console.log("price ----------", price);
         // price = 100000;
         emit ReferencePriceUpdated(price);
     }
@@ -146,7 +135,7 @@ contract SusumiPlusToken is
         updateReferencePrice();
     }
 
-    function setPrice(uint256 _price) external onlyRole(ADMIN_ROLE) {
+    function setPrice(uint256 _price) external onlyOwner {
         require(!isPriceUpdate, "Only one time price will update");
         price = _price;
         isPriceUpdate = true;

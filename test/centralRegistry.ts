@@ -3,7 +3,7 @@ import { ethers } from "hardhat";
 // import { utils as ethersUtils } from "ethers"; // Import utils from ethers
 // const ethersUtils = require("ethers").utils; // Import utils directly from ethers
 
-import { mineBlocks, convertWithDecimal } from "./utilities/utilities";
+import { mineBlocks, convertWithDecimal, zeroAddress } from "./utilities/utilities";
 import { expect } from "chai";
 import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/signer-with-address";
 var BigNumber = require("big-number");
@@ -43,6 +43,48 @@ describe("Central Registry Test", async () => {
         )
       ).to.be.true;
     });
+
+    it("Should allow the owner to transfer ownership", async function () {
+      await centralRegistry.transferOwnership(user1.address);
+      expect(await centralRegistry.isOwner(user1.address)).to.equal(true);
+      expect(await centralRegistry.isOwner(owner.address)).to.equal(false);
+    });
+
+    it("Should not allow non-owner to transfer ownership", async function () {
+      await expect(
+        centralRegistry.connect(user1).transferOwnership(user2.address)
+      ).to.be.reverted;
+
+      expect(await centralRegistry.isOwner(owner.address)).to.equal(true);
+      expect(await centralRegistry.isOwner(user1.address)).to.equal(false);
+    });
+
+    it("Should not allow transferring ownership to zero address", async function () {
+      await expect(
+        centralRegistry.transferOwnership(zeroAddress)
+      ).to.be.revertedWith("New owner cannot be the zero address");
+    });
+    
+    it("Should grant ADMIN_ROLE to the new owner after ownership transfer", async function () {
+      await centralRegistry.transferOwnership(user1.address);
+      expect(
+        await centralRegistry.hasRole(
+          ethers.keccak256(ethers.toUtf8Bytes("ADMIN_ROLE")),
+          user1.address
+        )
+      ).to.equal(true);
+    });
+
+    it("Should revoke ADMIN_ROLE from previous owner after ownership transfer", async function () {
+      await centralRegistry.transferOwnership(user1.address);
+      expect(
+        await centralRegistry.hasRole(
+          ethers.keccak256(ethers.toUtf8Bytes("ADMIN_ROLE")),
+          owner.address
+        )
+      ).to.equal(false);
+    });
+
   });
 
   describe("Register Factory Contract", function () {
@@ -73,9 +115,11 @@ describe("Central Registry Test", async () => {
         .registerFactoryContract(FUND_TYPE, user1.address);
       expect(await centralRegistry.factoryContracts(FUND_TYPE, user1.address))
         .to.be.true;
-      await expect(centralRegistry
-        .connect(owner)
-        .registerFactoryContract(FUND_TYPE, user1.address)).to.be.reverted;
+      await expect(
+        centralRegistry
+          .connect(owner)
+          .registerFactoryContract(FUND_TYPE, user1.address)
+      ).to.be.reverted;
       // The second registration doesn't emit another event, but the mapping should remain true
       expect(await centralRegistry.factoryContracts(FUND_TYPE, user1.address))
         .to.be.true;
@@ -119,9 +163,11 @@ describe("Central Registry Test", async () => {
       expect(
         await centralRegistry.whitelistedContracts(FUND_TYPE, user2.address)
       ).to.be.true;
-      await expect(centralRegistry
-        .connect(user1)
-        .whitelistContract(FUND_TYPE, user2.address)).to.be.reverted;
+      await expect(
+        centralRegistry
+          .connect(user1)
+          .whitelistContract(FUND_TYPE, user2.address)
+      ).to.be.reverted;
       // The second attempt should still have the contract whitelisted, without emitting an extra event
       expect(
         await centralRegistry.whitelistedContracts(FUND_TYPE, user2.address)
@@ -201,5 +247,4 @@ describe("Central Registry Test", async () => {
       ).to.be.true;
     });
   });
-
 });

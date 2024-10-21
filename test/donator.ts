@@ -160,7 +160,7 @@ beforeEach(async () => {
   // };
 });
 
-describe.only("Lets write test cases of create susufund", async () => {
+describe("Lets write test cases of create susufund", async () => {
   describe("Lets write test cases of donator to create susu fund", async () => {
     beforeEach(async () => {
       await centralRegistry
@@ -202,7 +202,7 @@ describe.only("Lets write test cases of create susufund", async () => {
         await basicSusuFundFactory2.getAddress(),
         initialStake
       );
-
+    
       const fundDetailsParams: any = setCreationDetails(fundDetails);
 
       console.log("fundDetailsParams", fundDetailsParams);
@@ -225,7 +225,7 @@ describe.only("Lets write test cases of create susufund", async () => {
       let neFund = event[0];
       susu2 = await new BasicSusuFund__factory(owner).attach(neFund);
     });
-    it.only("Lets donator will donate and donator will create susu fund", async () => {
+    it("Lets donator will donate and donator will create susu fund", async () => {
       // lest user1 approve usdt to basisc susu fund
       await usdt
         .connect(user1)
@@ -373,6 +373,9 @@ describe.only("Lets write test cases of create susufund", async () => {
       expect(user1SusuTokenAllocated1).to.be.eq(
         convertWithDecimal(20000, 10 ** 18)
       );
+       expect(await susu3.initialStake()).to.be.eq(
+         convertWithDecimal(20000, 10 ** 18)
+       );
 
       // Multiple user will donated on these fund ------->
 
@@ -455,6 +458,8 @@ describe.only("Lets write test cases of create susufund", async () => {
         convertWithDecimal(120, 10 ** 6)
       );
       expect(await susu4.referencePrice()).to.be.eq(100000);
+      expect(await susu4.initialStake()).to.be.eq(
+        convertWithDecimal(40000, 10 ** 18))
 
       //User 3 will create susu fund with complete stake and extra token from wallets
 
@@ -556,33 +561,33 @@ describe.only("Lets write test cases of create susufund", async () => {
       susu5 = await new BasicSusuFund__factory(user2).attach(newFund3);
       //Lets get all details of user2 which create susu fund
 
-       expect(await susu5.fundCreator()).to.be.equal(await user3.getAddress());
-       expect(await susu5.platformFeesReceiver()).to.be.eq(
-         "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
-       );
-       expect(await susu5.platformFeePercentage()).to.be.eq(830);
-       expect((await susu5.fundValue()).toString()).to.be.eql(
-         convertWithDecimal(180, 10 ** 6)
-       );
-       expect(await susu3.referencePrice()).to.be.eq(100000);
+      expect(await susu5.fundCreator()).to.be.equal(await user3.getAddress());
+      expect(await susu5.platformFeesReceiver()).to.be.eq(
+        "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      );
+      expect(await susu5.platformFeePercentage()).to.be.eq(830);
+      expect((await susu5.fundValue()).toString()).to.be.eql(
+        convertWithDecimal(180, 10 ** 6)
+      );
+      expect(await susu3.referencePrice()).to.be.eq(100000);
 
-       let initialStake1 =
-         await basicSusuFundFactory2.getDonatorStakeAmountToCreateFund(
-           convertWithDecimal(180, 10 ** 8),
-           3,
-           1,
-           await susu5.getAddress()
-         );
+      let initialStake1 =
+        await basicSusuFundFactory2.getDonatorStakeAmountToCreateFund(
+          convertWithDecimal(180, 10 ** 8),
+          3,
+          1,
+          await susu5.getAddress()
+        );
 
-       // expect(await susu3.initialStake()).to.be.eq(13333000000000000000000);
-       expect(await susu5.slotValue()).to.be.eq(
-         convertWithDecimal(60, 10 ** 6)
-       );
-       //Lets check user1 stake balance amount  in new susu fund
-       expect(
-         await susumiPlusToken.balanceOf(await susu5.getAddress())
-       ).to.be.eq(convertWithDecimal(60000, 10 ** 18));
-
+      // expect(await susu3.initialStake()).to.be.eq(13333000000000000000000);
+      expect(await susu5.slotValue()).to.be.eq(convertWithDecimal(60, 10 ** 6));
+      //Lets check user1 stake balance amount  in new susu fund
+      expect(
+        await susumiPlusToken.balanceOf(await susu5.getAddress())
+      ).to.be.eq(convertWithDecimal(60000, 10 ** 18));
+      expect(await susu5.initialStake()).to.be.eq(
+        convertWithDecimal(60000, 10 ** 18)
+      );
     });
   });
 });

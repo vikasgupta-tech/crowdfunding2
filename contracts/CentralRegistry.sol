@@ -1,8 +1,3 @@
-/*
-Central Registry Contract Version 1.3. 
-Amended
-*/
-
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.20;
 
@@ -20,7 +15,20 @@ contract CentralRegistry is AccessControl, ICentralRegistry {
 
     constructor() {
         _grantRole(WHITELISTED_CONTRACT_ROLE, msg.sender);
+        _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
         _grantRole(ADMIN_ROLE, msg.sender);
+    }
+
+    function transferOwnership(address newOwner) public onlyRole(DEFAULT_ADMIN_ROLE) {
+        require(newOwner != address(0), "New owner cannot be the zero address");
+        _grantRole(DEFAULT_ADMIN_ROLE, newOwner);
+        _revokeRole(DEFAULT_ADMIN_ROLE, msg.sender);
+        _grantRole(ADMIN_ROLE, newOwner);
+        _revokeRole(ADMIN_ROLE, msg.sender);
+    }
+
+    function isOwner(address account) public view returns (bool) {
+        return hasRole(DEFAULT_ADMIN_ROLE, account);
     }
 
     function registerFactoryContract(
@@ -29,7 +37,7 @@ contract CentralRegistry is AccessControl, ICentralRegistry {
     ) external onlyRole(ADMIN_ROLE) {
         require(
             !factoryContracts[_fundType][_factoryContract],
-            "Factory contract is already register"
+            "Factory contract is already registered"
         );
         factoryContracts[_fundType][_factoryContract] = true;
         emit FactoryContractRegistered(_factoryContract);
@@ -43,11 +51,11 @@ contract CentralRegistry is AccessControl, ICentralRegistry {
 
         require(
             !whitelistedContracts[_fundType][_contract],
-            "Contract is already whitelist"
+            "Contract is already whitelisted"
         );
 
         whitelistedContracts[_fundType][_contract] = true;
-        _grantRole(WHITELISTED_CONTRACT_ROLE, _contract); // DEVNOTE: Old code that seems unecessary
+         _grantRole(WHITELISTED_CONTRACT_ROLE, _contract); 
         emit ContractWhitelisted(_contract);
     }
 
@@ -57,10 +65,10 @@ contract CentralRegistry is AccessControl, ICentralRegistry {
     ) external onlyRole(ADMIN_ROLE)  {
         require(
             whitelistedContracts[_fundType][_contract],
-            "Contract is already remove from whitelist"
+            "Contract is not whitelisted"
         );
         whitelistedContracts[_fundType][_contract] = false;
-        _revokeRole(WHITELISTED_CONTRACT_ROLE, _contract); // DEVNOTE: Old code that seems unecessary
+        _revokeRole(WHITELISTED_CONTRACT_ROLE, _contract); 
         emit ContractRemovedFromWhitelist(_contract);
     }
 }

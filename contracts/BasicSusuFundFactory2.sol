@@ -4,7 +4,6 @@ pragma solidity =0.8.20;
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/proxy/Clones.sol";
 import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
-import "@openzeppelin/contracts/access/AccessControl.sol";
 import "./interface/IBasicSusuFundFactory.sol";
 import "./interface/OracleWrapper.sol";
 import "./interface/IBasicSusuFund.sol";
@@ -108,7 +107,7 @@ contract BasicSusuFundFactory2 is
             _createFundDetails.fundValue,
             _createFundDetails.numSlots
         );
-     
+
         (
             uint256 _updatedSusuTokenAllocated,
             uint256 _totalSusuTokenStakeInFund,
@@ -119,24 +118,14 @@ contract BasicSusuFundFactory2 is
                 keyFundParams.susuValueMultiplier,
                 _createFundDetails.basicSusuFundAddress
             );
-        // console.log(
-        //     "updatedSusuTokenAllocated ,totalSusuTokenStakeInFund, extraSusuTokenToStakeFromWallets",
-        //     _updatedSusuTokenAllocated,
-        //     _totalSusuTokenStakeInFund,
-        //     _extraSusuTokenToStakeFromWallets
-        // );
-       
-        console.log(
-            "_extraSusuTokenToStakeFromWallets",
-            _extraSusuTokenToStakeFromWallets
-        );
-        checkAllowanceAndBalance(_extraSusuTokenToStakeFromWallets);
         
+        checkAllowanceAndBalance(_extraSusuTokenToStakeFromWallets);
+
         IBasicSusuFund.BasicSusuFundInfo memory details;
         details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
         details.referencePrice = susumiPlusToken.price();
         details.initialStake = _totalSusuTokenStakeInFund;
-
+        
         details.platformFeePercentage = keyFundParams.platformFeePercentage;
         details.tenor = keyFundParams.tenor;
         details.vestingDays = keyFundParams.vestingDays;
@@ -205,13 +194,13 @@ contract BasicSusuFundFactory2 is
     ) external nonReentrant returns (address newFund) {
         address _fundCreator = msg.sender;
         uint256 _initialStake;
-     
+
         checkValidationToCreateSusuFund(
             _createFundDetails.fundValue,
             _createFundDetails.numSlots
         );
         // Calculate the Initial Stake
-       
+
         _initialStake = getStakeAmountToCreateFund(
             _createFundDetails.fundValue,
             _createFundDetails.numSlots,
@@ -314,7 +303,7 @@ contract BasicSusuFundFactory2 is
         ) = _basicSusuFundAddress.isDonator(msg.sender);
 
         _fundValue = getUsdToUsdt(_fundValue);
-     
+
         uint256 _slotValue = (_fundValue / _numSlots) * _multiplier; //slot value in USDT
         // uint256 _usdtToUsd = USDTOOracle.latestAnswer();
         uint256 _usdtToUsd = 10 ** 8; //for testing
@@ -323,7 +312,6 @@ contract BasicSusuFundFactory2 is
                 (10 ** USDT.decimals() * susumiPlusToken.price())) *
             10 ** susumiPlusToken.decimals();
 
-       
         if (_stakeAmount < _susuTokenAllocated)
             return ((_susuTokenAllocated - _stakeAmount), _stakeAmount, 0);
         else if (_stakeAmount == _susuTokenAllocated)
@@ -667,5 +655,18 @@ contract BasicSusuFundFactory2 is
         uint64 _reLaunchTimeDelay
     ) external onlyRole(ADMIN_ROLE) {
         reLaunchTimeDelay = _reLaunchTimeDelay;
+    }
+    function transferOwnership(
+        address newOwner
+    ) public onlyRole(DEFAULT_ADMIN_ROLE) {
+        require(newOwner != address(0), "New owner cannot be the zero address");
+        _grantRole(DEFAULT_ADMIN_ROLE, newOwner);
+        _revokeRole(DEFAULT_ADMIN_ROLE, msg.sender);
+        _grantRole(ADMIN_ROLE, newOwner);
+        _revokeRole(ADMIN_ROLE, msg.sender);
+    }
+
+    function isOwner(address account) public view returns (bool) {
+        return hasRole(DEFAULT_ADMIN_ROLE, account);
     }
 }

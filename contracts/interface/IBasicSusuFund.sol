@@ -4,6 +4,7 @@
 pragma solidity =0.8.20;
 import "../CentralRegistry.sol";
 import "../SusumiPlusToken.sol";
+import "../BasicSusuFund.sol";
 
 interface IBasicSusuFund {
     struct BasicSusuFundInfo {
@@ -17,6 +18,7 @@ interface IBasicSusuFund {
         uint fundType;
         SusumiPlusToken susumiPlusToken;
         CentralRegistry centralRegistry;
+        BasicSusuFund   oldBasicSusuFundAddress;
         address fundCreator;
         address platformFeesReceiver;
         bytes uniqueId;

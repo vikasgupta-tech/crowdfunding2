@@ -37,7 +37,7 @@ export default {
       accounts: [process.env.PRIVATE_KEY],
     },
     polygonAmoy: {
-      url: "https://polygon-amoy.blockpi.network/v1/rpc/public",
+      url: "https://polygon-amoy-bor-rpc.publicnode.com",
       chainId: 80002,
       accounts: [process.env.PRIVATE_KEY],
     },
@@ -106,8 +106,8 @@ export default {
     apiKey: {
       // goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      bscTestnet: process.env.ETHERSCAN_API_FOR_BSC,
-      // polygonAmoy: process.env.POLYGON_API,
+      // bscTestnet: process.env.ETHERSCAN_API_FOR_BSC,
+      polygonAmoy: process.env.POLYGON_API,
       // avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
