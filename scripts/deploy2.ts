@@ -51,7 +51,7 @@ async function main() {
   //Deploy central registory contract
   // centralRegistry = await new CentralRegistry__factory(owner).deploy();
   centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0x6AC5F691AB3e8c0663948470e29949B962Faa013"
+    "0x56C273fc1006b0A5D16F0f5c7FeC39b81eEc97A3"
   );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
@@ -72,7 +72,7 @@ async function main() {
   //     await centralRegistry.getAddress()
   //   );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0x16B36c9EBC63e4a66Aca972827C46246135D4a71"
+    "0x15F9527e655bC56A33057d7FbB89010F0Fc470Db"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -83,10 +83,10 @@ async function main() {
   console.log("susumiPlusToken blocknumber", blockNumber2?.toString());
 
   basicSusuFund = await new BasicSusuFund__factory().attach(
-    "0x5EfF8335F6F0cC1Ff5C524CA849cA5eEC4b63C89"
+    "0x09b1DA5E1C24af67D0BAB04900B0ac11EB0124bb"
   );
   // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
-  let contract5 = await basicSusuFund.waitForDeployment();
+  // let contract5 = await basicSusuFund.waitForDeployment();
   console.log("basicSusuFund", await basicSusuFund.getAddress());
 
   // //Deploy BASICSUSUFUND FACTORY CONTRACT
@@ -97,7 +97,7 @@ async function main() {
   //   await usdt.getAddress()
   // );
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0xC8f10a71bB4A810615F37dDF835339534a4A1393"
+    "0xBa0B5b3214d6717974E2E5C273ed1Cf2f3564e42"
   );
   let contract3 = await basicSusuFundFactory.waitForDeployment();
   await sleep(5000);
@@ -127,14 +127,14 @@ async function main() {
   console.log("investor Contract:", await investor.getAddress());
   console.log("investor blocknumber", blockNumber4?.toString());
   
-  await sleep(5000);
-  await centralRegistry
-    .connect(owner)
-    .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+  // await sleep(5000);
+  // await centralRegistry
+  //   .connect(owner)
+  //   .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
   
-  await sleep(5000);
+  // await sleep(5000);
 
-  console.log("register factory");
+  // console.log("register factory");
 
   // await susumiPlusToken
   //   .connect(owner)

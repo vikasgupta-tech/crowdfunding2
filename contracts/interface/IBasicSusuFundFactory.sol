@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.20;
+pragma solidity =0.8.21;
 interface IBasicSusuFundFactory {
     event KeyFundParamsUpdated(
         uint256 minFundValue,
@@ -94,6 +94,7 @@ interface IBasicSusuFundFactory {
         address indexed fundAddress,
         address indexed creator,
         uint256 withdrawAmount,
+        uint64 withdrawTime,
         bytes fundId
     );
     event DonorWithdrawUSDT(
@@ -101,6 +102,7 @@ interface IBasicSusuFundFactory {
         address indexed donor,
         uint256 donorWithdrawAmount,
         uint256 donorWithdrawSusuToken,
+         uint64 withdrawTime,
         bytes fundId
     );
 

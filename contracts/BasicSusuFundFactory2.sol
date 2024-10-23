@@ -1,25 +1,28 @@
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.20;
+pragma solidity =0.8.21;
 // import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "./BasicSusuFund.sol";
+
+import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts/proxy/Clones.sol";
-import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+// import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import "./interface/IBasicSusuFundFactory.sol";
 import "./interface/OracleWrapper.sol";
 import "./interface/IBasicSusuFund.sol";
 import "./libraries/BasicSusuFundFactoryLib.sol";
 import "./libraries/BasicSusuFundLib.sol";
 import "./libraries/TransferHelper.sol";
-import "./BasicSusuFund.sol";
 import "./SusumiPlusToken.sol";
 
 import "hardhat/console.sol";
 
 contract BasicSusuFundFactory2 is
-    AccessControl,
-    ReentrancyGuard,
-    IBasicSusuFundFactory,
-    Initializable
+    Initializable,
+    AccessControlUpgradeable,
+    ReentrancyGuardUpgradeable,
+    IBasicSusuFundFactory
 {
     address public signer;
     uint64 public reLaunchTimeDelay;
@@ -44,12 +47,19 @@ contract BasicSusuFundFactory2 is
 
     BasicSusuFundFactoryLib.KeyFundParams public keyFundParams;
     mapping(address => address) public latestFundCreated;
-    constructor(
+
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+    function initialize(
         address _masterBasicSusuFund,
         address _susumiPlusToken,
         address _centralRegistry,
         address _USDT
-    ) {
+    ) external {
+        __AccessControl_init();
+        __ReentrancyGuard_init();
         susumiPlusToken = SusumiPlusToken(_susumiPlusToken);
         centralRegistry = CentralRegistry(_centralRegistry);
         masterBasicSusuFund = _masterBasicSusuFund;
@@ -118,14 +128,14 @@ contract BasicSusuFundFactory2 is
                 keyFundParams.susuValueMultiplier,
                 _createFundDetails.basicSusuFundAddress
             );
-        
+
         checkAllowanceAndBalance(_extraSusuTokenToStakeFromWallets);
 
         IBasicSusuFund.BasicSusuFundInfo memory details;
         details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
         details.referencePrice = susumiPlusToken.price();
         details.initialStake = _totalSusuTokenStakeInFund;
-        
+
         details.platformFeePercentage = keyFundParams.platformFeePercentage;
         details.tenor = keyFundParams.tenor;
         details.vestingDays = keyFundParams.vestingDays;
@@ -137,7 +147,7 @@ contract BasicSusuFundFactory2 is
         details.platformFeesReceiver = platformFeesReceiver;
         details.uniqueId = _createFundDetails.uniqueId;
         details.nftMetadata = _createFundDetails.nftMetadata;
-
+        details.donatorExtraTokenFromWallets=_extraSusuTokenToStakeFromWallets;
         newFund = Clones.clone(masterBasicSusuFund);
         IBasicSusuFund(newFund).initialize(address(USDT), details);
 
@@ -590,6 +600,7 @@ contract BasicSusuFundFactory2 is
             _fundAddrss,
             _creator,
             _withdrawAmount,
+            uint64(block.timestamp),
             _fundId
         );
     }
@@ -612,6 +623,7 @@ contract BasicSusuFundFactory2 is
             _donor,
             _donorWithdrawAmount,
             _donorWithdrawSusuToken,
+             uint64(block.timestamp),
             _fundId
         );
     }

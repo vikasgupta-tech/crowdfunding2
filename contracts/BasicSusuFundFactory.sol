@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.20;
+pragma solidity =0.8.21;
 // import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/proxy/Clones.sol";
-import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+// import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "./interface/IBasicSusuFundFactory.sol";
 import "./interface/OracleWrapper.sol";
@@ -39,7 +39,7 @@ contract BasicSusuFundFactory is
     address public platformFeesReceiver =
         0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4;
     OracleWrapper public USDTOOracle =
-        OracleWrapper(0xEca2605f0BCF2BA5966372C99837b1F182d3D620);
+        OracleWrapper(0x3aC23DcB4eCfcBd24579e1f34542524d0E4eDeA8);
     ITOKEN20 public USDT;
     address public masterBasicSusuFund;
 
@@ -65,7 +65,7 @@ contract BasicSusuFundFactory is
         uint64 _vestingDays = 5 minutes; //30 days;
         uint64 _susuValueMultiplier = 1;
         uint64 _platformFeePercentage = 830;
-        bool _isNftRequired = true;
+        bool _isNftRequired = false;
         bool _isEnable = true;
         signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
 
@@ -592,6 +592,7 @@ contract BasicSusuFundFactory is
             _fundAddrss,
             _creator,
             _withdrawAmount,
+            uint64(block.timestamp),
             _fundId
         );
     }
@@ -614,6 +615,7 @@ contract BasicSusuFundFactory is
             _donor,
             _donorWithdrawAmount,
             _donorWithdrawSusuToken,
+              uint64(block.timestamp),
             _fundId
         );
     }

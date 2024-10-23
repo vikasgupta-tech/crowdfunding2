@@ -65,10 +65,10 @@ async function main() {
   // await sleep(5000);
 
   //*********************Deploy central registory contract ********************
-  centralRegistry = await new CentralRegistry__factory(owner).deploy();
-  // centralRegistry = await new CentralRegistry__factory(owner).attach(
-  //   "0x03B7364325D75BB1CFae87Ff94Fe33bAaa0e9eA4"
-  // );
+  // centralRegistry = await new CentralRegistry__factory(owner).deploy();
+  centralRegistry = await new CentralRegistry__factory(owner).attach(
+    "0x0084b1262982Bd8dd139cB91C22b767a85D7f14B"
+  );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
   let blockNumber1 = await(
@@ -83,7 +83,7 @@ async function main() {
     await centralRegistry.getAddress()
   );
   // susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-  //   "0x6de32543Ab8eD9eA7eD3f0E8bFB5c56C9b1A2d68"
+  //   "0x15F9527e655bC56A33057d7FbB89010F0Fc470Db"
   // );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);

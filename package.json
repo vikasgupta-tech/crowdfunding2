@@ -13,13 +13,14 @@
   "license": "ISC",
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts-upgradeable": "^5.1.0",
+    "@openzeppelin/hardhat-upgrades": "^3.5.0",
     "big-integer": "^1.6.52",
     "big-number": "^2.0.0",
     "dotenv": "^16.4.5"
   },
   "dependencies": {
     "@openzeppelin/contracts": "^5.0.2",
-    "@openzeppelin/contracts-upgradeable": "^5.0.2",
     "coverage": "^0.4.1",
     "hardhat-contract-sizer": "^2.10.0",
     "utils": "^0.3.1"

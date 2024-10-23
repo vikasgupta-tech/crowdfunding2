@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.20;
+pragma solidity =0.8.21;
 import "../CentralRegistry.sol";
 import "../SusumiPlusToken.sol";
 library BasicSusuFundLib{
@@ -7,6 +7,7 @@ library BasicSusuFundLib{
         uint256 fundValue;
         uint256 referencePrice;
         uint256 initialStake;
+        uint256 donatorExtraTokenFromWallets;
         uint64 tenor;
         uint64 vestingDays;
         uint64 platformFeePercentage;

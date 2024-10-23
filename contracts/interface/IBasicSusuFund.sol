@@ -1,7 +1,7 @@
 /*  Updated BasicSusuFund Contract */
 
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.20;
+pragma solidity =0.8.21;
 import "../CentralRegistry.sol";
 import "../SusumiPlusToken.sol";
 import "../BasicSusuFund.sol";
@@ -11,6 +11,7 @@ interface IBasicSusuFund {
         uint256 fundValue;
         uint256 referencePrice;
         uint256 initialStake;
+        uint256 donatorExtraTokenFromWallets;
         uint64 tenor;
         uint64 vestingDays;
         uint64 platformFeePercentage;
@@ -18,7 +19,7 @@ interface IBasicSusuFund {
         uint fundType;
         SusumiPlusToken susumiPlusToken;
         CentralRegistry centralRegistry;
-        BasicSusuFund   oldBasicSusuFundAddress;
+        BasicSusuFund oldBasicSusuFundAddress;
         address fundCreator;
         address platformFeesReceiver;
         bytes uniqueId;
@@ -28,5 +29,4 @@ interface IBasicSusuFund {
         address _usdt,
         BasicSusuFundInfo memory _basicSusuFundInfo
     ) external;
-    
 }
