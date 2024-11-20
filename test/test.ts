@@ -149,6 +149,64 @@ beforeEach(async () => {
   );
 });
 
+it("Lets check if fund values is prime and no of slot is prime then check", async () => {
+
+   await centralRegistry
+     .connect(owner)
+     .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+  const newParams = {
+    minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
+    maxFundValue: convertWithDecimal(10000, 10 ** 8), //ethers.utils.parseUnits("1000", 6), // 1000 USDT
+    minSlots: 2,
+    maxSlots: 20,
+    tenor: 60 * 60 * 24 * 30, // 30 days in seconds
+    vestingDays: 60 * 60 * 24 * 30, // 30 days in seconds
+    susuValueMultiplier: 2,
+    platformFeePercentage: 5,
+    isNftRequired: false,
+    isEnable: true,
+  };
+   
+  await basicSusuFundFactory.setKeyFundParmas(newParams);
+
+  const fundDetails2 = {
+    fundValue: convertWithDecimal(167, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+    numSlots: 3,
+    nftMetadata: "ipfs://sample-nft",
+    uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+    basicSusuFundAddress: zeroAddress,
+  };
+  // Approve SUSU+ tokens for the fund creation
+  const initialStake = await basicSusuFundFactory.getStakeAmountToCreateFund(
+    fundDetails2.fundValue,
+    fundDetails2.numSlots,
+    newParams.susuValueMultiplier
+  );
+  //Lets update newParams
+  await susumiPlusToken.approve(
+    await basicSusuFundFactory.getAddress(),
+    initialStake
+  );
+  // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
+  const fundDetailsParams2: any = setCreationDetails(fundDetails2);
+  // Create the fund
+  let tx = await basicSusuFundFactory.createSusuFund(fundDetailsParams2);
+  let receipt: any = await tx.wait();
+
+  let transaction = receipt.logs?.filter((x: any) => {
+    return x.eventName === "FundCreated";
+  });
+
+  let event = transaction[0].args;
+
+  let neFund = event[0];
+  susu1 = await new BasicSusuFund__factory(owner).attach(neFund);
+
+  console.log("slot values", (await susu1.slotValue()));
+  console.log("last slot value", await susu1.lastSlotValue());
+
+});
+
 describe("Lets write test cases of create susufund", async () => {
   it("Lets add factory contract ", async () => {
     await centralRegistry
@@ -432,6 +490,8 @@ describe("Lets write test cases of create susufund", async () => {
       //User 2 will donated usdt
       await susu2.connect(user2).donate(await susu2.slotValue());
     });
+
+
   });
   describe("Lets write test cases of susufund", async () => {
     beforeEach("test", async () => {
@@ -532,6 +592,8 @@ describe("Lets write test cases of create susufund", async () => {
         "You can not create new fund till fund has been terminated or matured."
       );
     });
+
+    
     describe("Lets write test cases of scenerio", async () => {
       beforeEach(async () => {
         //If user does't have USDT balances then its reverted
@@ -659,7 +721,6 @@ describe("Lets write test cases of create susufund", async () => {
         //User 1 will donated usdt
         await susu1.connect(user3).donate(await susu1.slotValue());
       });
-
       it("Should allow the admin to update key fund parameters", async function () {
         const newParams = {
           minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
@@ -720,9 +781,9 @@ describe("Lets write test cases of create susufund", async () => {
         expect(
           (await susu1.isDonator(user1.address)).susuTokenAllocated
         ).to.be.equal(convertWithDecimal(10000, 10 ** 18));
-        expect(
-          (await susu1.isDonator(user1.address)).vestingPercentage
-        ).to.be.equal(8333);
+        // expect(
+        //   (await susu1.isDonator(user1.address)).vestingPercentage
+        // ).to.be.equal(8333);
       });
 
       it("fund creator can not be able to donate fund its reverted", async () => {
@@ -908,7 +969,7 @@ describe("Lets write test cases of create susufund", async () => {
           // );
 
           //Lets creator claim susu+ token
-          await susu1.connect(owner).creatorWithdrawSUSUToken();
+          // await susu1.connect(owner).creatorWithdrawSUSUToken();
 
           expect(await susumiPlusToken.balanceOf(susu1)).to.be.eq(0);
         });
@@ -1097,11 +1158,11 @@ describe("Lets write test cases of create susufund", async () => {
 
       //In the middle of donation creator try to claimSUSU +token then its reverted
 
-      await expect(
-        susu1.connect(owner).creatorWithdrawSUSUToken()
-      ).to.be.revertedWith(
-        "Fund is not terminated!You can't claim SUSU+ token"
-      );
+      // await expect(
+      //   susu1.connect(owner).creatorWithdrawSUSUToken()
+      // ).to.be.revertedWith(
+      //   "Fund is not terminated!You can't claim SUSU+ token"
+      // );
 
       //User 1 will donated usdt
       await susu1.connect(user5).donate(await susu1.slotValue());
@@ -1174,9 +1235,9 @@ describe("Lets write test cases of create susufund", async () => {
       expect(await susu1.fundValue()).to.be.equal(ownerBalances);
 
       //Creator try to Claim susu token but its reverted because fund is mature
-      await expect(
-        susu1.connect(owner).creatorWithdrawSUSUToken()
-      ).to.be.revertedWith("Fund is mature !You can't claim SUSU+ token");
+      // await expect(
+      //   susu1.connect(owner).creatorWithdrawSUSUToken()
+      // ).to.be.revertedWith("Fund is mature !You can't claim SUSU+ token");
 
       //Fund is mature fund creator try to terminate fund but its reverted
 

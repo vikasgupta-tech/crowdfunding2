@@ -139,7 +139,10 @@ contract BasicSusuFundFactory is
         details.platformFeesReceiver = platformFeesReceiver;
         details.uniqueId = _createFundDetails.uniqueId;
         details.nftMetadata = _createFundDetails.nftMetadata;
-
+        details
+            .donatorExtraTokenFromWallets = _extraSusuTokenToStakeFromWallets;
+        details.oldBasicSusuFundAddress = _createFundDetails
+            .basicSusuFundAddress;
         newFund = Clones.clone(masterBasicSusuFund);
         IBasicSusuFund(newFund).initialize(address(USDT), details);
 
@@ -166,7 +169,7 @@ contract BasicSusuFundFactory is
                 address(newFund),
                 _extraSusuTokenToStakeFromWallets
             );
-
+      
         emit FundCreated(
             address(newFund),
             msg.sender,
@@ -183,10 +186,17 @@ contract BasicSusuFundFactory is
             msg.sender,
             address(this),
             _totalSusuTokenStakeInFund,
+             _createFundDetails.fundValue / _createFundDetails.numSlots,
+            (_createFundDetails.fundValue -
+                (_createFundDetails.numSlots - 1) *
+                (_createFundDetails.fundValue / _createFundDetails.numSlots)),
+            getUsdToUsdt(_createFundDetails.fundValue) / _createFundDetails.numSlots,
+            (getUsdToUsdt(_createFundDetails.fundValue) -
+                (_createFundDetails.numSlots - 1) *
+                (getUsdToUsdt(_createFundDetails.fundValue) / _createFundDetails.numSlots)),
             _createFundDetails.numSlots,
-            uint64(_createFundDetails.fundValue / _createFundDetails.numSlots),
             uint64(block.timestamp),
-            fundType,
+
             _createFundDetails.uniqueId
         );
     }
@@ -241,6 +251,7 @@ contract BasicSusuFundFactory is
             address(newFund),
             _initialStake
         );
+        
 
         emit FundCreated(
             address(newFund),
@@ -259,13 +270,35 @@ contract BasicSusuFundFactory is
             address(this),
             _initialStake,
             _createFundDetails.fundValue / _createFundDetails.numSlots,
+            (_createFundDetails.fundValue -
+                (_createFundDetails.numSlots - 1) *
+                (_createFundDetails.fundValue / _createFundDetails.numSlots)),
+            getUsdToUsdt(_createFundDetails.fundValue) / _createFundDetails.numSlots,
+            (getUsdToUsdt(_createFundDetails.fundValue) -
+                (_createFundDetails.numSlots - 1) *
+                (getUsdToUsdt(_createFundDetails.fundValue) / _createFundDetails.numSlots)),
             _createFundDetails.numSlots,
             uint64(block.timestamp),
-            fundType,
             _createFundDetails.uniqueId
         );
     }
 
+    function updateDonorDetailsAtFundTerminationInFactory(
+        address _donor,
+        address _fundAddress,
+        uint256 _susuTokenAmount,
+        uint8 _fundType
+    ) external {
+        require(
+            centralRegistry.whitelistedContracts(_fundType, _fundAddress),
+            "Only whitelisted fund contract has access"
+        );
+
+        BasicSusuFund(_fundAddress).updateDonorDetailsAtFundTerminated(
+            _donor,
+            _susuTokenAmount
+        );
+    }
     function getStakeAmountToCreateFund(
         uint256 _fundValue,
         uint128 _numSlots,
@@ -299,8 +332,6 @@ contract BasicSusuFundFactory is
         (
             uint256 _donationAmount,
             uint256 _susuTokenAllocated,
-            uint256 _bonusToken,
-            uint256 _vestingPercentage,
             bool _isDonated
         ) = _basicSusuFundAddress.isDonator(msg.sender);
 
@@ -356,8 +387,6 @@ contract BasicSusuFundFactory is
         (
             uint256 _donationAmount,
             uint256 _susuTokenAllocated,
-            uint256 _bonusToken,
-            uint256 _vestingPercentage,
             bool _isDonated
         ) = _basicSusuFundAddress.isDonator(msg.sender);
         require(
@@ -375,10 +404,6 @@ contract BasicSusuFundFactory is
     }
     function checkAllowanceAndBalance(uint256 _initialStake) internal view {
         address _fundCreator = msg.sender;
-        console.log(
-            "susumiPlusToken.allowance(_fundCreator, address(this))",
-            susumiPlusToken.allowance(_fundCreator, address(this))
-        );
         require(
             susumiPlusToken.allowance(_fundCreator, address(this)) >=
                 _initialStake,
@@ -573,6 +598,7 @@ contract BasicSusuFundFactory is
             _creator,
             _claimAmount,
             _fees,
+            uint64(block.timestamp),
             _fundId
         );
     }
@@ -613,9 +639,9 @@ contract BasicSusuFundFactory is
         emit DonorWithdrawUSDT(
             _fundAddrss,
             _donor,
-            _donorWithdrawAmount,
+            getUsdtToUsd(_donorWithdrawAmount),
             _donorWithdrawSusuToken,
-              uint64(block.timestamp),
+            uint64(block.timestamp),
             _fundId
         );
     }

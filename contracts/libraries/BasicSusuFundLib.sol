@@ -31,8 +31,6 @@ library BasicSusuFundLib{
     struct donor{
        uint256 donationAmount;
        uint256 susuTokenAllocated;
-       uint256 bonusToken;
-       uint256 vestingPercentage;
        bool isDonated;
     }
 }

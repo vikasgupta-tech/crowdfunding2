@@ -88,7 +88,7 @@ contract SusumiPlusToken is
     ) external nonReentrant {
         require(_recipient != address(0), "Invalid address");
         require(_amount > 0, "Invalid amount");
-        console.log("totalSupply()", totalSupply());
+
         require(totalSupply() + _amount <= MAX_TOKEN, "Exceeds maximum supply");
         require(
             _amount <= perpetualFundRemainingTokens,
@@ -104,10 +104,7 @@ contract SusumiPlusToken is
             ),
             "Fund is not whitelisted"
         );
-        console.log(
-            "perpetualFundRemainingTokens before  mint",
-            perpetualFundRemainingTokens
-        );
+      
         _mint(_recipient, _amount);
         console.log("_recipient", _recipient);
         console.log("_amount", _amount);

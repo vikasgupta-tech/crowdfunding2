@@ -37,7 +37,7 @@ export default {
       accounts: [process.env.PRIVATE_KEY],
     },
     polygonAmoy: {
-      url: "https://polygon-amoy.blockpi.network/v1/rpc/6b650e728f1c2b9ee186be31f95f62ab23947be0",
+      url: "https://polygon-amoy.drpc.org",
       chainId: 80002,
       accounts: [process.env.PRIVATE_KEY],
     },

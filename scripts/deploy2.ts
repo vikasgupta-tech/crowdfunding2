@@ -51,7 +51,7 @@ async function main() {
   //Deploy central registory contract
   // centralRegistry = await new CentralRegistry__factory(owner).deploy();
   centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0x56C273fc1006b0A5D16F0f5c7FeC39b81eEc97A3"
+    "0x9393FB888B19df4e195526016cD4E93325d6Ae3f"
   );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
@@ -72,7 +72,7 @@ async function main() {
   //     await centralRegistry.getAddress()
   //   );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0x15F9527e655bC56A33057d7FbB89010F0Fc470Db"
+    "0xeb410d47E99807FC0be02c7b2F98B4042787A6A5"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -83,22 +83,22 @@ async function main() {
   console.log("susumiPlusToken blocknumber", blockNumber2?.toString());
 
   basicSusuFund = await new BasicSusuFund__factory().attach(
-    "0x09b1DA5E1C24af67D0BAB04900B0ac11EB0124bb"
+    "0x3865a64F56bda761Dc62F040F9c7c103F2CB1C41"
   );
   // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   // let contract5 = await basicSusuFund.waitForDeployment();
   console.log("basicSusuFund", await basicSusuFund.getAddress());
 
   // //Deploy BASICSUSUFUND FACTORY CONTRACT
-  // basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).deploy(
-  //   await basicSusuFund.getAddress(),
-  //   await susumiPlusToken.getAddress(),
-  //   await centralRegistry.getAddress(),
-  //   await usdt.getAddress()
-  // );
-  basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0xBa0B5b3214d6717974E2E5C273ed1Cf2f3564e42"
+  basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).deploy(
+    await basicSusuFund.getAddress(),
+    await susumiPlusToken.getAddress(),
+    await centralRegistry.getAddress(),
+    await usdt.getAddress()
   );
+  // basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
+  //   "0xBa0B5b3214d6717974E2E5C273ed1Cf2f3564e42"
+  // );
   let contract3 = await basicSusuFundFactory.waitForDeployment();
   await sleep(5000);
   let blockNumber3 = await(
@@ -127,12 +127,12 @@ async function main() {
   console.log("investor Contract:", await investor.getAddress());
   console.log("investor blocknumber", blockNumber4?.toString());
   
-  // await sleep(5000);
-  // await centralRegistry
-  //   .connect(owner)
-  //   .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+  await sleep(5000);
+  await centralRegistry
+    .connect(owner)
+    .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
   
-  // await sleep(5000);
+  await sleep(5000);
 
   // console.log("register factory");
 

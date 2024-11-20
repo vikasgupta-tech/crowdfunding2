@@ -31,10 +31,12 @@ interface IBasicSusuFundFactory {
         address creator,
         address fundTypeFactoryAddress,
         uint256 stakingAmount,
-        uint256 slotValue,
+        uint256 slotValueInUsd,
+        uint256 lastSlotValueInUsd,
+        uint256 slotValueInUsdt,
+        uint256 lastSlotValueInUsdt,
         uint64 numSlots,
         uint64 stakingTime,
-        uint8 fundType,
         bytes uniqueId
     );
 
@@ -88,6 +90,7 @@ interface IBasicSusuFundFactory {
         address indexed creator,
         uint256 claimAmount,
         uint256 fees,
+        uint64 claimTime,
         bytes fundId
     );
     event CreatorWithdrawSUSUToken(
