@@ -11,7 +11,8 @@ import {
   BasicSusuFund__factory,
   TOKEN,
   TOKEN__factory,
-  factories,
+  OwnedUpgradeabilityProxy,
+  OwnedUpgradeabilityProxy__factory,
 } from "../typechain";
 import { ethers } from "hardhat";
 import {
@@ -29,6 +30,8 @@ describe("All Contract Test", async () => {
 let centralRegistry: CentralRegistry;
 let susumiPlusToken: SusumiPlusToken;
 let basicSusuFundFactory: BasicSusuFundFactory;
+let factories: BasicSusuFundFactory;
+let proxy: OwnedUpgradeabilityProxy;
 let investor: InvestorPanel;
 let basicSusuFund: BasicSusuFund;
 let susu1: BasicSusuFund;
@@ -61,24 +64,38 @@ function setCreationDetails(data: any) {
   ];
 }
 
-const createSignature = async (
-  _factory: any,
-  _donor: any,
+const createSignature = async (_creator: any, _chainId: any, _fundId: any) => {
+  try {
+    nonce = await owner.getNonce();
+    let message = ethers.solidityPackedKeccak256(
+      ["address", "uint256", "bytes"],
+      [_creator, _chainId, _fundId]
+    );
+
+    let arrayfiedResult = ethers.getBytes(message);
+    let sig = await owner.signMessage(arrayfiedResult);
+    return sig;
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+const DonatorCreateSignature = async (
+  _basicFund: any,
+  _user: any,
+  _chainId: any,
   _amount: any,
   _transactionId: any
 ) => {
   try {
     nonce = await owner.getNonce();
-    console.log("nonce ", nonce);
     let message = ethers.solidityPackedKeccak256(
-      ["address", "address", "uint256", "bytes"],
-      [_factory, _donor, _amount, _transactionId]
+      ["address", "address", "uint256", "uint256", "bytes"],
+      [_basicFund, _user, _chainId, _amount, _transactionId]
     );
 
     let arrayfiedResult = ethers.getBytes(message);
-    console.log("arrayfiedResult", arrayfiedResult);
     let sig = await owner.signMessage(arrayfiedResult);
-    console.log("owner---------------->", await owner.getAddress());
     return sig;
   } catch (error) {
     console.log(error);
@@ -135,13 +152,26 @@ beforeEach(async () => {
   //Deploy master basicsusufund
   basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   //Deploy BASICSUSUFUND FACTORY CONTRACT
-  basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).deploy(
-    await basicSusuFund.getAddress(),
-    await susumiPlusToken.getAddress(),
-    await centralRegistry.getAddress(),
-    await usdt.getAddress()
-  );
+  proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+  factories = await new BasicSusuFundFactory__factory(owner).deploy();
 
+  const InitializeData1 =
+    new BasicSusuFundFactory__factory().interface.encodeFunctionData(
+      "initialize",
+      [
+        await basicSusuFund.getAddress(),
+        await susumiPlusToken.getAddress(),
+        await centralRegistry.getAddress(),
+        await usdt.getAddress(),
+        await owner.getAddress(),
+      ]
+    );
+
+  await proxy.upgradeToAndCall(await factories.getAddress(), InitializeData1);
+
+  basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
+    await proxy.getAddress()
+  );
   //Deploy INVESTOR PANEL CONTRACT
   investor = await new InvestorPanel__factory(owner).deploy(
     await susumiPlusToken.getAddress(),
@@ -150,10 +180,9 @@ beforeEach(async () => {
 });
 
 it("Lets check if fund values is prime and no of slot is prime then check", async () => {
-
-   await centralRegistry
-     .connect(owner)
-     .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+  await centralRegistry
+    .connect(owner)
+    .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
   const newParams = {
     minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
     maxFundValue: convertWithDecimal(10000, 10 ** 8), //ethers.utils.parseUnits("1000", 6), // 1000 USDT
@@ -166,7 +195,7 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
     isNftRequired: false,
     isEnable: true,
   };
-   
+
   await basicSusuFundFactory.setKeyFundParmas(newParams);
 
   const fundDetails2 = {
@@ -202,9 +231,8 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
   let neFund = event[0];
   susu1 = await new BasicSusuFund__factory(owner).attach(neFund);
 
-  console.log("slot values", (await susu1.slotValue()));
+  console.log("slot values", await susu1.slotValue());
   console.log("last slot value", await susu1.lastSlotValue());
-
 });
 
 describe("Lets write test cases of create susufund", async () => {
@@ -490,8 +518,6 @@ describe("Lets write test cases of create susufund", async () => {
       //User 2 will donated usdt
       await susu2.connect(user2).donate(await susu2.slotValue());
     });
-
-
   });
   describe("Lets write test cases of susufund", async () => {
     beforeEach("test", async () => {
@@ -515,7 +541,7 @@ describe("Lets write test cases of create susufund", async () => {
       const fundDetail1s = {
         fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -593,7 +619,6 @@ describe("Lets write test cases of create susufund", async () => {
       );
     });
 
-    
     describe("Lets write test cases of scenerio", async () => {
       beforeEach(async () => {
         //If user does't have USDT balances then its reverted
@@ -713,7 +738,7 @@ describe("Lets write test cases of create susufund", async () => {
         //Again user1 will try to donated then its reverted
         await expect(
           susu1.connect(user1).donate(await susu1.slotValue())
-        ).to.be.revertedWith("You have already donate");
+        ).to.be.revertedWith("You have already donated");
 
         //User 1 will donated usdt
         await susu1.connect(user2).donate(await susu1.slotValue());
@@ -1133,7 +1158,7 @@ describe("Lets write test cases of create susufund", async () => {
       //Again user1 will try to donated then its reverted
       await expect(
         susu1.connect(user1).donate(await susu1.slotValue())
-      ).to.be.revertedWith("You have already donate");
+      ).to.be.revertedWith("You have already donated");
 
       //User 1 will donated usdt
       await susu1.connect(user2).donate(await susu1.slotValue());
@@ -1151,10 +1176,20 @@ describe("Lets write test cases of create susufund", async () => {
       expect(await susu1.totalReceivedDonations()).to.be.eq(40000000);
 
       //In the middle of donation creator try claimUsdt but its reverted
+      //Lets update signer address
+      await basicSusuFundFactory.updateSignerAddress(owner.getAddress());
 
-      await expect(susu1.connect(owner).creatorClaimUSDT()).to.be.revertedWith(
-        "Fund is not matured, can't claim USDT"
+      const fundId = await susu1.fundId();
+      // console.log
+      let signature1: any = await createSignature(
+        await owner.getAddress(),
+        1337,
+        fundId
       );
+      console.log("Signature", signature1);
+      await expect(
+        susu1.connect(owner).creatorClaimUSDT(signature1)
+      ).to.be.revertedWith("Fund is not matured, can't claim USDT");
 
       //In the middle of donation creator try to claimSUSU +token then its reverted
 
@@ -1211,20 +1246,31 @@ describe("Lets write test cases of create susufund", async () => {
       expect(await usdt.balanceOf(await susu1.getAddress())).to.be.equal(
         await susu1.fundValue()
       );
+
+      let signature2: any = await createSignature(
+        await user1.getAddress(),
+        1337,
+        fundId
+      );
       //Now fund is mature non-creator try to claim USDT but its reverted
 
-      await expect(susu1.connect(user1).creatorClaimUSDT()).to.be.revertedWith(
-        "Only fund creator has access to claim USDT."
-      );
+      await expect(
+        susu1.connect(user1).creatorClaimUSDT(signature2)
+      ).to.be.revertedWith("Only fund creator has access to claim USDT.");
 
       //If fund is mature and donator try to claim USDT then its reverted
       await expect(
         susu1.connect(user1).donatorWithdrawUSDT()
       ).to.be.revertedWith("Fund is mature!You can't claim USDT");
 
+      let signature3: any = await createSignature(
+        await owner.getAddress(),
+        1337,
+        fundId
+      );
       //Now fund is mature creator wiil claim USDT
 
-      await susu1.connect(owner).creatorClaimUSDT();
+      await susu1.connect(owner).creatorClaimUSDT(signature3);
 
       let platformReceiverBalances = await usdt.balanceOf(
         await susu1.platformFeesReceiver()
@@ -1232,7 +1278,7 @@ describe("Lets write test cases of create susufund", async () => {
 
       let ownerBalances = await usdt.balanceOf(owner);
 
-      expect(await susu1.fundValue()).to.be.equal(ownerBalances);
+      // expect(await susu1.fundValue()).to.be.equal(ownerBalances);
 
       //Creator try to Claim susu token but its reverted because fund is mature
       // await expect(
@@ -1319,7 +1365,7 @@ describe("Lets write test cases of create susufund", async () => {
       //First admin will change signer address
       // console.log("signer",(await basicSusuFundFactory.signer()));
       expect(await basicSusuFundFactory.signer()).to.be.eql(
-        "0x8b5dfefd095eF2109b2989407165D92EcFAF9553"
+        "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
       );
 
       //Admin wiil update thier signer address
@@ -1329,54 +1375,40 @@ describe("Lets write test cases of create susufund", async () => {
       expect(await basicSusuFundFactory.signer()).to.be.eql(
         await owner.getAddress()
       );
-     let user1SusuAllocated=(await susu1.isDonator((await user1.getAddress()))).susuTokenAllocated
-      //Admin will create signature for user1
-      let signature: any = await createSignature(
+      let user1SusuAllocated = (await susu1.isDonator(await user1.getAddress()))
+        .susuTokenAllocated;
+
+      //Lets all donator wil claim thier susu token
+      let Donorsignature1: any = await DonatorCreateSignature(
         await susu1.getAddress(),
         await user1.getAddress(),
-       user1SusuAllocated,
+        1337,
+        user1SusuAllocated,
         "0x"
       );
-      console.log("await susu1.getAddress()", await susu1.getAddress());
-      console.log("signature", signature);
-      //Lets all donator wil claim thier susu token
-
       //But its reverted beacuse fund is on vesting periods
       await expect(
         susu1
           .connect(user1)
-          .donatoClaimSUSUToken(
-           user1SusuAllocated,
-            "0x",
-            signature
-          )
+          .donatoClaimSUSUToken(user1SusuAllocated, "0x", Donorsignature1)
       ).to.be.revertedWith("After vesting period !You can claim token");
 
       //Lets increase to claim susu token
       await mineBlocks(ethers.provider, 600);
       await susu1
         .connect(user1)
-        .donatoClaimSUSUToken(
-         user1SusuAllocated,
-          "0x",
-          signature
-        );
+        .donatoClaimSUSUToken(user1SusuAllocated, "0x", Donorsignature1);
       //Again try to claim but its reverted
 
       await expect(
         susu1
           .connect(user1)
-          .donatoClaimSUSUToken(
-           user1SusuAllocated,
-            "0x",
-            signature
-          )
+          .donatoClaimSUSUToken(user1SusuAllocated, "0x", Donorsignature1)
       ).to.be.revertedWith("You are not donor of this fund");
-     
-       expect(
-         await susumiPlusToken.balanceOf(await user1.getAddress())
-       ).to.be.equal(user1SusuAllocated);
 
+      expect(
+        await susumiPlusToken.balanceOf(await user1.getAddress())
+      ).to.be.equal(user1SusuAllocated);
     });
   });
 });

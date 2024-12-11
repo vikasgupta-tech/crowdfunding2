@@ -11,6 +11,8 @@ import {
   BasicSusuFund__factory,
   TOKEN,
   TOKEN__factory,
+  OwnedUpgradeabilityProxy,
+  OwnedUpgradeabilityProxy__factory,
 } from "../typechain";
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { ethers } from "hardhat";
@@ -28,6 +30,7 @@ let susu1: BasicSusuFund;
 let investor: InvestorPanel;
 let usdt: TOKEN;
 let owner: SignerWithAddress;
+let proxy: OwnedUpgradeabilityProxy;
 
 async function main() {
   await extractAbi();
@@ -39,118 +42,154 @@ async function main() {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
   // *****************Deploy USDT token *****************************
-  // usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
-  usdt = await new TOKEN__factory(owner).attach(
-    "0x940172739b32768E73F25bBd7Bf6f413dc2aE3Ff"
-  );
-  let contract11 = await usdt.waitForDeployment();
-  console.log("USDT Contract", await contract11.getAddress());
-  // //Mint USDT token
-  // await usdt.mint(
-  //   "0x8b5dfefd095eF2109b2989407165D92EcFAF9553",
-  //   convertWithDecimal(10000000000, 10 ** 6)
-  // );
-  // await usdt.mint(owner.getAddress(), convertWithDecimal(10000000000, 10 ** 6));
-  // await sleep(5000);
 
-  //*********************Deploy central registory contract ********************
-  // centralRegistry = await new CentralRegistry__factory(owner).deploy();
-  centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0xC4651Dd3d3a8f5d8096d6458B93BF2E0D1930E2b"
-  );
-  let contract1 = await centralRegistry.waitForDeployment();
-  await sleep(5000);
-  let blockNumber1 = await (
-    await contract1.deploymentTransaction()
-  )?.blockNumber;
-  console.log("centralRegistry Contract:", await centralRegistry.getAddress());
-  console.log("centralRegistry blocknumber", blockNumber1?.toString());
-
-  //********************Deploy SUSUMI PLUS Token ***************************8
-  // susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
-  //   await usdt.getAddress(),
-  //   await centralRegistry.getAddress()
-  // );
-  susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0xBFf6D0C8d46a971652Cf2D1CDCA2bE3f7C141030"
-  );
-  let contract2 = await susumiPlusToken.waitForDeployment();
-  await sleep(5000);
-  let blockNumber2 = await (
-    await contract2.deploymentTransaction()
-  )?.blockNumber;
-  console.log("susumiPlusToken Contract:", await susumiPlusToken.getAddress());
-  console.log("susumiPlusToken blocknumber", blockNumber2?.toString());
-
-  //*****************Deploy basicsusufund contract ****************************
-  //   basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
-  //   let contract5 = await basicSusuFund.waitForDeployment();
-  //   console.log("basicSusuFund", await basicSusuFund.getAddress());
-
-  //******************Deploy BASICSUSUFUND FACTORY CONTRACT *********************
-  //   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).deploy(
-  //     await basicSusuFund.getAddress(),
-  //     await susumiPlusToken.getAddress(),
-  //     await centralRegistry.getAddress(),
-  //     await usdt.getAddress()
-  //   );
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0x34395120faCF0Add4790B4Ea6f64a50f46dEDE4d"
+    "0x4F15e10329a631830C956B32fD3036F007D551e1"
   );
-  let contract3 = await basicSusuFundFactory.waitForDeployment();
-  await sleep(5000);
-  let blockNumber3 = await (
-    await contract3.deploymentTransaction()
-  )?.blockNumber;
-  console.log(
-    "basicSusuFundFactory Contract:",
-    await basicSusuFundFactory.getAddress()
-  );
-  console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
-  console.log("Initial stake",await basicSusuFundFactory.getStakeAmountToCreateFund(convertWithDecimal(120,10**8),12,1));
-  // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  // investor = await new InvestorPanel__factory(owner).deploy(
-  //   susumiPlusToken.getAddress(),
-  //   usdt.getAddress()
-  // );
-  investor = await new InvestorPanel__factory(owner).attach(
-    "0x7b91BAE4eeaF3aBA0556E1E562D6F1E48A0753c9"
-  );
-  let contract4 = await investor.deploymentTransaction();
-
-  let blockNumber4 = await (
-    await contract3.deploymentTransaction()
-  )?.blockNumber;
-  console.log("investor Contract:", await investor.getAddress());
-  console.log("investor blocknumber", blockNumber4?.toString());
-
   susu1 = await new BasicSusuFund__factory(owner).attach(
     "0xf28017cbe615ceae060ee7cceea505af2b577e5c"
   );
-    
-    // // //Lets relaunch fund
-    // await susu1.connect(owner).reLaunchFund();
-    // console.log("fund relaunch");
 
-    // //Lets terminate fund
-    // await susu1.connect(owner).terminateFund();
-    // console.log("fund terminated");
+  //Lets get values of donaroe create susu fund values
+  const result = await basicSusuFundFactory
+    .connect(owner)
+    .getDonatorStakeAmountToCreateFund(
+      convertWithDecimal(15, 10 ** 8),
+      3,
+      1,
+      "0xf28017cbe615ceae060ee7cceea505af2b577e5c"
+    );
 
-    //lets donator withdrawa USDT
-    // await susu1.connect(owner).donatorWithdrawUSDT();
-    // console.log("donator withdraw usdt")
+  const [
+    updatedSusuTokenAllocated,
+    totalSusuTokenStakeInFund,
+    extraSusuTokenToStakeFromWallets,
+  ] = result;
+  console.log(
+    "updatedSusuTokenAllocated1,totalSusuTokenStakeInFund,extraSusuTokenToStakeFromWallets",
+    updatedSusuTokenAllocated,
+    totalSusuTokenStakeInFund,
+    extraSusuTokenToStakeFromWallets
+  );
 
-    //Lets creator withdraw SUUStoken
-    // await susu1.connect(owner).creatorWithdrawSUSUToken();
-    // console.log("Creator withdraw susu token");
-//   await usdt
-//     .connect(owner)
-//     .approve(await susu1.getAddress(), convertWithDecimal(100000, 10 ** 6));
+  // // //Lets relaunch fund
+  // await susu1.connect(owner).reLaunchFund();
+  // console.log("fund relaunch");
 
-//   await sleep(5000);
-//   console.log("Approval done");
-//   await susu1.connect(owner).donate(await susu1.slotValue());
-//   console.log("donate done");
+  // //Lets terminate fund
+  // await susu1.connect(owner).terminateFund();
+  // console.log("fund terminated");
+
+  //lets donator withdrawa USDT
+  // await susu1.connect(owner).donatorWithdrawUSDT();
+  // console.log("donator withdraw usdt")
+
+  //Lets creator withdraw SUUStoken
+  // await susu1.connect(owner).creatorWithdrawSUSUToken();
+  // console.log("Creator withdraw susu token");
+  //   await usdt
+  //     .connect(owner)
+  //     .approve(await susu1.getAddress(), convertWithDecimal(100000, 10 ** 6));
+
+  //   await sleep(5000);
+  //   console.log("Approval done");
+  //   await susu1.connect(owner).donate(await susu1.slotValue());
+  //   console.log("donate done");
+
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await usdt.getAddress(),
+
+    //Pass arguments as string and comma seprated values
+    constructorArguments: ["USDT", "USDT", 6],
+
+    //Path of your main contract.
+    contract: "contracts/Token.sol:TOKEN",
+  });
+
+  console.log("USDT contract verify");
+
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await centralRegistry.getAddress(),
+
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [],
+
+    //Path of your main contract.
+    contract: "contracts/CentralRegistry.sol:CentralRegistry",
+  });
+
+  console.log("Central registry contract verify");
+
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await susumiPlusToken.getAddress(),
+
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [
+      await usdt.getAddress(),
+      await centralRegistry.getAddress(),
+    ],
+
+    //Path of your main contract.
+    contract: "contracts/SusumiPlusToken.sol:SusumiPlusToken",
+  });
+
+  console.log("SUSUMI PLUS TOKEN VERIFY");
+
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await basicSusuFundFactory.getAddress(),
+
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [],
+
+    //Path of your main contract.
+    contract: "contracts/BasicSusuFundFactory.sol:BasicSusuFundFactory",
+  });
+
+  console.log("Basic susuFundfactory contract verify");
+
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await proxy.getAddress(),
+
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [],
+
+    //Path of your main contract.
+    contract:
+      "contracts/upgradibility/OwnedUpgradeabilityProxy.sol:OwnedUpgradeabilityProxy",
+  });
+  console.log("proxy  contract verify");
+
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await investor.getAddress(),
+
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [
+      await susumiPlusToken.getAddress(),
+      await usdt.getAddress(),
+    ],
+
+    //Path of your main contract.
+    contract: "contracts/InvestorPanel.sol:InvestorPanel",
+  });
+  console.log("Investor Panel contract verify");
+
+  await hre.run("verify:verify", {
+    //Deployed contract address
+    address: await basicSusuFund.getAddress(),
+
+    //Pass arguments as string and comma seprated values
+    constructorArguments: [],
+
+    //Path of your main contract.
+    contract: "contracts/BasicSusuFund.sol:BasicSusuFund",
+  });
+  console.log("BasicSusuFund contract verify");
 }
 
 // ABI Extraction

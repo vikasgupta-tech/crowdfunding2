@@ -14,6 +14,7 @@ contract TOKEN is ERC20, ERC20Burnable, Ownable {
         string memory _symbol,
         uint8 _decimal
     ) ERC20(_name, _symbol) Ownable(msg.sender) {
+
         _decimals = _decimal;
         decimalfactor = 10 ** uint256(_decimals);
     }

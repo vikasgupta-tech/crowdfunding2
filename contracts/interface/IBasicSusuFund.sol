@@ -21,7 +21,6 @@ interface IBasicSusuFund {
         CentralRegistry centralRegistry;
         BasicSusuFund oldBasicSusuFundAddress;
         address fundCreator;
-        address platformFeesReceiver;
         bytes uniqueId;
         string nftMetadata;
     }

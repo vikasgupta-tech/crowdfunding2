@@ -9,8 +9,6 @@ import {
   InvestorPanel__factory,
   BasicSusuFund,
   BasicSusuFund__factory,
-  BasicSusuFundFactory2,
-  BasicSusuFundFactory2__factory,
   OwnedUpgradeabilityProxy,
   OwnedUpgradeabilityProxy__factory,
   TOKEN,
@@ -29,10 +27,10 @@ var BigNumber = require("big-number");
 let centralRegistry: CentralRegistry;
 let susumiPlusToken: SusumiPlusToken;
 let basicSusuFundFactory: BasicSusuFundFactory;
-let basicSusuFundFactory2: BasicSusuFundFactory2;
+let basicSusuFundFactory2: BasicSusuFundFactory;
 let proxy1: OwnedUpgradeabilityProxy;
 let proxy2: OwnedUpgradeabilityProxy;
-let proxy1Facotry2: BasicSusuFundFactory2;
+let proxy1Facotry2: BasicSusuFundFactory;
 let investor: InvestorPanel;
 let basicSusuFund: BasicSusuFund;
 let susu1: BasicSusuFund;
@@ -119,12 +117,6 @@ beforeEach(async () => {
   //Deploy master basicsusufund
   basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   //Deploy BASICSUSUFUND FACTORY CONTRACT
-  basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).deploy(
-    await basicSusuFund.getAddress(),
-    await susumiPlusToken.getAddress(),
-    await centralRegistry.getAddress(),
-    await usdt.getAddress()
-  );
 
   //proxy1 factory  contract  deployed
   // proxy1 = await new OwnedUpgradeabilityProxy__factory(owner).attach(
@@ -132,12 +124,12 @@ beforeEach(async () => {
   // );
   proxy1 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   //   console.log("Proxy portfolio deployed", proxy1.address);
-  basicSusuFundFactory2 = await new BasicSusuFundFactory2__factory(
+  basicSusuFundFactory2 = await new BasicSusuFundFactory__factory(
     owner
   ).deploy();
 
   const InitializeData1 =
-    new BasicSusuFundFactory2__factory().interface.encodeFunctionData(
+    new BasicSusuFundFactory__factory().interface.encodeFunctionData(
       "initialize",
       [
         await basicSusuFund.getAddress(),
@@ -154,7 +146,7 @@ beforeEach(async () => {
     InitializeData1
   );
 
-  proxy1Facotry2 = await new BasicSusuFundFactory2__factory(owner).attach(
+  proxy1Facotry2 = await new BasicSusuFundFactory__factory(owner).attach(
     await proxy1.getAddress()
   );
   //Deploy INVESTOR PANEL CONTRACT
@@ -223,7 +215,7 @@ describe("Lets write test cases of create susufund", async () => {
       );
 
       //Lets update newParams
-      await basicSusuFundFactory.setKeyFundParmas(newParams);
+      // await basicSusuFundFactory2.setKeyFundParmas(newParams);
       await proxy1Facotry2.setKeyFundParmas(newParams);
       expect(await proxy1Facotry2.isOwner((await owner.getAddress()))).to.be.eql(true);
       //Lets transfer ownership and and try to set key funds params
@@ -385,9 +377,9 @@ describe("Lets write test cases of create susufund", async () => {
       //Lets get all details of user1 which create susu fund
 
       expect(await susu3.fundCreator()).to.be.equal(await user1.getAddress());
-      expect(await susu3.platformFeesReceiver()).to.be.eq(
-        "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
-      );
+      // expect(await susu3.platformFeesReceiver()).to.be.eq(
+      //   "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      // );
       expect(await susu3.platformFeePercentage()).to.be.eq(830);
       expect((await susu3.fundValue()).toString()).to.be.eql(
         convertWithDecimal(60, 10 ** 6)
@@ -508,9 +500,9 @@ describe("Lets write test cases of create susufund", async () => {
       //Lets get all details of user2 which create susu fund
 
       expect(await susu4.fundCreator()).to.be.equal(await user2.getAddress());
-      expect(await susu4.platformFeesReceiver()).to.be.eq(
-        "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
-      );
+      // expect(await susu4.platformFeesReceiver()).to.be.eq(
+      //   "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      // );
       expect(await susu4.platformFeePercentage()).to.be.eq(830);
       expect((await susu4.fundValue()).toString()).to.be.eql(
         convertWithDecimal(120, 10 ** 6)
@@ -585,7 +577,7 @@ describe("Lets write test cases of create susufund", async () => {
       //You have not allownece its reverted
       await expect(
         proxy1Facotry2.connect(user3).donatorCreateSusuFund(fundDetailsParams3)
-      ).to.be.revertedWith("User doesn't has provide allowences.");
+      ).to.be.revertedWith("User doesn't provide allowences.");
 
       //Lets approve to to factory contract
       // console.log(
@@ -639,9 +631,9 @@ describe("Lets write test cases of create susufund", async () => {
       //Lets get all details of user2 which create susu fund
 
       expect(await susu5.fundCreator()).to.be.equal(await user3.getAddress());
-      expect(await susu5.platformFeesReceiver()).to.be.eq(
-        "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
-      );
+      // expect(await susu5.platformFeesReceiver()).to.be.eq(
+      //   "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      // );
       expect(await susu5.platformFeePercentage()).to.be.eq(830);
       expect((await susu5.fundValue()).toString()).to.be.eql(
         convertWithDecimal(180, 10 ** 6)
@@ -785,9 +777,9 @@ describe("Lets write test cases of create susufund", async () => {
       //Lets get all details of user1 which create susu fund
 
       expect(await susu3.fundCreator()).to.be.equal(await user1.getAddress());
-      expect(await susu3.platformFeesReceiver()).to.be.eq(
-        "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
-      );
+      // expect(await susu3.platformFeesReceiver()).to.be.eq(
+      //   "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      // );
       expect(await susu3.platformFeePercentage()).to.be.eq(830);
       expect((await susu3.fundValue()).toString()).to.be.eql(
         convertWithDecimal(60, 10 ** 6)
@@ -895,5 +887,6 @@ describe("Lets write test cases of create susufund", async () => {
         proxy1Facotry2.connect(user2).donatorCreateSusuFund(fundDetailsParams2)
       ).to.be.revertedWith("Vesting days started!You can't create fund");
     });
+
   });
 });

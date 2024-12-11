@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.21;
+import "../BasicSusuFund.sol";
 interface IBasicSusuFundFactory {
     event KeyFundParamsUpdated(
         uint256 minFundValue,
@@ -17,6 +18,7 @@ interface IBasicSusuFundFactory {
 
     event FundCreated(
         address newFund,
+        BasicSusuFund oldFund,
         address creator,
         uint256 fundValue,
         uint64 referencePrice,
@@ -61,11 +63,14 @@ interface IBasicSusuFundFactory {
     event InitialStakeClaimed(address indexed recipient, uint256 amount);
     event NFTMetadataTagged(address indexed recipient, string metadata);
     event PlatformFeesDistributed(
+        address indexed fundAddress,
         uint256 investorPanelAmount,
         uint256 operationsAmount,
         uint256 reserveAmount,
         uint256 gasTankAmount,
-        uint256 nftRoyaltyAmount
+        uint256 nftRoyaltyAmount,
+        uint8 fundType,
+        bytes fundId
     );
     event GasFeePaid(address indexed user, uint256 amount);
     event PlatformFeePaid(address indexed user, uint256 amount);
