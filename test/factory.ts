@@ -62,6 +62,14 @@ describe("Test", async () => {
     //Deploy SUSUMI PLUS Token
     susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
       await usdt.getAddress(),
+      await centralRegistry.getAddress(),
+      await owner.getAddress()
+    );
+
+    //Deploy investor panel contract -------->
+
+    investor = await new InvestorPanel__factory(owner).deploy(
+      await usdt.getAddress(),
       await centralRegistry.getAddress()
     );
 
@@ -80,24 +88,20 @@ describe("Test", async () => {
           await basicSusuFund.getAddress(),
           await susumiPlusToken.getAddress(),
           await centralRegistry.getAddress(),
+          await investor.getAddress(),
           await usdt.getAddress(),
           await owner.getAddress(),
         ]
       );
-    
-      await proxy.upgradeToAndCall(await factories.getAddress(), InitializeData1);
-     
-    
+
+    await proxy.upgradeToAndCall(await factories.getAddress(), InitializeData1);
+
     factory = await new BasicSusuFundFactory__factory(owner).attach(
       await proxy.getAddress()
     );
-   
 
-    //Deploy INVESTOR PANEL CONTRACT
-    investor = await new InvestorPanel__factory(owner).deploy(
-      await susumiPlusToken.getAddress(),
-      await usdt.getAddress()
-    );
+    //update gacotry contract address in investor panel
+    await investor.setFacotryContract(await proxy.getAddress());
 
     //For the testing purpose lets add factory contract
     await centralRegistry.registerFactoryContract(

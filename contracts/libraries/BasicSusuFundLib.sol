@@ -2,6 +2,7 @@
 pragma solidity =0.8.21;
 import "../CentralRegistry.sol";
 import "../SusumiPlusToken.sol";
+import "../InvestorPanel.sol";
 library BasicSusuFundLib{
     struct BasicSusuFundInfo {
         uint256 fundValue;
@@ -15,6 +16,7 @@ library BasicSusuFundLib{
         uint fundType;
         SusumiPlusToken susumiPlusToken;
         CentralRegistry centralRegistry;
+        InvestorPanel investorPanel;
         address fundCreator;
         address platformFeesReceiver;
         bytes uniqueId;

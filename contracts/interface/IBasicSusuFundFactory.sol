@@ -95,6 +95,8 @@ interface IBasicSusuFundFactory {
         address indexed creator,
         uint256 claimAmount,
         uint256 fees,
+        uint256 claimAmountInUsd,
+        uint256 feesInUsd,
         uint64 claimTime,
         bytes fundId
     );
@@ -110,7 +112,7 @@ interface IBasicSusuFundFactory {
         address indexed donor,
         uint256 donorWithdrawAmount,
         uint256 donorWithdrawSusuToken,
-         uint64 withdrawTime,
+        uint64 withdrawTime,
         bytes fundId
     );
 
@@ -127,4 +129,15 @@ interface IBasicSusuFundFactory {
         uint256 donorUpdatedSusuAmount,
         bytes fundId
     );
+
+    event DonorDetailsUpdatedAtTerminationTime(
+        address indexed fundAddress,
+        address indexed donor,
+        uint256 donorUpdatedSusuToken,
+        uint256 totalStakeSusuToken,
+        uint256 extraSusuTokenFromWallet,
+        bytes fundId
+    );
+
+    event BurnRewardToken(bytes fundId);
 }

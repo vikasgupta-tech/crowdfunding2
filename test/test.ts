@@ -146,6 +146,14 @@ beforeEach(async () => {
   //Deploy SUSUMI PLUS Token
   susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
     await usdt.getAddress(),
+    await centralRegistry.getAddress(),
+    await owner.getAddress()
+  );
+
+  //Deploy investor panel contract -------->
+
+  investor = await new InvestorPanel__factory(owner).deploy(
+    await usdt.getAddress(),
     await centralRegistry.getAddress()
   );
 
@@ -162,6 +170,7 @@ beforeEach(async () => {
         await basicSusuFund.getAddress(),
         await susumiPlusToken.getAddress(),
         await centralRegistry.getAddress(),
+        await investor.getAddress(),
         await usdt.getAddress(),
         await owner.getAddress(),
       ]
@@ -172,11 +181,8 @@ beforeEach(async () => {
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
     await proxy.getAddress()
   );
-  //Deploy INVESTOR PANEL CONTRACT
-  investor = await new InvestorPanel__factory(owner).deploy(
-    await susumiPlusToken.getAddress(),
-    await usdt.getAddress()
-  );
+  //update facotry contract address in investor panel
+  await investor.setFacotryContract(await proxy.getAddress());
 });
 
 it("Lets check if fund values is prime and no of slot is prime then check", async () => {
@@ -835,7 +841,7 @@ describe("Lets write test cases of create susufund", async () => {
 
       it("terminateFund ::::--> fund creator try to terminated fund but its reverted bcz fund is live", async () => {
         await expect(susu1.connect(owner).terminateFund()).to.be.revertedWith(
-          "Fund is active !You can't terminate fund"
+          "Fund is active !You can't terminate fund."
         );
       });
       it("terminateFund ::::--> Non-owner try to terminate fund", async () => {
@@ -857,7 +863,7 @@ describe("Lets write test cases of create susufund", async () => {
         //Again try to terminate fund then its rverted
 
         await expect(susu1.connect(owner).terminateFund()).to.revertedWith(
-          "Fund already terminated"
+          "Fund already terminated."
         );
       });
 
@@ -911,7 +917,7 @@ describe("Lets write test cases of create susufund", async () => {
         //Again try to terminate but its reverted
 
         await expect(susu1.connect(owner).terminateFund()).to.be.revertedWith(
-          "Fund is active !You can't terminate fund"
+          "Fund is active !You can't terminate fund."
         );
       });
       describe("If fund has been expired and user claim there usdt ", async () => {
@@ -1180,6 +1186,7 @@ describe("Lets write test cases of create susufund", async () => {
       await basicSusuFundFactory.updateSignerAddress(owner.getAddress());
 
       const fundId = await susu1.fundId();
+      console.log("fundId -----------", fundId);
       // console.log
       let signature1: any = await createSignature(
         await owner.getAddress(),

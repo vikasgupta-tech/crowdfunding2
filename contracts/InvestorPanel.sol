@@ -1,180 +1,377 @@
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.21;
-
-import "@openzeppelin/contracts/access/AccessControl.sol";
+pragma solidity ^0.8.0;
+import "@chainlink/contracts/src/v0.8/automation/AutomationCompatible.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/access/AccessControl.sol";
+import "./interface/IInvestorPanel.sol";
+import "./libraries/TransferHelper.sol";
+import {UtilityHelper} from "./libraries/UtilityHelper.sol";
 import "./SusumiPlusToken.sol"; // Ensure this is the correct path to the SusumiPlusToken contract
+import "./BasicSusuFundFactory.sol";
+import "./CentralRegistry.sol";
 
-contract InvestorPanel is AccessControl, ReentrancyGuard {
+import "./BasicSusuFund.sol";
+
+contract InvestorPanel is
+    ReentrancyGuard,
+    AccessControl,
+    IInvestorPanel,
+    AutomationCompatible
+{
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
-
-    IERC20 public susumiPlusToken;
+    SusumiPlusToken public susumiPlusToken;
+    BasicSusuFundFactory public basicSusuFundFactory;
+    CentralRegistry public centralRegistry;
     IERC20 public usdtToken;
-
-    uint256 public minLockAmount = 1e6 * 1e18; // 1 Million SUSU+ Tokens (assuming 18 decimals)
-    uint256 public constant cycleDuration = 30 days;
-    uint256 public lastDistributionTime;
-
-    struct Lock {
-        uint256 amount;
-        uint256 lockTime;
-        uint256 lockPeriod;
+    mapping(bytes => bool) public isRewardClaim;
+    // Struct to store staking information
+    struct userStake {
+        uint256 totalStaked;
+        uint128[] unStakingCycle;
+        mapping(uint128 => uint256) unStakingCycleAmount;
+        bool isActive;
     }
 
-    struct Tier {
-        uint256 multiplier;
-        uint256 duration;
+    // Struct to store cycle information
+    struct stakingCycle {
+        uint256 totalStaked;
+        uint256 cycleTotalRewards;
+        uint64 startDate;
+        uint64 endDate;
+        bool isDistributed;
+        mapping(address => bool) hasClaimedReward;
+        mapping(address => uint256) userTotalStaked;
     }
 
-    mapping(address => Lock) public lockedTokens;
-    mapping(uint256 => Tier) public tiers;
+    uint128 public currentCycle;
 
-    address[] lockedTokenAddresses;
+    uint64 public FIRST_CYCLE_DELAY = 5 minutes;
+    uint64 public CYCLE_DURATION = 10 minutes;
+    bool public isFirstCycle = true;
 
-    event TokensLocked(
-        address indexed user,
-        uint256 amount,
-        uint256 lockPeriod
-    );
-    event EarningsDistributed(uint256 totalEarnings, uint256 timestamp);
+    // Mapping of user address to their stakes
+    mapping(address => userStake) public userStakeMapping;
 
-    constructor(address _susumiPlusToken, address _usdtToken) {
+    // Mapping of cycle number to cycle information
+    mapping(uint128 => stakingCycle) public stakingCyclesMapping;
+
+    constructor(address _usdtToken, address _centralRegistry) {
         _grantRole(ADMIN_ROLE, msg.sender);
-
-        susumiPlusToken = IERC20(_susumiPlusToken);
         usdtToken = IERC20(_usdtToken);
-
-        // Initialize tier multipliers
-        tiers[1] = Tier(1, 30 days); // Tier 1: 1x multiplier, 1 month
-        tiers[2] = Tier(12, 90 days); // Tier 2: 1.2x multiplier, 3 months
-        tiers[3] = Tier(15, 180 days); // Tier 3: 1.5x multiplier, 6 months
-        tiers[4] = Tier(20, 365 days); // Tier 4: 2x multiplier, 1 year
-        tiers[5] = Tier(30, 730 days); // Tier 5: 3x multiplier, 2 years
-
-        lastDistributionTime = block.timestamp;
+        centralRegistry = CentralRegistry(_centralRegistry);
+        _createFirstCycle();
     }
 
-    // Function to lock SUSU+ tokens for a specified period
-    function lockTokens(uint256 _amount, uint256 _tier) external nonReentrant {
-        address _user=msg.sender;
+    function _createFirstCycle() internal {
+        currentCycle = 1;
+        stakingCycle storage newCycle = stakingCyclesMapping[currentCycle];
+        newCycle.startDate = uint64(block.timestamp + FIRST_CYCLE_DELAY);
+        newCycle.endDate = uint64(block.timestamp + CYCLE_DURATION);
+        newCycle.totalStaked = 0;
+        newCycle.isDistributed = false;
+        emit Cycle(
+            newCycle.totalStaked,
+            currentCycle,
+            newCycle.startDate,
+            newCycle.endDate
+        );
+    }
+
+    function _createNextCycle() public {
+        currentCycle++;
+        stakingCycle storage newCycle = stakingCyclesMapping[currentCycle];
+        stakingCycle storage previousCycle = stakingCyclesMapping[
+            currentCycle - 1
+        ];
         require(
-            susumiPlusToken.balanceOf(_user) >= _amount,
+            block.timestamp >= previousCycle.endDate,
+            "Cycle has not ended."
+        );
+        newCycle.startDate = previousCycle.endDate;
+        newCycle.endDate = uint64(
+            uint256(previousCycle.endDate) + CYCLE_DURATION
+        );
+        newCycle.totalStaked += previousCycle.totalStaked;
+        previousCycle.isDistributed = true;
+
+        if (previousCycle.totalStaked == 0) {
+            TransferHelper.safeApprove(
+                address(basicSusuFundFactory.susumiPlusToken()),
+                basicSusuFundFactory.operationsWallet(),
+                previousCycle.cycleTotalRewards
+            );
+        }
+        emit Cycle(
+            newCycle.totalStaked,
+            currentCycle,
+            newCycle.startDate,
+            newCycle.endDate
+        );
+    }
+
+    // Chainlink Keeper checkUpkeep function
+    function checkUpkeep(
+        bytes calldata /* checkData */
+    )
+        external
+        view
+        override
+        returns (bool upkeepNeeded, bytes memory /* performData */)
+    {
+        stakingCycle storage currentCycleInfo = stakingCyclesMapping[
+            currentCycle
+        ];
+        upkeepNeeded = block.timestamp >= currentCycleInfo.endDate;
+        return (upkeepNeeded, "");
+    }
+
+    // Chainlink Keeper performUpkeep function
+    function performUpkeep(bytes calldata /* performData */) external override {
+        stakingCycle storage currentCycleInfo = stakingCyclesMapping[
+            currentCycle
+        ];
+
+        if (block.timestamp >= currentCycleInfo.endDate) {
+            if (isFirstCycle) {
+                isFirstCycle = false;
+            }
+            _createNextCycle();
+        }
+    }
+
+    function stake(uint256 _amount, uint128 _noOfCycle) external nonReentrant {
+        address _user = msg.sender;
+        uint128 _unStakingCycle;
+        uint128 _rewardEligibilityCycle;
+        require(_amount > 0, "Amount must be greater than 0");
+        require(
+            basicSusuFundFactory.susumiPlusToken().balanceOf(_user) >= _amount,
             "User doesn't has enough balances."
         );
         require(
-            susumiPlusToken.allowance(_user, address(this))>=_amount,
+            basicSusuFundFactory.susumiPlusToken().allowance(
+                _user,
+                address(this)
+            ) >= _amount,
             "Allowance provided is low."
         );
-        require(_amount >= minLockAmount, "Amount below minimum lock threshold");
-        require(tiers[_tier].duration > 0, "Invalid lock period");
+        require(_noOfCycle > 0, "Number of cycles must be greater than zero");
 
-        susumiPlusToken.transferFrom(_user, address(this), _amount);
+        //If current cycle is first cycle and user staked before first cycles
+        if (block.timestamp < stakingCyclesMapping[1].startDate) {
+            _unStakingCycle = _noOfCycle + 1;
+            stakingCyclesMapping[1].totalStaked += _amount;
+            _rewardEligibilityCycle = currentCycle;
+        } else {
+            _unStakingCycle = (currentCycle + _noOfCycle + 1);
+            stakingCyclesMapping[currentCycle + 1].totalStaked += _amount;
+            _rewardEligibilityCycle = currentCycle + 1;
+        }
 
-        lockedTokens[_user] = Lock({
-            amount: _amount,
-            lockTime: block.timestamp,
-            lockPeriod: tiers[_tier].duration
-        });
+        userStake storage uStake = userStakeMapping[_user];
+        uStake.totalStaked += _amount;
+        uStake.unStakingCycle.push(_unStakingCycle);
+        uStake.unStakingCycleAmount[_unStakingCycle] = _amount;
+        uStake.isActive = true;
 
-        lockedTokenAddresses.push(_user);
-
-        emit TokensLocked(_user, _amount, tiers[_tier].duration);
-    }
-
-    // Function to distribute earnings to all eligible users
-    function distributeEarnings() external onlyRole(ADMIN_ROLE) nonReentrant {
-        require(
-            block.timestamp >= lastDistributionTime + cycleDuration,
-            "Cycle not yet complete"
+        TransferHelper.safeTransferFrom(
+            address(basicSusuFundFactory.susumiPlusToken()),
+            _user,
+            address(this),
+            _amount
         );
 
-        uint256 totalEarnings = usdtToken.balanceOf(address(this));
-        uint256 totalEligible = 0;
-
-        /*
-
-        // Calculate total eligible tokens
-        for (uint256 i = 0; i < lockedTokens.length; i++) {
-            if (block.timestamp >= lockedTokens[i].lockTime + cycleDuration) {
-                totalEligible += lockedTokens[i].amount * tiers[lockedTokens[i].lockPeriod].multiplier;
-            }
-        }
-
-        // Distribute earnings proportionally
-        for (uint256 i = 0; i < lockedTokens.length; i++) {
-            if (block.timestamp >= lockedTokens[i].lockTime + cycleDuration) {
-                uint256 share = (lockedTokens[i].amount * tiers[lockedTokens[i].lockPeriod].multiplier * totalEarnings) / totalEligible;
-                usdtToken.transfer(i, share);
-            }
-        }
-
-        */
-
-        // Calculate total eligible tokens
-        address j;
-        for (uint256 i = 0; i < lockedTokenAddresses.length; i++) {
-            j = lockedTokenAddresses[i];
-            if (block.timestamp >= lockedTokens[j].lockTime + cycleDuration) {
-                totalEligible +=
-                    lockedTokens[j].amount *
-                    tiers[lockedTokens[j].lockPeriod].multiplier;
-            }
-        }
-
-        // Distribute earnings proportionally
-        for (uint256 i = 0; i < lockedTokenAddresses.length; i++) {
-            j = lockedTokenAddresses[i];
-            if (block.timestamp >= lockedTokens[j].lockTime + cycleDuration) {
-                uint256 share = (lockedTokens[j].amount *
-                    tiers[lockedTokens[j].lockPeriod].multiplier *
-                    totalEarnings) / totalEligible;
-                usdtToken.transfer(j, share);
-            }
-        }
-
-        lastDistributionTime = block.timestamp;
-
-        emit EarningsDistributed(totalEarnings, block.timestamp);
+        emit Staked(_user, _amount, _unStakingCycle, _rewardEligibilityCycle);
     }
 
-    // Admin function to update the minimum lock amount
-    function updateMinLockAmount(
-        uint256 newMinLockAmount
-    ) external onlyRole(ADMIN_ROLE) {
-        minLockAmount = newMinLockAmount;
+    function unStake(uint256 _amount) external nonReentrant {
+        address _user = msg.sender;
+        uint256 _eligibleUnStakeAmount;
+        uint256 _nonEligibleUnStakeAmount;
+        userStake storage uStake = userStakeMapping[_user];
+        require(uStake.isActive, "You are't active user");
+        require(
+            _amount <= uStake.totalStaked,
+            "Unstake amount exceeds total staked amount"
+        );
+        for (uint64 i = 1; i <= uStake.unStakingCycle.length; i++) {
+            if (currentCycle < uStake.unStakingCycle[i]) {
+                _nonEligibleUnStakeAmount += uStake.unStakingCycleAmount[
+                    uStake.unStakingCycle[i]
+                ];
+            }
+        }
+        _eligibleUnStakeAmount = uStake.totalStaked - _nonEligibleUnStakeAmount;
+        require(
+            _amount <= _eligibleUnStakeAmount,
+            "Insufficient eligible amount for unstaking"
+        );
+        uStake.totalStaked -= _amount;
+
+        emit Unstaked(msg.sender, _amount, uStake.totalStaked);
     }
 
-    // Admin function to update the tier multipliers and durations
-    function updateTier(
-        uint256 tier,
-        uint256 newMultiplier,
-        uint256 newDuration
-    ) external onlyRole(ADMIN_ROLE) {
-        require(newDuration > 0, "Duration must be greater than zero");
-        tiers[tier] = Tier(newMultiplier, newDuration);
+    // function distributeRewards(
+    //     uint256 _cycle,
+    //     uint256 _rewardAmount
+    // ) external onlyRole(ADMIN_ROLE) {
+    //     stakingCycle storage cycle = stakingCycles[_cycle];
+
+    //     require(!cycle.isDistributed, "Rewards already distributed");
+    //     require(block.timestamp >= cycle.endDate, "Cycle not ended");
+    //     require(_rewardAmount > 0, "Reward must be greater than 0");
+
+    //     // Transfer USDT rewards to contract
+    //     require(
+    //         usdtToken.transferFrom(msg.sender, address(this), _rewardAmount),
+    //         "Reward transfer failed"
+    //     );
+
+    //     cycle.totalRewards = _rewardAmount;
+    //     cycle.isDistributed = true;
+
+    //     emit RewardDistributed(_cycle, _rewardAmount);
+    // }
+
+    function claimReward(
+        uint256 _reward,
+        bytes memory _transactionId,
+        bytes memory _signature
+    ) external nonReentrant {
+        address _user = msg.sender;
+        userStake storage uStake = userStakeMapping[_user];
+        require(uStake.isActive, "You are't active user");
+        require(!isRewardClaim[_transactionId], "Rewards already claim");
+        bytes32 message = UtilityHelper.prefixed(
+            keccak256(
+                abi.encodePacked(_user, _reward, block.chainid, _transactionId)
+            )
+        );
+
+        require(
+            UtilityHelper.recoverSigner(message, _signature) ==
+                basicSusuFundFactory.signer(),
+            "INVALID SIGNER !"
+        );
+        isRewardClaim[_transactionId] = true;
+        // Transfer USDT rewards to user
+        TransferHelper.safeTransfer(
+            address(basicSusuFundFactory.susumiPlusToken()),
+            msg.sender,
+            _reward
+        );
+
+        emit RewardClaimed(msg.sender, (currentCycle - 1), _reward);
+    }
+
+    function earningRewardsInCycles(
+        uint256 _rewardAmount,
+        uint8 _fundType,
+        bytes memory fundId,
+        BasicSusuFund _basicSusuFund
+    ) external nonReentrant {
+        require(
+            centralRegistry.whitelistedContracts(
+                _fundType,
+                address(_basicSusuFund)
+            ),
+            "Contract is not whitelisted"
+        );
+
+        stakingCyclesMapping[currentCycle].cycleTotalRewards += _rewardAmount;
+
+        TransferHelper.safeTransferFrom(
+            address(basicSusuFundFactory.susumiPlusToken()),
+            msg.sender,
+            address(this),
+            _rewardAmount
+        );
+        emit EarningRewards(_rewardAmount, currentCycle, _fundType, fundId);
+    }
+
+    // function getEligibleStakeAmount(
+    //     address _user,
+    //     uint256 _cycleStart,
+    //     uint256 _cycleEnd
+    // ) public view returns (uint256) {
+    //     uint256 totalEligible = 0;
+
+    //     for (uint256 i = 0; i < userStakes[_user].length; i++) {
+    //         Stake memory stake = userStakes[_user][i];
+
+    //         if (
+    //             stake.isActive &&
+    //             stake.stakingDate <= _cycleEnd - DISTRIBUTION_CUTOFF &&
+    //             stake.unstakingDate >= _cycleEnd
+    //         ) {
+    //             totalEligible = totalEligible.add(stake.amount);
+    //         }
+    //     }
+
+    //     return totalEligible;
+    // }
+
+    // function getUserStakes(
+    //     address _user
+    // ) external view returns (Stake[] memory) {
+    //     return userStakes[_user];
+    // }
+
+    function getCurrentCycleInfo()
+        external
+        view
+        returns (
+            uint256 startDate,
+            uint256 endDate,
+            uint256 totalStaked,
+            uint256 totalRewards,
+            bool isDistributed
+        )
+    {
+        stakingCycle storage cycle = stakingCyclesMapping[currentCycle];
+        return (
+            cycle.startDate,
+            cycle.endDate,
+            cycle.totalStaked,
+            cycle.cycleTotalRewards,
+            cycle.isDistributed
+        );
     }
 
     // Emergency function to allow admin to withdraw all tokens in case of critical issues
     function emergencyWithdraw() external onlyRole(ADMIN_ROLE) nonReentrant {
-        uint256 totalSusuPlusBalance = susumiPlusToken.balanceOf(address(this));
+        uint256 totalSusuPlusBalance = basicSusuFundFactory
+            .susumiPlusToken()
+            .balanceOf(address(this));
         uint256 totalUsdtBalance = usdtToken.balanceOf(address(this));
 
-        susumiPlusToken.transfer(msg.sender, totalSusuPlusBalance);
-        usdtToken.transfer(msg.sender, totalUsdtBalance);
+        TransferHelper.safeTransfer(
+            address(susumiPlusToken),
+            msg.sender,
+            totalSusuPlusBalance
+        );
+        TransferHelper.safeTransfer(
+            address(usdtToken),
+            msg.sender,
+            totalUsdtBalance
+        );
     }
 
-    // Function to check if a user is eligible for the current distribution cycle
-    function isEligible(address user) public view returns (bool) {
-        Lock memory userLock = lockedTokens[user];
-        return block.timestamp >= userLock.lockTime + cycleDuration;
+    function setFacotryContract(
+        BasicSusuFundFactory _basicSusuFundFactory
+    ) external onlyRole(ADMIN_ROLE) {
+        basicSusuFundFactory = BasicSusuFundFactory(_basicSusuFundFactory);
     }
 
-    // Function to retrieve a user's locked token information
-    function getLockedTokens(
-        address user
-    ) public view returns (uint256, uint256, uint256) {
-        Lock memory userLock = lockedTokens[user];
-        return (userLock.amount, userLock.lockTime, userLock.lockPeriod);
+    function setFirstCycleDelay(
+        uint64 _FIRST_CYCLE_DELAY
+    ) external onlyRole(ADMIN_ROLE) {
+        FIRST_CYCLE_DELAY = _FIRST_CYCLE_DELAY;
+    }
+    function setCycleDuration(
+        uint64 _CYCLE_DURATION
+    ) external onlyRole(ADMIN_ROLE) {
+        CYCLE_DURATION = _CYCLE_DURATION;
     }
 }

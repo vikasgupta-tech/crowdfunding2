@@ -27,7 +27,7 @@ export default {
       accounts: [process.env.PRIVATE_KEY],
     },
     testnet: {
-      url: "https://bsc-testnet.blockpi.network/v1/rpc/public",
+      url: "https://bsc-testnet-rpc.publicnode.com",
       chainId: 97,
       accounts: [process.env.PRIVATE_KEY],
     },
@@ -106,7 +106,7 @@ export default {
     apiKey: {
       // goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // bscTestnet: process.env.ETHERSCAN_API_FOR_BSC,
+      bscTestnet: process.env.ETHERSCAN_API_FOR_BSC,
       polygonAmoy: process.env.POLYGON_API,
       // avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       // fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,

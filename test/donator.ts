@@ -110,9 +110,17 @@ beforeEach(async () => {
   //Deploy SUSUMI PLUS Token
   susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
     await usdt.getAddress(),
-    await centralRegistry.getAddress()
+    await centralRegistry.getAddress(),
+    await owner.getAddress()
   );
   // console.log("susumiPlusToken",( await susumiPlusToken.getAddress()));
+
+  //Deploy investor panel contract -------->
+
+  investor = await new InvestorPanel__factory(owner).deploy(
+    await usdt.getAddress(),
+    await centralRegistry.getAddress()
+  );
 
   //Deploy master basicsusufund
   basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
@@ -135,6 +143,7 @@ beforeEach(async () => {
         await basicSusuFund.getAddress(),
         await susumiPlusToken.getAddress(),
         await centralRegistry.getAddress(),
+        await investor.getAddress(),
         await usdt.getAddress(),
         await owner.getAddress(),
       ]
@@ -149,11 +158,8 @@ beforeEach(async () => {
   proxy1Facotry2 = await new BasicSusuFundFactory__factory(owner).attach(
     await proxy1.getAddress()
   );
-  //Deploy INVESTOR PANEL CONTRACT
-  investor = await new InvestorPanel__factory(owner).deploy(
-    await susumiPlusToken.getAddress(),
-    await usdt.getAddress()
-  ); 
+  //update gacotry contract address in investor panel
+  await investor.setFacotryContract(await proxy1.getAddress());
 
   // const createSignature = async (
   //   _factory: any,
@@ -217,18 +223,20 @@ describe("Lets write test cases of create susufund", async () => {
       //Lets update newParams
       // await basicSusuFundFactory2.setKeyFundParmas(newParams);
       await proxy1Facotry2.setKeyFundParmas(newParams);
-      expect(await proxy1Facotry2.isOwner((await owner.getAddress()))).to.be.eql(true);
+      expect(await proxy1Facotry2.isOwner(await owner.getAddress())).to.be.eql(
+        true
+      );
       //Lets transfer ownership and and try to set key funds params
-      await proxy1Facotry2.transferOwnership((await user1.getAddress()));
+      await proxy1Facotry2.transferOwnership(await user1.getAddress());
       expect(await proxy1Facotry2.isOwner(await user1.getAddress())).to.be.eql(
         true
       );
 
       //Again owner try to update then its reverted
       await expect(proxy1Facotry2.setKeyFundParmas(newParams)).to.be.reverted;
-      
+
       //Lets set values of keyFunds params
-       await proxy1Facotry2.connect(user1).setKeyFundParmas(newParams);
+      await proxy1Facotry2.connect(user1).setKeyFundParmas(newParams);
 
       await susumiPlusToken.approve(
         await proxy1Facotry2.getAddress(),
@@ -284,12 +292,13 @@ describe("Lets write test cases of create susufund", async () => {
           convertWithDecimal(100000000, 10 ** 6)
         );
     });
-    it("Lets donator will donate and donator will create susu fund", async () => {
+
+    it("Lets donator will donate and  will create 120$ susu fund", async () => {
       await susu2.connect(user1).donate(await susu2.slotValue());
       await susu2.connect(user2).donate(await susu2.slotValue());
 
       const fundDetails1 = {
-        fundValue: convertWithDecimal(60, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 3,
         nftMetadata: "ipfs://sample-nft",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
@@ -329,7 +338,426 @@ describe("Lets write test cases of create susufund", async () => {
           fundDetails1.fundValue,
           fundDetails1.numSlots,
           1,
-          fundDetails1.basicSusuFundAddress
+          fundDetails1.basicSusuFundAddress,
+          await user1.getAddress()
+        );
+
+      const [
+        updatedSusuTokenAllocated,
+        totalSusuTokenStakeInFund,
+        extraSusuTokenToStakeFromWallets,
+      ] = result;
+
+      expect(updatedSusuTokenAllocated).to.equal(
+        convertWithDecimal(0, 10 ** 18)
+      );
+      expect(totalSusuTokenStakeInFund).to.equal(
+        convertWithDecimal(40000, 10 ** 18)
+      );
+      expect(extraSusuTokenToStakeFromWallets).to.equal(0);
+
+      let tx1 = await proxy1Facotry2
+        .connect(user1)
+        .donatorCreateSusuFund(fundDetailsParams1);
+
+      //After fund creation check user1 allocation in susu ufnd
+      let user1SusuTokenAllocatedAfter = (
+        await susu2.isDonator(user1.getAddress())
+      ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      expect(user1SusuTokenAllocatedAfter).to.be.eq(
+        convertWithDecimal(0, 10 ** 18)
+      );
+      //Lets check all details of created funds
+
+      let receipt1: any = await tx1.wait();
+
+      // console.log("receipt :>> ", receipt.logs);
+
+      // console.log("Reciepent event ", receipt);
+      let transaction1 = receipt1.logs?.filter((x: any) => {
+        // console.log("x :>> ", x.eventName);
+        return x.eventName === "FundCreated";
+      });
+
+      // console.log("transaction:::: :>> ", transaction);
+      let event1 = transaction1[0].args;
+
+      let neFund = event1[0];
+      susu3 = await new BasicSusuFund__factory(user1).attach(neFund);
+      //Lets get all details of user1 which create susu fund
+
+      expect(await susu3.fundCreator()).to.be.equal(await user1.getAddress());
+      // expect(await susu3.platformFeesReceiver()).to.be.eq(
+      //   "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      // );
+      expect(await susu3.platformFeePercentage()).to.be.eq(830);
+      expect((await susu3.fundValue()).toString()).to.be.eql(
+        convertWithDecimal(120, 10 ** 6)
+      );
+      expect(await susu3.referencePrice()).to.be.eq(100000);
+
+      let initialStake = await proxy1Facotry2.getDonatorStakeAmountToCreateFund(
+        convertWithDecimal(40, 10 ** 8),
+        3,
+        1,
+        await susu3.getAddress(),
+        await owner.getAddress()
+      );
+
+      // // expect(await susu3.initialStake()).to.be.eq(13333000000000000000000);
+      // expect(await susu3.slotValue()).to.be.eq(convertWithDecimal(20, 10 ** 6));
+      // //Lets check user1 stake balance amount  in new susu fund
+      // expect(
+      //   await susumiPlusToken.balanceOf(await susu3.getAddress())
+      // ).to.be.eq(convertWithDecimal(20000, 10 ** 18));
+
+      // //Lets check user1 allocated amount on fund where he created after create susu fund
+      // let user1SusuTokenAllocated1 = (await susu2.isDonator(user1.getAddress()))
+      //   .susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user1SusuTokenAllocated1).to.be.eq(
+      //   convertWithDecimal(20000, 10 ** 18)
+      // );
+      // expect(await susu3.initialStake()).to.be.eq(
+      //   convertWithDecimal(20000, 10 ** 18)
+      // );
+
+      // //   //User1 will terminate fund and all funds will transfer on thier previous fund
+      // await mineBlocks(ethers.provider, 600);
+      // await susu3.connect(user1).terminateFund();
+
+      // let user1SusuTokenAllocated1AfterTermination = (
+      //   await susu2.isDonator(user1.getAddress())
+      // ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user1SusuTokenAllocated1AfterTermination).to.be.eq(
+      //   convertWithDecimal(40000, 10 ** 18)
+      // );
+      // expect(await susu3.initialStake()).to.be.eq(
+      //   convertWithDecimal(0, 10 ** 18)
+      // );
+      // expect(
+      //   await susumiPlusToken.balanceOf(await susu3.getAddress())
+      // ).to.be.eq(0);
+      // // Multiple user will donated on these fund ------->
+
+      // //************** ***************************************************************** */
+      // /***Now second donator will create susu fund in complete susu token ways *******/
+
+      // const fundDetails2 = {
+      //   fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+      //   numSlots: 3,
+      //   nftMetadata: "ipfs://sample-nft",
+      //   uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+      //   basicSusuFundAddress: await susu2.getAddress(),
+      // };
+
+      // const fundDetailsParams2: any = setCreationDetails(fundDetails2);
+
+      // //Before fund creation check user1 allocation in susu ufnd
+      // let user2SusuTokenAllocatedbefore = (
+      //   await susu2.isDonator(user2.getAddress())
+      // ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user2SusuTokenAllocatedbefore).to.be.eq(
+      //   convertWithDecimal(40000, 10 ** 18)
+      // );
+
+      // //Lets get totoal stake amount of user2 to create fund
+      // const result1 = await proxy1Facotry2
+      //   .connect(user2)
+      //   .getDonatorStakeAmountToCreateFund(
+      //     fundDetails2.fundValue,
+      //     fundDetails2.numSlots,
+      //     1,
+      //     fundDetails1.basicSusuFundAddress,
+      //     await user2.getAddress()
+      //   );
+
+      // const [
+      //   updatedSusuTokenAllocated1,
+      //   totalSusuTokenStakeInFund1,
+      //   extraSusuTokenToStakeFromWallets1,
+      // ] = result1;
+
+      // expect(updatedSusuTokenAllocated1).to.equal(0);
+      // expect(totalSusuTokenStakeInFund1).to.equal(
+      //   convertWithDecimal(40000, 10 ** 18)
+      // );
+      // expect(extraSusuTokenToStakeFromWallets1).to.equal(0);
+
+      // let tx2 = await proxy1Facotry2
+      //   .connect(user2)
+      //   .donatorCreateSusuFund(fundDetailsParams2);
+
+      // //After fund creation check user1 allocation in susu ufnd
+      // let user2SusuTokenAllocatedAfter = (
+      //   await susu2.isDonator(user2.getAddress())
+      // ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user2SusuTokenAllocatedAfter).to.be.eq(0);
+      // //Lets check all details of created funds
+
+      // let receipt2: any = await tx2.wait();
+
+      // // console.log("receipt :>> ", receipt.logs);
+
+      // // console.log("Reciepent event ", receipt);
+      // let transaction2 = receipt2.logs?.filter((x: any) => {
+      //   // console.log("x :>> ", x.eventName);
+      //   return x.eventName === "FundCreated";
+      // });
+
+      // // console.log("transaction:::: :>> ", transaction);
+      // let event2 = transaction2[0].args;
+
+      // let newFund = event2[0];
+      // susu4 = await new BasicSusuFund__factory(user2).attach(newFund);
+      // //Lets get all details of user2 which create susu fund
+
+      // expect(await susu4.fundCreator()).to.be.equal(await user2.getAddress());
+      // // expect(await susu4.platformFeesReceiver()).to.be.eq(
+      // //   "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      // // );
+      // expect(await susu4.platformFeePercentage()).to.be.eq(830);
+      // expect((await susu4.fundValue()).toString()).to.be.eql(
+      //   convertWithDecimal(120, 10 ** 6)
+      // );
+      // expect(await susu4.referencePrice()).to.be.eq(100000);
+      // expect(await susu4.initialStake()).to.be.eq(
+      //   convertWithDecimal(40000, 10 ** 18)
+      // );
+
+      // //User1 will terminate fund and all funds will transfer on thier previous fund
+      // await mineBlocks(ethers.provider, 600);
+      // await susu4.connect(user2).terminateFund();
+
+      // let user2SusuTokenAllocated1AfterTermination = (
+      //   await susu2.isDonator(user1.getAddress())
+      // ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user2SusuTokenAllocated1AfterTermination).to.be.eq(
+      //   convertWithDecimal(40000, 10 ** 18)
+      // );
+      // expect(await susu4.initialStake()).to.be.eq(
+      //   convertWithDecimal(0, 10 ** 18)
+      // );
+      // expect(
+      //   await susumiPlusToken.balanceOf(await susu4.getAddress())
+      // ).to.be.eq(0);
+
+      // //User 3 will create susu fund with complete stake and extra token from wallets
+
+      // // if user does'not enough susu token in fund and wallets and try to create susu fund then its reverted
+      // const fundDetails3 = {
+      //   fundValue: convertWithDecimal(180, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+      //   numSlots: 3,
+      //   nftMetadata: "ipfs://sample-nft",
+      //   uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+      //   basicSusuFundAddress: await susu2.getAddress(),
+      // };
+
+      // const fundDetailsParams3: any = setCreationDetails(fundDetails3);
+
+      // //before fund creation  user3 total allocation in susu fund
+      // let user3SusuTokenAllocatedbefore = (
+      //   await susu2.isDonator(user3.getAddress())
+      // ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user3SusuTokenAllocatedbefore).to.be.eq(
+      //   convertWithDecimal(40000, 10 ** 18)
+      // );
+
+      // //Lets get totoal stake amount of user3 to create fund
+      // const result2 = await proxy1Facotry2
+      //   .connect(user3)
+      //   .getDonatorStakeAmountToCreateFund(
+      //     fundDetails3.fundValue,
+      //     fundDetails3.numSlots,
+      //     1,
+      //     fundDetails3.basicSusuFundAddress,
+      //     await user3.getAddress()
+      //   );
+
+      // const [
+      //   updatedSusuTokenAllocated3,
+      //   totalSusuTokenStakeInFund3,
+      //   extraSusuTokenToStakeFromWallets3,
+      // ] = result2;
+
+      // expect(updatedSusuTokenAllocated3).to.equal(0);
+      // expect(totalSusuTokenStakeInFund3).to.equal(
+      //   convertWithDecimal(60000, 10 ** 18)
+      // );
+      // expect(extraSusuTokenToStakeFromWallets3).to.equal(
+      //   convertWithDecimal(20000, 10 ** 18)
+      // );
+
+      // //You have not allownece its reverted
+      // await expect(
+      //   proxy1Facotry2.connect(user3).donatorCreateSusuFund(fundDetailsParams3)
+      // ).to.be.revertedWith("User doesn't provide allowences.");
+
+      //Lets approve to to factory contract
+      // console.log(
+      //   "--------------------",
+      //   await proxy1Facotry2.getAddress()
+      // );
+
+      // await susumiPlusToken.transfer(
+      //   user3.getAddress(),
+      //   convertWithDecimal(20000, 10 ** 18)
+      // );
+      // await susumiPlusToken
+      //   .connect(user3)
+      //   .approve(
+      //     await proxy1Facotry2.getAddress(),
+      //     extraSusuTokenToStakeFromWallets3
+      //   );
+
+      // //Now user3(donate on fund)
+
+      // let tx3 = await proxy1Facotry2
+      //   .connect(user3)
+      //   .donatorCreateSusuFund(fundDetailsParams3);
+
+      // //After user3 create susu fund user3 total stake in susu2 funds
+
+      // let user3SusuTokenAllocatedAfter = (
+      //   await susu2.isDonator(user3.getAddress())
+      // ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user3SusuTokenAllocatedAfter).to.be.eq(
+      //   convertWithDecimal(0, 10 ** 18)
+      // );
+
+      // //Lets check all details of created funds
+
+      // let receipt3: any = await tx3.wait();
+
+      // // console.log("receipt :>> ", receipt.logs);
+
+      // // console.log("Reciepent event ", receipt);
+      // let transaction3 = receipt3.logs?.filter((x: any) => {
+      //   // console.log("x :>> ", x.eventName);
+      //   return x.eventName === "FundCreated";
+      // });
+
+      // // console.log("transaction:::: :>> ", transaction);
+      // let event3 = transaction3[0].args;
+
+      // let newFund3 = event3[0];
+      // susu5 = await new BasicSusuFund__factory(user3).attach(newFund3);
+      // //Lets get all details of user2 which create susu fund
+
+      // expect(await susu5.fundCreator()).to.be.equal(await user3.getAddress());
+      // // expect(await susu5.platformFeesReceiver()).to.be.eq(
+      // //   "0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4"
+      // // );
+      // expect(await susu5.platformFeePercentage()).to.be.eq(830);
+      // expect((await susu5.fundValue()).toString()).to.be.eql(
+      //   convertWithDecimal(180, 10 ** 6)
+      // );
+      // expect(await susu5.referencePrice()).to.be.eq(100000);
+
+      // let initialStake1 =
+      //   await proxy1Facotry2.getDonatorStakeAmountToCreateFund(
+      //     convertWithDecimal(180, 10 ** 8),
+      //     3,
+      //     1,
+      //     await susu5.getAddress(),
+      //     await owner.getAddress()
+      //   );
+
+      // // expect(await susu3.initialStake()).to.be.eq(13333000000000000000000);
+      // expect(await susu5.slotValue()).to.be.eq(convertWithDecimal(60, 10 ** 6));
+      // //Lets check user1 stake balance amount  in new susu fund
+      // expect(
+      //   await susumiPlusToken.balanceOf(await susu5.getAddress())
+      // ).to.be.eq(convertWithDecimal(60000, 10 ** 18));
+      // expect(await susu5.initialStake()).to.be.eq(
+      //   convertWithDecimal(60000, 10 ** 18)
+      // );
+
+      // //NowFund has been expired user1 will terminate fund all suus token will come thier accounts
+      // //user1 try to terminated funds but its reverted
+      // await expect(susu5.connect(user3).terminateFund()).to.be.revertedWith(
+      //   "Fund is active !You can't terminate fund"
+      // );
+      // //Lets increase time
+      // await mineBlocks(ethers.provider, 600);
+      // console.log("suus2 mature days", await susu2.fundMatureVestingDays());
+
+      // //Before termination user3 SUSU balances
+      // console.log(
+      //   "user suus balnces before termination",
+      //   await susumiPlusToken.balanceOf(await user3.getAddress())
+      // );
+      // expect(
+      //   await susumiPlusToken.balanceOf(await user3.getAddress())
+      // ).to.be.eq(0);
+      // await susu5.connect(user3).terminateFund();
+
+      // //   After termination lets check  user3 create susu fund user3 total stake in susu2 funds
+      // console.log(
+      //   "user suus balnces After termination",
+      //   await susumiPlusToken.balanceOf(await user3.getAddress())
+      // );
+      // expect(
+      //   await susumiPlusToken.balanceOf(await user3.getAddress())
+      // ).to.be.eq(convertWithDecimal(20000, 10 ** 18));
+      // let user3SusuTokenAllocatedAfterTerminate = (
+      //   await susu2.isDonator(user3.getAddress())
+      // ).susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      // expect(user3SusuTokenAllocatedAfterTerminate).to.be.eq(
+      //   convertWithDecimal(40000, 10 ** 18)
+      // );
+
+      // //   //User2  will try to terminate fund all funds will goes on their walletsand lets check user allocated token on funds ***********
+
+      // //   await susu4.connect(user2).terminateFund();
+    });
+
+    it("Lets donator will donate and donator will create susu fund", async () => {
+      await susu2.connect(user1).donate(await susu2.slotValue());
+      await susu2.connect(user2).donate(await susu2.slotValue());
+
+      const fundDetails1 = {
+        fundValue: convertWithDecimal(60, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        numSlots: 3,
+        nftMetadata: "ipfs://sample-nft",
+        uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+        basicSusuFundAddress: await susu2.getAddress(),
+      };
+
+      const fundDetailsParams1: any = setCreationDetails(fundDetails1);
+      //Fund is not mature and donator try to create susu fund its reverted
+
+      // Create the fund
+      await expect(
+        proxy1Facotry2.connect(user1).donatorCreateSusuFund(fundDetailsParams1)
+      ).to.be.revertedWith("Fund is not mature!You can't create fund");
+
+      //Non donator try to create susu fund but its reverted
+      await expect(
+        proxy1Facotry2.connect(user3).donatorCreateSusuFund(fundDetailsParams1)
+      ).to.be.revertedWith(
+        "You are not donator of these fund !You can't create fund"
+      );
+
+      //Now third donator will donate in fund
+      await susu2.connect(user3).donate(await susu2.slotValue());
+
+      //Before fund creation check user1 allocation in susu ufnd
+      let user1SusuTokenAllocated = (await susu2.isDonator(user1.getAddress()))
+        .susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+      expect(user1SusuTokenAllocated).to.be.eq(
+        convertWithDecimal(40000, 10 ** 18)
+      );
+      // ********* Now first doantor will create susu fund at partial ways ******************* //
+
+      //Lets get total stake amount to create fund
+      const result = await proxy1Facotry2
+        .connect(user1)
+        .getDonatorStakeAmountToCreateFund(
+          fundDetails1.fundValue,
+          fundDetails1.numSlots,
+          1,
+          fundDetails1.basicSusuFundAddress,
+          await user1.getAddress()
         );
 
       const [
@@ -390,7 +818,8 @@ describe("Lets write test cases of create susufund", async () => {
         convertWithDecimal(40, 10 ** 8),
         3,
         1,
-        await susu3.getAddress()
+        await susu3.getAddress(),
+        await owner.getAddress()
       );
 
       // expect(await susu3.initialStake()).to.be.eq(13333000000000000000000);
@@ -456,7 +885,8 @@ describe("Lets write test cases of create susufund", async () => {
           fundDetails2.fundValue,
           fundDetails2.numSlots,
           1,
-          fundDetails1.basicSusuFundAddress
+          fundDetails1.basicSusuFundAddress,
+          await user2.getAddress()
         );
 
       const [
@@ -557,7 +987,8 @@ describe("Lets write test cases of create susufund", async () => {
           fundDetails3.fundValue,
           fundDetails3.numSlots,
           1,
-          fundDetails3.basicSusuFundAddress
+          fundDetails3.basicSusuFundAddress,
+          await user3.getAddress()
         );
 
       const [
@@ -645,7 +1076,8 @@ describe("Lets write test cases of create susufund", async () => {
           convertWithDecimal(180, 10 ** 8),
           3,
           1,
-          await susu5.getAddress()
+          await susu5.getAddress(),
+          await owner.getAddress()
         );
 
       // expect(await susu3.initialStake()).to.be.eq(13333000000000000000000);
@@ -661,7 +1093,7 @@ describe("Lets write test cases of create susufund", async () => {
       //NowFund has been expired user1 will terminate fund all suus token will come thier accounts
       //user1 try to terminated funds but its reverted
       await expect(susu5.connect(user3).terminateFund()).to.be.revertedWith(
-        "Fund is active !You can't terminate fund"
+        "Fund is active !You can't terminate fund."
       );
       //Lets increase time
       await mineBlocks(ethers.provider, 600);
@@ -722,7 +1154,8 @@ describe("Lets write test cases of create susufund", async () => {
           fundDetails1.fundValue,
           fundDetails1.numSlots,
           1,
-          fundDetails1.basicSusuFundAddress
+          fundDetails1.basicSusuFundAddress,
+          await user1.getAddress()
         );
 
       const [
@@ -790,7 +1223,8 @@ describe("Lets write test cases of create susufund", async () => {
         convertWithDecimal(40, 10 ** 8),
         3,
         1,
-        await susu3.getAddress()
+        await susu3.getAddress(),
+        await owner.getAddress()
       );
 
       // expect(await susu3.initialStake()).to.be.eq(13333000000000000000000);
@@ -869,7 +1303,8 @@ describe("Lets write test cases of create susufund", async () => {
           fundDetails2.fundValue,
           fundDetails2.numSlots,
           1,
-          fundDetails1.basicSusuFundAddress
+          fundDetails1.basicSusuFundAddress,
+          await user2.getAddress()
         );
 
       const [
@@ -887,6 +1322,5 @@ describe("Lets write test cases of create susufund", async () => {
         proxy1Facotry2.connect(user2).donatorCreateSusuFund(fundDetailsParams2)
       ).to.be.revertedWith("Vesting days started!You can't create fund");
     });
-
   });
 });

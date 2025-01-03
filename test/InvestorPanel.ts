@@ -1,170 +1,431 @@
 import {
   CentralRegistry,
   CentralRegistry__factory,
-  InvestorPanel,
-  InvestorPanel__factory,
-  TOKEN,
-  TOKEN__factory,
   SusumiPlusToken,
   SusumiPlusToken__factory,
+  BasicSusuFundFactory,
+  BasicSusuFundFactory__factory,
+  InvestorPanel,
+  InvestorPanel__factory,
+  BasicSusuFund,
+  BasicSusuFund__factory,
+  TOKEN,
+  TOKEN__factory,
+  OwnedUpgradeabilityProxy,
+  OwnedUpgradeabilityProxy__factory,
 } from "../typechain";
 import { ethers } from "hardhat";
-// import { utils as ethersUtils } from "ethers"; // Import utils from ethers
-// const ethersUtils = require("ethers").utils; // Import utils directly from ethers
-
-import { mineBlocks, convertWithDecimal } from "./utilities/utilities";
+import {
+  mineBlocks,
+  convertWithDecimal,
+  zeroAddress,
+} from "./utilities/utilities";
 import { expect } from "chai";
 import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/signer-with-address";
 var BigNumber = require("big-number");
+const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Investor panelTest", async () => {
-  let investorPanel: InvestorPanel;
-  let susumiPlusToken: SusumiPlusToken;
+describe("All Contract Test", async () => {
+  it("asas", async () => {});
+
   let centralRegistry: CentralRegistry;
+  let susumiPlusToken: SusumiPlusToken;
+  let basicSusuFundFactory: BasicSusuFundFactory;
+  let factories: BasicSusuFundFactory;
+  let proxy: OwnedUpgradeabilityProxy;
+  let investorPanel: InvestorPanel;
+  let basicSusuFund: BasicSusuFund;
+  let susu1: BasicSusuFund;
+  let susu2: BasicSusuFund;
   let usdt: TOKEN;
-  let susu: TOKEN;
   let owner: SignerWithAddress;
   let user1: SignerWithAddress;
   let user2: SignerWithAddress;
-  let factoryContract: SignerWithAddress;
-    let whitelistedContract: SignerWithAddress;
-const minLockAmount = convertWithDecimal(1000000, 10 ** 18);
+  let user3: SignerWithAddress;
+  let user4: SignerWithAddress;
+  let user5: SignerWithAddress;
+  let user6: SignerWithAddress;
+  let user7: SignerWithAddress;
+  let user8: SignerWithAddress;
+  let user9: SignerWithAddress;
+  let user10: SignerWithAddress;
+  let user11: SignerWithAddress;
+  let user12: SignerWithAddress;
+  let user13: SignerWithAddress;
+  let user14: SignerWithAddress;
+  let nonce: any;
+  let data: any;
 
+  // const ADMIN_ROLE = ethers.utils.keccak256(
+  //   ethers.utils.toUtf8Bytes("ADMIN_ROLE")
+  // );
+  const CYCLE_DURATION = 10 * 60; // 10 minutes
+  const FIRST_CYCLE_DELAY = 5 * 60; // 5 minutes
+  function setCreationDetails(data: any) {
+    return [
+      data.fundValue,
+      data.numSlots,
+      data.nftMetadata,
+      data.uniqueId,
+      data.basicSusuFundAddress,
+    ];
+  }
+
+  const createSignature = async (
+    _creator: any,
+    _chainId: any,
+    _fundId: any
+  ) => {
+    try {
+      nonce = await owner.getNonce();
+      let message = ethers.solidityPackedKeccak256(
+        ["address", "uint256", "bytes"],
+        [_creator, _chainId, _fundId]
+      );
+
+      let arrayfiedResult = ethers.getBytes(message);
+      let sig = await owner.signMessage(arrayfiedResult);
+      return sig;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const DonatorCreateSignature = async (
+    _basicFund: any,
+    _user: any,
+    _chainId: any,
+    _amount: any,
+    _transactionId: any
+  ) => {
+    try {
+      nonce = await owner.getNonce();
+      let message = ethers.solidityPackedKeccak256(
+        ["address", "address", "uint256", "uint256", "bytes"],
+        [_basicFund, _user, _chainId, _amount, _transactionId]
+      );
+
+      let arrayfiedResult = ethers.getBytes(message);
+      let sig = await owner.signMessage(arrayfiedResult);
+      return sig;
+    } catch (error) {
+      console.log(error);
+    }
+  };
   beforeEach(async () => {
-    [owner, user1, user2, factoryContract, whitelistedContract] =
-      await ethers.getSigners();
-    //Deploy central
-    centralRegistry = await new CentralRegistry__factory(owner).deploy();
+    [
+      owner,
+      user1,
+      user2,
+      user3,
+      user4,
+      user5,
+      user6,
+      user7,
+      user8,
+      user9,
+      user10,
+      user11,
+      user12,
+      user13,
+      user14,
+    ] = await ethers.getSigners();
 
     // Deploy USDT token
     usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
-    susu = await new TOKEN__factory(owner).deploy(
-      "Susumi Plus Token",
-      "SUSU+",
-      18
+    //Lets mint token on different-2 user
+
+    await usdt.mint(user1.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user2.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user2.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user3.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user4.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user5.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user6.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user7.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user8.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user9.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user10.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user11.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user12.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user13.address, convertWithDecimal(100000, 10 ** 6));
+    // await usdt.mint(user14.address, convertWithDecimal(100000, 10 ** 6));
+
+    //Deploy central registory contract
+    centralRegistry = await new CentralRegistry__factory(owner).deploy();
+
+    //Deploy SUSUMI PLUS Token
+    susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
+      await usdt.getAddress(),
+      await centralRegistry.getAddress(),
+      await owner.getAddress()
     );
 
-    investorPanel = await new InvestorPanel__factory(owner).deploy(susu, usdt);
+    //Deploy investor panel contract -------->
 
-      await susu.mint(user1, convertWithDecimal(10000000000, 10 ** 18));
-    await susu.mint(user2, convertWithDecimal(10000000000, 10 ** 18));
-      await susu.mint(owner, convertWithDecimal(10000000000, 10 ** 18));
+    investorPanel = await new InvestorPanel__factory(owner).deploy(
+      await usdt.getAddress(),
+      await centralRegistry.getAddress()
+    );
 
-      await usdt.mint(owner, convertWithDecimal(10000000000, 10 **6));
-      
-      
-  });
+    //Deploy master basicsusufund
+    basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
+    //Deploy BASICSUSUFUND FACTORY CONTRACT
+    proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+    factories = await new BasicSusuFundFactory__factory(owner).deploy();
 
-  describe("Deployment", function () {
-    it("should set the correct admin role", async function () {
-      const adminRole = await investorPanel.ADMIN_ROLE();
-      expect(await investorPanel.hasRole(adminRole, owner.address)).to.equal(
-        true
+    const InitializeData1 =
+      new BasicSusuFundFactory__factory().interface.encodeFunctionData(
+        "initialize",
+        [
+          await basicSusuFund.getAddress(),
+          await susumiPlusToken.getAddress(),
+          await centralRegistry.getAddress(),
+          await investorPanel.getAddress(),
+          await usdt.getAddress(),
+          await owner.getAddress(),
+        ]
       );
-    });
-      
-      it("should set the correct SUSU+ and USDT token addresses", async function () {
-        expect(await investorPanel.susumiPlusToken()).to.equal(
-          susu
-        );
-        expect(await investorPanel.usdtToken()).to.equal(usdt);
-      });
 
-      it("should initialize tiers correctly", async function () {
-        const tier1 = await investorPanel.tiers(1);
-        expect(tier1.multiplier).to.equal(1);
-        expect(tier1.duration).to.equal(30 * 24 * 60 * 60); // 30 days in seconds
+    await proxy.upgradeToAndCall(await factories.getAddress(), InitializeData1);
 
-        const tier5 = await investorPanel.tiers(5);
-        expect(tier5.multiplier).to.equal(30);
-        expect(tier5.duration).to.equal(730 * 24 * 60 * 60); // 2 years in seconds
-      });
-
-
-
+    basicSusuFundFactory = await new BasicSusuFundFactory__factory(
+      owner
+    ).attach(await proxy.getAddress());
+    //update facotry contract address in investor panel
+    await investorPanel.setFacotryContract(await proxy.getAddress());
   });
-    
-    describe("Lock Tokens", function () {
-      it("should lock tokens successfully", async function () {
-        await susu
+
+  describe.only("Write test cases of staking ", async () => {
+    it("Should set the correct admin role", async function () {
+      expect(
+        await investorPanel.hasRole(
+          await investorPanel.ADMIN_ROLE(),
+          owner.address
+        )
+      ).to.be.true;
+    });
+
+    it("Should set the correct USDT token address", async function () {
+      expect(await investorPanel.usdtToken()).to.equal(await usdt.getAddress());
+    });
+
+    it("Should create the first cycle correctly", async function () {
+      const currentTime = await time.latest();
+      const cycleInfo = await investorPanel.getCurrentCycleInfo();
+
+      expect(cycleInfo.startDate).to.be.closeTo(
+        currentTime + FIRST_CYCLE_DELAY,
+        5
+      );
+      expect(cycleInfo.endDate).to.be.closeTo(currentTime + CYCLE_DURATION, 5);
+    });
+
+    describe("Staking", function () {
+      const stakeAmount = convertWithDecimal(100, 10 ** 18);
+      const noOfCycles = 2;
+
+      beforeEach(async function () {
+        await susumiPlusToken
           .connect(user1)
-          .approve(investorPanel, minLockAmount);
-
-        await expect(investorPanel.connect(user1).lockTokens(minLockAmount, 1))
-          .to.emit(investorPanel, "TokensLocked")
-          .withArgs(user1.address, minLockAmount, 30 * 24 * 60 * 60); // 30 days
-
-        const lockInfo = await investorPanel.getLockedTokens(user1.address);
-        expect(lockInfo[0]).to.equal(minLockAmount); // Amount
+          .approve(await investorPanel.getAddress(), stakeAmount);
       });
 
-      it("should revert if amount is below the minimum lock threshold", async function () {
-        //   const lowAmount = ethers.utils.parseUnits("500000", 18); // 0.5 million SUSU+
-          const lowAmount=convertWithDecimal(500000,10**18);
-        await susu
-          .connect(user1)
-          .approve(investorPanel, lowAmount);
+      it("Should allow staking before first cycle starts", async function () {
+        await susumiPlusToken
+          .connect(owner)
+          .transfer(user1.getAddress(), stakeAmount);
+        await investorPanel.connect(user1).stake(stakeAmount, noOfCycles);
 
-        await expect(
-          investorPanel.connect(user1).lockTokens(lowAmount, 1)
-        ).to.be.revertedWith("Amount below minimum lock threshold");
+        const cycleInfo = await investorPanel.getCurrentCycleInfo();
+        expect(cycleInfo.totalStaked).to.equal(stakeAmount);
       });
 
-      it("should revert if the lock period is invalid", async function () {
-        await susu
-          .connect(user1)
-          .approve(investorPanel, minLockAmount);
-
+      it("Should fail if stake amount is zero", async function () {
         await expect(
-          investorPanel.connect(user1).lockTokens(minLockAmount, 6)
-        ).to.be.revertedWith("Invalid lock period");
+          investorPanel.connect(user1).stake(0, noOfCycles)
+        ).to.be.revertedWith("Amount must be greater than 0");
+      });
+
+      it("Should fail if user has insufficient balance", async function () {
+        const largeAmount = convertWithDecimal(2000, 10 ** 18);
+        await expect(
+          investorPanel.connect(user1).stake(largeAmount, noOfCycles)
+        ).to.be.revertedWith("User doesn't has enough balances.");
+      });
+    });
+    describe("Cycle Management", function () {
+      it("Should create next cycle after current cycle ends", async function () {
+        const initialCycle = Number(await investorPanel.currentCycle());
+
+        // Fast forward past cycle end
+        await time.increase(CYCLE_DURATION + 1);
+
+        await investorPanel.performUpkeep("0x");
+
+        expect(await investorPanel.currentCycle()).to.equal(initialCycle + 1);
+      });
+
+      it("Should correctly check upkeep needed", async function () {
+        // Fast forward past cycle end
+        await time.increase(CYCLE_DURATION + 1);
+
+        const [upkeepNeeded] = await investorPanel.checkUpkeep("0x");
+        expect(upkeepNeeded).to.be.true;
       });
     });
 
-    // describe.only("Earnings Distribution", function () {
-    //   beforeEach(async function () {
-    //     // Lock tokens for user1 and user2
-    //     await susu
-    //       .connect(user1)
-    //       .approve(investorPanel, minLockAmount);
-    //     await investorPanel.connect(user1).lockTokens(minLockAmount, 1); // Tier 1
+    describe("Earning Rewards", function () {
+      const rewardAmount = ethers.parseEther("10");
 
-    //     await susu
-    //       .connect(user2)
-    //       .approve(investorPanel, minLockAmount);
-    //     await investorPanel.connect(user2).lockTokens(minLockAmount, 3); // Tier 3
+      beforeEach(async function () {
+        await susumiPlusToken
+          .connect(owner)
+          .approve(await investorPanel.getAddress(), rewardAmount);
+      });
 
-    //     // Transfer USDT to the contract for distribution
-    //     await usdt.connect(owner).transfer(
-    //       investorPanel,
-    //       convertWithDecimal(1000000,10**6)
-    //     ); // 1 million USDT
-    //   });
+      it("Should allow earning rewards from whitelisted contract", async function () {
+        await centralRegistry.registerFactoryContract(
+          1,
+          await owner.getAddress()
+        );
+        await centralRegistry.whitelistContract(1, await owner.getAddress());
+        await expect(
+          investorPanel
+            .connect(owner)
+            .earningRewardsInCycles(
+              rewardAmount,
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await owner.getAddress()
+            )
+        ).to.not.be.reverted;
 
-    //   it("should distribute earnings after a cycle is completed", async function () {
-    //     // Fast forward time to complete a cycle
-    //     await ethers.provider.send("evm_increaseTime", [30 * 24 * 60 * 60]); // 30 days
-    //     await ethers.provider.send("evm_mine", []);
+        const cycleInfo = await investorPanel.getCurrentCycleInfo();
+        expect(cycleInfo.totalRewards).to.equal(rewardAmount);
+      });
 
-    //     await expect(investorPanel.connect(owner).distributeEarnings()).to.emit(
-    //       investorPanel,
-    //       "EarningsDistributed"
-    //     );
+      it("Should fail earning rewards from non-whitelisted contract", async function () {
+        // await centralRegistry.whitelistContract(1, await owner.getAddress());
 
-    //     // Check USDT balance after distribution
-    //     const user1Balance = await usdt.balanceOf(user1.address);
-    //     const user2Balance = await usdt.balanceOf(user2.address);
-    //     expect(user1Balance).to.be.gt(0);
-    //     expect(user2Balance).to.be.gt(0);
-    //   });
+        await expect(
+          investorPanel
+            .connect(owner)
+            .earningRewardsInCycles(
+              rewardAmount,
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await basicSusuFund.getAddress()
+            )
+        ).to.be.revertedWith("Contract is not whitelisted");
+      });
+    });
 
-    //   it("should revert if the cycle is not yet complete", async function () {
-    //     await expect(
-    //       investorPanel.connect(owner).distributeEarnings()
-    //     ).to.be.revertedWith("Cycle not yet complete");
-    //   });
-    // });
+    describe("Lets write test cases of staking and unstaking", async () => {
+      beforeEach("", async () => {
+        await susumiPlusToken.transfer(
+          await user1.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
+        await susumiPlusToken.transfer(
+          await user2.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
+        await susumiPlusToken.transfer(
+          await user3.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
 
+        await susumiPlusToken.transfer(
+          await user4.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
 
+        await susumiPlusToken.transfer(
+          await user5.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
 
+        await susumiPlusToken
+          .connect(user1)
+          .approve(
+            await investorPanel.getAddress(),
+            convertWithDecimal(10000000, 10 ** 18)
+          );
+
+        await susumiPlusToken
+          .connect(user2)
+          .approve(
+            await investorPanel.getAddress(),
+            convertWithDecimal(10000000, 10 ** 18)
+          );
+
+        await susumiPlusToken
+          .connect(user3)
+          .approve(
+            await investorPanel.getAddress(),
+            convertWithDecimal(10000000, 10 ** 18)
+          );
+      });
+
+      it("Should revert if stake amount is zero", async function () {
+        await expect(
+          investorPanel.connect(user1).stake(0, 1)
+        ).to.be.revertedWith("Amount must be greater than 0");
+      });
+      it("Allowance provided is low.", async () => {
+         await expect(
+           investorPanel.connect(user5).stake(100, 1)
+         ).to.be.revertedWith("Allowance provided is low.");
+      });
+      it("User doesn't has enough balances. then its reverted", async () => {
+        await expect(
+          investorPanel.connect(user6).stake(100, 1)
+        ).to.be.revertedWith("User doesn't has enough balances.");
+      });
+      it("Should revert if number of cycles is zero", async function () {
+        await expect(
+          investorPanel.connect(user1).stake(10, 0)
+        ).to.be.revertedWith("Number of cycles must be greater than zero");
+      });
+       
+      describe("Staking Before First Cycle", function () {
+    
+        it("Should stake correctly before first cycle starts", async function () {
+          const noOfCycles = 2;
+          await investorPanel.connect(user1).stake(convertWithDecimal(100,10**18), noOfCycles);
+
+          const userStake = await investorPanel.userStakeMapping(user1.address);
+          expect(userStake.totalStaked).to.equal(
+            convertWithDecimal(100, 10 ** 18)
+          );
+          expect(userStake.isActive).to.be.true;
+
+          const cycle1 = await investorPanel.stakingCyclesMapping(1);
+          expect(cycle1.totalStaked).to.equal(convertWithDecimal(100, 10 ** 18));
+        });
+
+        it("Should set correct unstaking cycle when staking before first cycle", async function () {
+          const noOfCycles = 2;
+          const tx = await investorPanel
+            .connect(user1)
+            .stake(convertWithDecimal(100,10**18), noOfCycles);
+
+          // Verify the Staked event
+          await expect(tx)
+            .to.emit(investorPanel, "Staked")
+            .withArgs(
+              user1.address,
+              convertWithDecimal(100, 10 ** 18),
+              noOfCycles + 1,
+              1
+          );
+          
+          //Again user will stake amount 
+          
+        });
+      });
+
+    });
+  });
 });
