@@ -195,7 +195,7 @@ contract InvestorPanel is
             _amount <= uStake.totalStaked,
             "Unstake amount exceeds total staked amount"
         );
-        for (uint64 i = 1; i <= uStake.unStakingCycle.length; i++) {
+        for (uint64 i = 0; i < uStake.unStakingCycle.length; i++) {
             if (currentCycle < uStake.unStakingCycle[i]) {
                 _nonEligibleUnStakeAmount += uStake.unStakingCycleAmount[
                     uStake.unStakingCycle[i]
@@ -212,27 +212,6 @@ contract InvestorPanel is
         emit Unstaked(msg.sender, _amount, uStake.totalStaked);
     }
 
-    // function distributeRewards(
-    //     uint256 _cycle,
-    //     uint256 _rewardAmount
-    // ) external onlyRole(ADMIN_ROLE) {
-    //     stakingCycle storage cycle = stakingCycles[_cycle];
-
-    //     require(!cycle.isDistributed, "Rewards already distributed");
-    //     require(block.timestamp >= cycle.endDate, "Cycle not ended");
-    //     require(_rewardAmount > 0, "Reward must be greater than 0");
-
-    //     // Transfer USDT rewards to contract
-    //     require(
-    //         usdtToken.transferFrom(msg.sender, address(this), _rewardAmount),
-    //         "Reward transfer failed"
-    //     );
-
-    //     cycle.totalRewards = _rewardAmount;
-    //     cycle.isDistributed = true;
-
-    //     emit RewardDistributed(_cycle, _rewardAmount);
-    // }
 
     function claimReward(
         uint256 _reward,
@@ -254,13 +233,13 @@ contract InvestorPanel is
                 basicSusuFundFactory.signer(),
             "INVALID SIGNER !"
         );
+        require(
+            _reward <= usdtToken.balanceOf(address(this)),
+            "Contract does't have enoguh balances."
+        );
         isRewardClaim[_transactionId] = true;
         // Transfer USDT rewards to user
-        TransferHelper.safeTransfer(
-            address(basicSusuFundFactory.susumiPlusToken()),
-            msg.sender,
-            _reward
-        );
+        TransferHelper.safeTransfer(address(usdtToken), msg.sender, _reward);
 
         emit RewardClaimed(msg.sender, (currentCycle - 1), _reward);
     }
@@ -290,33 +269,6 @@ contract InvestorPanel is
         emit EarningRewards(_rewardAmount, currentCycle, _fundType, fundId);
     }
 
-    // function getEligibleStakeAmount(
-    //     address _user,
-    //     uint256 _cycleStart,
-    //     uint256 _cycleEnd
-    // ) public view returns (uint256) {
-    //     uint256 totalEligible = 0;
-
-    //     for (uint256 i = 0; i < userStakes[_user].length; i++) {
-    //         Stake memory stake = userStakes[_user][i];
-
-    //         if (
-    //             stake.isActive &&
-    //             stake.stakingDate <= _cycleEnd - DISTRIBUTION_CUTOFF &&
-    //             stake.unstakingDate >= _cycleEnd
-    //         ) {
-    //             totalEligible = totalEligible.add(stake.amount);
-    //         }
-    //     }
-
-    //     return totalEligible;
-    // }
-
-    // function getUserStakes(
-    //     address _user
-    // ) external view returns (Stake[] memory) {
-    //     return userStakes[_user];
-    // }
 
     function getCurrentCycleInfo()
         external
@@ -337,6 +289,16 @@ contract InvestorPanel is
             cycle.cycleTotalRewards,
             cycle.isDistributed
         );
+    }
+
+    function transferOwnership(
+        address newOwner
+    ) public onlyRole(DEFAULT_ADMIN_ROLE) {
+        require(newOwner != address(0), "New owner cannot be the zero address");
+        _grantRole(DEFAULT_ADMIN_ROLE, newOwner);
+        _revokeRole(DEFAULT_ADMIN_ROLE, msg.sender);
+        _grantRole(ADMIN_ROLE, newOwner);
+        _revokeRole(ADMIN_ROLE, msg.sender);
     }
 
     // Emergency function to allow admin to withdraw all tokens in case of critical issues
@@ -373,5 +335,9 @@ contract InvestorPanel is
         uint64 _CYCLE_DURATION
     ) external onlyRole(ADMIN_ROLE) {
         CYCLE_DURATION = _CYCLE_DURATION;
+    }
+
+    function isOwner(address account) public view returns (bool) {
+        return hasRole(DEFAULT_ADMIN_ROLE, account);
     }
 }

@@ -6,7 +6,7 @@ import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol"
 import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
 import "@openzeppelin/contracts/proxy/Clones.sol";
-// import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+
 import "./BasicSusuFund.sol";
 import "./interface/IBasicSusuFundFactory.sol";
 import "./interface/OracleWrapper.sol";
@@ -46,9 +46,9 @@ contract BasicSusuFundFactory is
     mapping(address => address) public latestFundCreated;
 
     /// @custom:oz-upgrades-unsafe-allow constructor
-    // constructor() {
-    //     _disableInitializers();
-    // }
+    constructor() {
+        _disableInitializers();
+    }
     function initialize(
         address _masterBasicSusuFund,
         address _susumiPlusToken,
@@ -438,12 +438,6 @@ contract BasicSusuFundFactory is
     function checkAllowanceAndBalance(uint256 _initialStake) internal view {
         address _fundCreator = msg.sender;
 
-        console.log("_initialStake", _initialStake);
-
-        console.log(
-            " susumiPlusToken.allowance(_fundCreator, address(this))",
-            susumiPlusToken.allowance(_fundCreator, address(this))
-        );
 
         require(
             susumiPlusToken.allowance(_fundCreator, address(this)) >=
@@ -543,8 +537,8 @@ contract BasicSusuFundFactory is
         keyFundParams.isEnable = _keyFundParams.isEnable;
 
         emit KeyFundParamsUpdated(
-            _keyFundParams.minFundValue,
-            _keyFundParams.maxFundValue,
+            _minFundValue,
+            _maxFundValue,
             _keyFundParams.minSlots,
             _keyFundParams.maxSlots,
             _keyFundParams.tenor,

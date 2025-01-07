@@ -228,8 +228,8 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.minFundValue, // Expected minFundValue
-          newParams.maxFundValue, // Expected maxFundValue
+          newParams.minFundValue/100, // Expected minFundValue
+          newParams.maxFundValue/100, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
           newParams.maxSlots, // Expected maxSlots
           newParams.tenor, // Expected tenor
@@ -478,8 +478,8 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.minFundValue, // Expected minFundValue
-          newParams.maxFundValue, // Expected maxFundValue
+          newParams.minFundValue/100, // Expected minFundValue
+          newParams.maxFundValue/100, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
           newParams.maxSlots, // Expected maxSlots
           newParams.tenor, // Expected tenor
@@ -546,8 +546,8 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.minFundValue, // Expected minFundValue
-          newParams.maxFundValue, // Expected maxFundValue
+          newParams.minFundValue/100, // Expected minFundValue
+          newParams.maxFundValue/100, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
           newParams.maxSlots, // Expected maxSlots
           newParams.tenor, // Expected tenor

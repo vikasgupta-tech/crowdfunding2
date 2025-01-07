@@ -91,6 +91,27 @@ describe("All Contract Test", async () => {
     }
   };
 
+  const createSignatureForClaimReward = async (
+    _user: any,
+    _reward: any,
+    _chainId: any,
+    _transactionId: any
+  ) => {
+    try {
+      nonce = await owner.getNonce();
+      let message = ethers.solidityPackedKeccak256(
+        ["address", "uint256", "uint256", "bytes"],
+        [_user, _reward, _chainId, _transactionId]
+      );
+
+      let arrayfiedResult = ethers.getBytes(message);
+      let sig = await owner.signMessage(arrayfiedResult);
+      return sig;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
   const DonatorCreateSignature = async (
     _basicFund: any,
     _user: any,
@@ -196,7 +217,7 @@ describe("All Contract Test", async () => {
     await investorPanel.setFacotryContract(await proxy.getAddress());
   });
 
-  describe.only("Write test cases of staking ", async () => {
+  describe("Write test cases of staking ", async () => {
     it("Should set the correct admin role", async function () {
       expect(
         await investorPanel.hasRole(
@@ -374,9 +395,9 @@ describe("All Contract Test", async () => {
         ).to.be.revertedWith("Amount must be greater than 0");
       });
       it("Allowance provided is low.", async () => {
-         await expect(
-           investorPanel.connect(user5).stake(100, 1)
-         ).to.be.revertedWith("Allowance provided is low.");
+        await expect(
+          investorPanel.connect(user5).stake(100, 1)
+        ).to.be.revertedWith("Allowance provided is low.");
       });
       it("User doesn't has enough balances. then its reverted", async () => {
         await expect(
@@ -388,12 +409,13 @@ describe("All Contract Test", async () => {
           investorPanel.connect(user1).stake(10, 0)
         ).to.be.revertedWith("Number of cycles must be greater than zero");
       });
-       
+
       describe("Staking Before First Cycle", function () {
-    
         it("Should stake correctly before first cycle starts", async function () {
           const noOfCycles = 2;
-          await investorPanel.connect(user1).stake(convertWithDecimal(100,10**18), noOfCycles);
+          await investorPanel
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
 
           const userStake = await investorPanel.userStakeMapping(user1.address);
           expect(userStake.totalStaked).to.equal(
@@ -402,14 +424,16 @@ describe("All Contract Test", async () => {
           expect(userStake.isActive).to.be.true;
 
           const cycle1 = await investorPanel.stakingCyclesMapping(1);
-          expect(cycle1.totalStaked).to.equal(convertWithDecimal(100, 10 ** 18));
+          expect(cycle1.totalStaked).to.equal(
+            convertWithDecimal(100, 10 ** 18)
+          );
         });
 
         it("Should set correct unstaking cycle when staking before first cycle", async function () {
           const noOfCycles = 2;
           const tx = await investorPanel
             .connect(user1)
-            .stake(convertWithDecimal(100,10**18), noOfCycles);
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
 
           // Verify the Staked event
           await expect(tx)
@@ -419,13 +443,185 @@ describe("All Contract Test", async () => {
               convertWithDecimal(100, 10 ** 18),
               noOfCycles + 1,
               1
-          );
-          
-          //Again user will stake amount 
-          
+            );
+          //Lest cehck user1 total stake amount
+          expect(
+            (await investorPanel.userStakeMapping(user1.getAddress()))
+              .totalStaked
+          ).to.be.equal(convertWithDecimal(100, 10 ** 18));
+
+          //Again user will stake amount
+
+          const tx1 = await investorPanel
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), 1);
+
+          // Verify the Staked event
+          await expect(tx1)
+            .to.emit(investorPanel, "Staked")
+            .withArgs(user1.address, convertWithDecimal(100, 10 ** 18), 2, 1);
+
+          //Lest cehck user1 total stake amount
+          expect(
+            (await investorPanel.userStakeMapping(user1.getAddress()))
+              .totalStaked
+          ).to.be.equal(convertWithDecimal(200, 10 ** 18));
+
+          //User1 will try to unstake amount greater than staked amount then its reverted
+          await expect(
+            investorPanel
+              .connect(user1)
+              .unStake(convertWithDecimal(201, 10 ** 18))
+          ).to.be.revertedWith("Unstake amount exceeds total staked amount");
+
+          //If unAthorized user try to unstake token
+          await expect(
+            investorPanel
+              .connect(user7)
+              .unStake(convertWithDecimal(201, 10 ** 18))
+          ).to.be.revertedWith("You are't active user");
+
+          //User will try to unstake amount before unStakingCycle
+          await expect(
+            investorPanel
+              .connect(user1)
+              .unStake(convertWithDecimal(100, 10 ** 18))
+          ).to.be.revertedWith("Insufficient eligible amount for unstaking");
+
+          //Lets increase cycle
+
+          const initialCycle = Number(await investorPanel.currentCycle());
+          console.log("initialCycle", initialCycle);
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorPanel.performUpkeep("0x");
+
+          expect(await investorPanel.currentCycle()).to.equal(initialCycle + 1);
+          //Now lets user try to unstake thier stake amount but its reverted user1 stake 100 and thier unstaking cycle is 100 its reverted
+          await expect(
+            investorPanel
+              .connect(user1)
+              .unStake(convertWithDecimal(101, 10 ** 18))
+          ).to.be.revertedWith("Insufficient eligible amount for unstaking");
+
+          await investorPanel
+            .connect(user1)
+            .unStake(convertWithDecimal(10, 10 ** 18));
+
+          await investorPanel
+            .connect(user1)
+            .unStake(convertWithDecimal(90, 10 ** 18));
+
+          await expect(
+            investorPanel
+              .connect(user1)
+              .unStake(convertWithDecimal(1, 10 ** 18))
+          ).to.be.revertedWith("Insufficient eligible amount for unstaking");
+
+          //Lets increase cycle
+
+          const initialCycle2 = Number(await investorPanel.currentCycle());
+          console.log("initialCycle", initialCycle);
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 2);
+
+          await investorPanel.performUpkeep("0x");
+
+          expect(await investorPanel.currentCycle()).to.equal(initialCycle + 2);
+
+          //Lets user1 unstaked amount again because cycle 3 has been started
+
+          await investorPanel
+            .connect(user1)
+            .unStake(convertWithDecimal(100, 10 ** 18));
+
+          //Lest cehck user1 total stake amount
+          expect(
+            (await investorPanel.userStakeMapping(user1.getAddress()))
+              .totalStaked
+          ).to.be.equal(0);
         });
       });
 
+      describe("Lets check claim rewards functionality", async () => {
+        beforeEach("", async () => {
+          await basicSusuFundFactory.setSigner(await owner.getAddress());
+        });
+        it("user1 will claim rewrds", async () => {
+          const noOfCycles = 2;
+          await investorPanel
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+
+          const userStake = await investorPanel.userStakeMapping(user1.address);
+          expect(userStake.totalStaked).to.equal(
+            convertWithDecimal(100, 10 ** 18)
+          );
+          expect(userStake.isActive).to.be.true;
+
+          let signature1: any = await createSignatureForClaimReward(
+            await user2.getAddress(),
+            convertWithDecimal(100, 10 ** 6),
+            1337,
+            "0x"
+          );
+          console.log("signature1", signature1);
+          //Its reverted because user has't stake susu+ token
+          await expect(
+            investorPanel
+              .connect(user2)
+              .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature1)
+          ).to.be.revertedWith("You are't active user");
+
+          //Lets make again signature
+          let signature2: any = await createSignatureForClaimReward(
+            await user1.getAddress(),
+            convertWithDecimal(100, 10 ** 6),
+            1337,
+            "0x"
+          );
+          // if signature is invalid then its reverted invalid signer
+          await expect(
+            investorPanel
+              .connect(user1)
+              .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature1)
+          ).to.be.revertedWith("INVALID SIGNER !");
+          // if contract does't have enough  usdt then its reverted
+
+          await expect(
+            investorPanel
+              .connect(user1)
+              .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature2)
+          ).to.be.revertedWith("Contract does't have enoguh balances.");
+
+          //Lets user1 will claim rewards.
+
+          await usdt.mint(
+            await investorPanel.getAddress(),
+            convertWithDecimal(10000, 10 ** 6)
+          );
+            //Before  calim let check user1 usdt blances
+            expect(await usdt.balanceOf(user1.getAddress())).to.be.equal(
+              convertWithDecimal(100000, 10 ** 6)
+            );
+          await investorPanel
+             .connect(user1)
+             .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature2);
+
+           //After  calim let check user1 usdt blances
+            expect(await usdt.balanceOf(user1.getAddress())).to.be.equal(
+              convertWithDecimal(100100, 10 ** 6)
+            );
+          //Again try to claim rewards then its reverted
+
+          await expect(
+            investorPanel
+              .connect(user1)
+              .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature1)
+          ).to.be.revertedWith("Rewards already claim");
+        });
+      });
     });
   });
 });

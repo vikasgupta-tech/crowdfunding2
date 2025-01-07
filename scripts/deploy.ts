@@ -74,9 +74,9 @@ async function main() {
   // swap = await new Swapping__factory(owner).attach(
   //   "0x66e4AF75265422bDB3b272C1a20B7eD8d5B4238C"
   // );
-  // swap = await new Swapping__factory(owner).deploy();
-  // let swapContract = await swap.waitForDeployment();
-  // await sleep(5000);
+  swap = await new Swapping__factory(owner).deploy();
+  let swapContract = await swap.waitForDeployment();
+  await sleep(5000);
   let SwapBlockNumber2 = await (
     await swapContract.deploymentTransaction()
   )?.blockNumber;
