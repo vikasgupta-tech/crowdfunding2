@@ -72,7 +72,7 @@ async function main() {
 
   //***************Deploy swappping contract ***************************** */
   swap = await new Swapping__factory(owner).attach(
-    "0x001854399C2fB84DeEE30d0C4782B38953824725"
+    "0x10573a8f84BF54dFbe29271d0F9cd7e97227B420"
   );
   // swap = await new Swapping__factory(owner).deploy();
   let swapContract = await swap.waitForDeployment();
@@ -102,7 +102,7 @@ async function main() {
   //   centralRegistry.getAddress()
   // );
   investor = await new InvestorPanel__factory(owner).attach(
-    "0xbbe332E380BB522e03ce059c2B7650772468d55d"
+    "0x709Df705A41CeA07d64348f5f58f3c5f48176793"
   );
   let contract4 = await investor.deploymentTransaction();
 
@@ -121,7 +121,7 @@ async function main() {
   //   await swap.getAddress()
   // );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0x53FbD892fF8AB98F16749CBAe14E5bf547D35Ce9"
+    "0x980ff18d82B3934EA90F5d751CFCd63c7E3155B2"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -133,7 +133,7 @@ async function main() {
 
   //*****************Deploy basicsusufund contract ****************************
   basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-    "0x920065eed88136AD069706970Df1546DdcE0d965"
+    "0xd04a1B1ac95e7194109724C6152E42Ab0b906315"
   );
   // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();
@@ -143,7 +143,7 @@ async function main() {
   //Deploy proxy contract of facotry contract
   // proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-    "0x3eB500214E2bc64F9C83E68B00e9C9D4D460D493"
+    "0x1Ecb3B07D722241A57769495Fe4f6046BA9DAaE0"
   );
   let proxyContract = await proxy.waitForDeployment();
   await sleep(5000);
@@ -155,7 +155,7 @@ async function main() {
   await sleep(5000);
   // //Deploy BASICSUSUFUND FACTORY CONTRACT
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0x78a47b6C78644DD3f0b38EffCb180024A9124828"
+    "0xe311191c40C23437F5E4aF905C1E350580753154"
   );
   // basicSusuFundFactory = await new BasicSusuFundFactory__factory(
   //   owner

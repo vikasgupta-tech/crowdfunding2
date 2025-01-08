@@ -25,7 +25,7 @@ import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/sign
 var BigNumber = require("big-number");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("All Contract Test", async () => {
+describe.only("All Contract Test", async () => {
   it("asas", async () => {});
 
   let centralRegistry: CentralRegistry;

@@ -7,7 +7,7 @@ import "@openzeppelin/contracts/access/AccessControl.sol";
 import "./interface/IInvestorPanel.sol";
 import "./libraries/TransferHelper.sol";
 import {UtilityHelper} from "./libraries/UtilityHelper.sol";
-import "./SusumiPlusToken.sol"; // Ensure this is the correct path to the SusumiPlusToken contract
+
 import "./BasicSusuFundFactory.sol";
 import "./CentralRegistry.sol";
 
@@ -20,7 +20,6 @@ contract InvestorPanel is
     AutomationCompatible
 {
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
-    SusumiPlusToken public susumiPlusToken;
     BasicSusuFundFactory public basicSusuFundFactory;
     CentralRegistry public centralRegistry;
     IERC20 public usdtToken;
@@ -40,8 +39,6 @@ contract InvestorPanel is
         uint64 startDate;
         uint64 endDate;
         bool isDistributed;
-        mapping(address => bool) hasClaimedReward;
-        mapping(address => uint256) userTotalStaked;
     }
 
     uint128 public currentCycle;
@@ -78,7 +75,7 @@ contract InvestorPanel is
         );
     }
 
-    function _createNextCycle() public {
+    function createNextCycle() public {
         currentCycle++;
         stakingCycle storage newCycle = stakingCyclesMapping[currentCycle];
         stakingCycle storage previousCycle = stakingCyclesMapping[
@@ -136,7 +133,7 @@ contract InvestorPanel is
             if (isFirstCycle) {
                 isFirstCycle = false;
             }
-            _createNextCycle();
+            createNextCycle();
         }
     }
 
@@ -209,9 +206,14 @@ contract InvestorPanel is
         );
         uStake.totalStaked -= _amount;
 
+        TransferHelper.safeTransfer(
+            address(basicSusuFundFactory.susumiPlusToken()),
+            _user,
+            _amount
+        );
+
         emit Unstaked(msg.sender, _amount, uStake.totalStaked);
     }
-
 
     function claimReward(
         uint256 _reward,
@@ -269,7 +271,6 @@ contract InvestorPanel is
         emit EarningRewards(_rewardAmount, currentCycle, _fundType, fundId);
     }
 
-
     function getCurrentCycleInfo()
         external
         view
@@ -309,7 +310,7 @@ contract InvestorPanel is
         uint256 totalUsdtBalance = usdtToken.balanceOf(address(this));
 
         TransferHelper.safeTransfer(
-            address(susumiPlusToken),
+            address(basicSusuFundFactory.susumiPlusToken()),
             msg.sender,
             totalSusuPlusBalance
         );

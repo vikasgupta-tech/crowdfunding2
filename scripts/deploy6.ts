@@ -70,7 +70,7 @@ async function main() {
   //   "0x21e80d0311b6b35972907ec884fb1e7d48e401f5" // Central registry
   // );
   investor = await new InvestorPanel__factory(owner).attach(
-    "0x42D799685f9B2835794EA7075b21Ca4047BfBE6B"
+    "0xF8aFD0be167874b92dCe58cF13c7Ae757B9c2eA3"
   );
   let contract4 = await investor.deploymentTransaction();
 
@@ -80,10 +80,10 @@ async function main() {
   console.log("investor Contract:", await investor.getAddress());
   console.log("investor blocknumber");
 
-  // await investor.setFacotryContract(
-  //   "0x3eB500214E2bc64F9C83E68B00e9C9D4D460D493"
-  // );
-  // console.log("set factory contract");
+  await investor.setFacotryContract(
+    "0x3eB500214E2bc64F9C83E68B00e9C9D4D460D493"
+  );
+  console.log("set factory contract");
 
   await sleep(5000);
 
