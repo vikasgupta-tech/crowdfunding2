@@ -24,14 +24,16 @@ import { expect } from "chai";
 import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/signer-with-address";
 var BigNumber = require("big-number");
 
-describe("Test", async () => {
+describe("Basic susu fund factory contract Test", async () => {
   let centralRegistry: CentralRegistry;
   let susumiPlusToken: SusumiPlusToken;
   let factories: BasicSusuFundFactory;
-  let basicSusuFund: BasicSusuFund;
-  let proxy: OwnedUpgradeabilityProxy;
   let factory: BasicSusuFundFactory;
-  let investor: InvestorPanel;
+  let proxy: OwnedUpgradeabilityProxy;
+  let proxy2: OwnedUpgradeabilityProxy;
+  let investorPanel: InvestorPanel;
+  let investorProxy: InvestorPanel;
+  let basicSusuFund: BasicSusuFund;
   let usdt: TOKEN;
   let owner: SignerWithAddress;
   let user1: SignerWithAddress;
@@ -67,10 +69,25 @@ describe("Test", async () => {
     );
 
     //Deploy investor panel contract -------->
+    investorPanel = await new InvestorPanel__factory(owner).deploy();
 
-    investor = await new InvestorPanel__factory(owner).deploy(
-      await usdt.getAddress(),
-      await centralRegistry.getAddress()
+    //Deploy investor proxy contract
+    proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+
+    const InitializeData =
+      new InvestorPanel__factory().interface.encodeFunctionData("initialize", [
+        await usdt.getAddress(),
+        await centralRegistry.getAddress(),
+        await owner.getAddress(),
+      ]);
+
+    await proxy2.upgradeToAndCall(
+      await investorPanel.getAddress(),
+      InitializeData
+    );
+    console.log("investorPanel-----", await investorPanel.getAddress());
+    investorProxy = await new InvestorPanel__factory(owner).attach(
+      await proxy2.getAddress()
     );
 
     //Deploy master basicsusufund
@@ -88,7 +105,7 @@ describe("Test", async () => {
           await basicSusuFund.getAddress(),
           await susumiPlusToken.getAddress(),
           await centralRegistry.getAddress(),
-          await investor.getAddress(),
+          await investorProxy.getAddress(),
           await usdt.getAddress(),
           await owner.getAddress(),
         ]
@@ -101,7 +118,7 @@ describe("Test", async () => {
     );
 
     //update gacotry contract address in investor panel
-    await investor.setFacotryContract(await proxy.getAddress());
+    await investorProxy.setFacotryContract(await proxy.getAddress());
 
     //For the testing purpose lets add factory contract
     await centralRegistry.registerFactoryContract(
@@ -228,8 +245,8 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.minFundValue/100, // Expected minFundValue
-          newParams.maxFundValue/100, // Expected maxFundValue
+          newParams.minFundValue / 100, // Expected minFundValue
+          newParams.maxFundValue / 100, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
           newParams.maxSlots, // Expected maxSlots
           newParams.tenor, // Expected tenor
@@ -478,8 +495,8 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.minFundValue/100, // Expected minFundValue
-          newParams.maxFundValue/100, // Expected maxFundValue
+          newParams.minFundValue / 100, // Expected minFundValue
+          newParams.maxFundValue / 100, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
           newParams.maxSlots, // Expected maxSlots
           newParams.tenor, // Expected tenor
@@ -546,8 +563,8 @@ describe("Test", async () => {
       await expect(factory.setKeyFundParmas(newParams))
         .to.emit(factory, "KeyFundParamsUpdated")
         .withArgs(
-          newParams.minFundValue/100, // Expected minFundValue
-          newParams.maxFundValue/100, // Expected maxFundValue
+          newParams.minFundValue / 100, // Expected minFundValue
+          newParams.maxFundValue / 100, // Expected maxFundValue
           newParams.minSlots, // Expected minSlots
           newParams.maxSlots, // Expected maxSlots
           newParams.tenor, // Expected tenor

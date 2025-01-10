@@ -32,7 +32,9 @@ let susumiPlusToken: SusumiPlusToken;
 let basicSusuFundFactory: BasicSusuFundFactory;
 let factories: BasicSusuFundFactory;
 let proxy: OwnedUpgradeabilityProxy;
-let investor: InvestorPanel;
+let proxy2:OwnedUpgradeabilityProxy;
+let investorPanel: InvestorPanel;
+let investorProxy: InvestorPanel;
 let basicSusuFund: BasicSusuFund;
 let susu1: BasicSusuFund;
 let susu2: BasicSusuFund;
@@ -150,11 +152,29 @@ beforeEach(async () => {
     await owner.getAddress()
   );
 
-  //Deploy investor panel contract -------->
+  //Deploy investor proxy contract
+  proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
 
-  investor = await new InvestorPanel__factory(owner).deploy(
-    await usdt.getAddress(),
-    await centralRegistry.getAddress()
+  //Deploy investor panel contract -------->
+  investorPanel = await new InvestorPanel__factory(owner).deploy();
+
+  //Deploy investor proxy contract
+  proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+
+  const InitializeData =
+    new InvestorPanel__factory().interface.encodeFunctionData("initialize", [
+      await usdt.getAddress(),
+      await centralRegistry.getAddress(),
+      await owner.getAddress(),
+    ]);
+
+  await proxy2.upgradeToAndCall(
+    await investorPanel.getAddress(),
+    InitializeData
+  );
+
+  investorProxy = await new InvestorPanel__factory(owner).attach(
+    await proxy2.getAddress()
   );
 
   //Deploy master basicsusufund
@@ -170,7 +190,7 @@ beforeEach(async () => {
         await basicSusuFund.getAddress(),
         await susumiPlusToken.getAddress(),
         await centralRegistry.getAddress(),
-        await investor.getAddress(),
+        await proxy2.getAddress(),
         await usdt.getAddress(),
         await owner.getAddress(),
       ]
@@ -182,7 +202,7 @@ beforeEach(async () => {
     await proxy.getAddress()
   );
   //update facotry contract address in investor panel
-  await investor.setFacotryContract(await proxy.getAddress());
+  await investorProxy.setFacotryContract(await proxy.getAddress());
 });
 
 it("Lets check if fund values is prime and no of slot is prime then check", async () => {

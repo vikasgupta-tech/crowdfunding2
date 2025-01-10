@@ -2,8 +2,9 @@
 pragma solidity ^0.8.0;
 import "@chainlink/contracts/src/v0.8/automation/AutomationCompatible.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import "@openzeppelin/contracts/access/AccessControl.sol";
+import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
+import "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import "@openzeppelin/contracts-upgradeable/access/AccessControlUpgradeable.sol";
 import "./interface/IInvestorPanel.sol";
 import "./libraries/TransferHelper.sol";
 import {UtilityHelper} from "./libraries/UtilityHelper.sol";
@@ -14,12 +15,13 @@ import "./CentralRegistry.sol";
 import "./BasicSusuFund.sol";
 
 contract InvestorPanel is
-    ReentrancyGuard,
-    AccessControl,
+    Initializable,
+    AccessControlUpgradeable,
+    ReentrancyGuardUpgradeable,
     IInvestorPanel,
     AutomationCompatible
 {
-    bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
+    bytes32 public ADMIN_ROLE;
     BasicSusuFundFactory public basicSusuFundFactory;
     CentralRegistry public centralRegistry;
     IERC20 public usdtToken;
@@ -43,9 +45,9 @@ contract InvestorPanel is
 
     uint128 public currentCycle;
 
-    uint64 public FIRST_CYCLE_DELAY = 5 minutes;
-    uint64 public CYCLE_DURATION = 10 minutes;
-    bool public isFirstCycle = true;
+    uint64 public FIRST_CYCLE_DELAY;
+    uint64 public CYCLE_DURATION;
+    bool public isFirstCycle;
 
     // Mapping of user address to their stakes
     mapping(address => userStake) public userStakeMapping;
@@ -53,10 +55,22 @@ contract InvestorPanel is
     // Mapping of cycle number to cycle information
     mapping(uint128 => stakingCycle) public stakingCyclesMapping;
 
-    constructor(address _usdtToken, address _centralRegistry) {
-        _grantRole(ADMIN_ROLE, msg.sender);
+    constructor() {
+        _disableInitializers();
+    }
+    function initialize(
+        address _usdtToken,
+        address _centralRegistry,
+        address _owner
+    ) external initializer {
+        ADMIN_ROLE = keccak256("ADMIN_ROLE");
+        _grantRole(ADMIN_ROLE, _owner);
+        _grantRole(DEFAULT_ADMIN_ROLE, _owner);
         usdtToken = IERC20(_usdtToken);
         centralRegistry = CentralRegistry(_centralRegistry);
+        FIRST_CYCLE_DELAY = 5 minutes;
+        CYCLE_DURATION = 10 minutes;
+        isFirstCycle=true;
         _createFirstCycle();
     }
 
@@ -142,6 +156,7 @@ contract InvestorPanel is
         uint128 _unStakingCycle;
         uint128 _rewardEligibilityCycle;
         require(_amount > 0, "Amount must be greater than 0");
+        
         require(
             basicSusuFundFactory.susumiPlusToken().balanceOf(_user) >= _amount,
             "User doesn't has enough balances."
@@ -154,7 +169,7 @@ contract InvestorPanel is
             "Allowance provided is low."
         );
         require(_noOfCycle > 0, "Number of cycles must be greater than zero");
-
+       
         //If current cycle is first cycle and user staked before first cycles
         if (block.timestamp < stakingCyclesMapping[1].startDate) {
             _unStakingCycle = _noOfCycle + 1;
@@ -179,7 +194,7 @@ contract InvestorPanel is
             _amount
         );
 
-        emit Staked(_user, _amount, _unStakingCycle, _rewardEligibilityCycle);
+        emit Staked(_user, _amount,uStake.totalStaked, _unStakingCycle, _rewardEligibilityCycle);
     }
 
     function unStake(uint256 _amount) external nonReentrant {

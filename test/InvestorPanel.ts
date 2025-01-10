@@ -25,8 +25,8 @@ import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/sign
 var BigNumber = require("big-number");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe.only("All Contract Test", async () => {
-  it("asas", async () => {});
+describe("Investor panel Test", async () => {
+   
 
   let centralRegistry: CentralRegistry;
   let susumiPlusToken: SusumiPlusToken;
@@ -34,6 +34,8 @@ describe.only("All Contract Test", async () => {
   let factories: BasicSusuFundFactory;
   let proxy: OwnedUpgradeabilityProxy;
   let investorPanel: InvestorPanel;
+  let proxy2: OwnedUpgradeabilityProxy;
+  let investorProxy: InvestorPanel;
   let basicSusuFund: BasicSusuFund;
   let susu1: BasicSusuFund;
   let susu2: BasicSusuFund;
@@ -55,6 +57,7 @@ describe.only("All Contract Test", async () => {
   let user14: SignerWithAddress;
   let nonce: any;
   let data: any;
+  
 
   // const ADMIN_ROLE = ethers.utils.keccak256(
   //   ethers.utils.toUtf8Bytes("ADMIN_ROLE")
@@ -111,7 +114,7 @@ describe.only("All Contract Test", async () => {
       console.log(error);
     }
   };
-
+  
   const DonatorCreateSignature = async (
     _basicFund: any,
     _user: any,
@@ -133,6 +136,7 @@ describe.only("All Contract Test", async () => {
       console.log(error);
     }
   };
+  
   beforeEach(async () => {
     [
       owner,
@@ -151,11 +155,11 @@ describe.only("All Contract Test", async () => {
       user13,
       user14,
     ] = await ethers.getSigners();
-
+    
     // Deploy USDT token
     usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
     //Lets mint token on different-2 user
-
+     console.log("33333333333333333333");
     await usdt.mint(user1.address, convertWithDecimal(100000, 10 ** 6));
     await usdt.mint(user2.address, convertWithDecimal(100000, 10 ** 6));
     await usdt.mint(user2.address, convertWithDecimal(100000, 10 ** 6));
@@ -182,12 +186,31 @@ describe.only("All Contract Test", async () => {
       await owner.getAddress()
     );
 
-    //Deploy investor panel contract -------->
+    console.log("33333333333333333333");
+    //Deploy investor proxy contract
+    proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
 
-    investorPanel = await new InvestorPanel__factory(owner).deploy(
-      await usdt.getAddress(),
-      await centralRegistry.getAddress()
+    //Deploy investor panel contract -------->
+    investorPanel = await new InvestorPanel__factory(owner).deploy();
+
+   const InitializeData =
+     new InvestorPanel__factory().interface.encodeFunctionData("initialize", [
+       await usdt.getAddress(),
+       await centralRegistry.getAddress(),
+       await owner.getAddress(),
+     ]);
+    
+    
+
+    await proxy2.upgradeToAndCall(
+      await investorPanel.getAddress(),
+      InitializeData
     );
+    
+    investorProxy = await new InvestorPanel__factory(owner).attach(await proxy2.getAddress());
+    
+    //****************** ****************8 */
+    
 
     //Deploy master basicsusufund
     basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
@@ -202,7 +225,7 @@ describe.only("All Contract Test", async () => {
           await basicSusuFund.getAddress(),
           await susumiPlusToken.getAddress(),
           await centralRegistry.getAddress(),
-          await investorPanel.getAddress(),
+          await proxy2.getAddress(),
           await usdt.getAddress(),
           await owner.getAddress(),
         ]
@@ -214,27 +237,30 @@ describe.only("All Contract Test", async () => {
       owner
     ).attach(await proxy.getAddress());
     //update facotry contract address in investor panel
-    await investorPanel.setFacotryContract(await proxy.getAddress());
+
+    await investorProxy.setFacotryContract(await proxy.getAddress());
   });
 
   describe("Write test cases of staking ", async () => {
     it("Should set the correct admin role", async function () {
       expect(
-        await investorPanel.hasRole(
-          await investorPanel.ADMIN_ROLE(),
+        await investorProxy.hasRole(
+          await investorProxy.ADMIN_ROLE(),
           owner.address
         )
       ).to.be.true;
     });
 
     it("Should set the correct USDT token address", async function () {
-      expect(await investorPanel.usdtToken()).to.equal(await usdt.getAddress());
+      console.log("usdt address", await usdt.getAddress());
+      expect(await investorProxy.usdtToken()).to.equal(await usdt.getAddress());
     });
 
     it("Should create the first cycle correctly", async function () {
       const currentTime = await time.latest();
-      const cycleInfo = await investorPanel.getCurrentCycleInfo();
-
+      const cycleInfo = await investorProxy.getCurrentCycleInfo();
+       
+      // expect(cycleInfo.startDate).to.be.eq(currentTime+FIRST_CYCLE_DELAY)
       expect(cycleInfo.startDate).to.be.closeTo(
         currentTime + FIRST_CYCLE_DELAY,
         5
@@ -249,49 +275,50 @@ describe.only("All Contract Test", async () => {
       beforeEach(async function () {
         await susumiPlusToken
           .connect(user1)
-          .approve(await investorPanel.getAddress(), stakeAmount);
+          .approve(await investorProxy.getAddress(), stakeAmount);
       });
 
       it("Should allow staking before first cycle starts", async function () {
         await susumiPlusToken
           .connect(owner)
           .transfer(user1.getAddress(), stakeAmount);
-        await investorPanel.connect(user1).stake(stakeAmount, noOfCycles);
-
-        const cycleInfo = await investorPanel.getCurrentCycleInfo();
+        
+        await investorProxy.connect(user1).stake(stakeAmount, noOfCycles);
+         
+        const cycleInfo = await investorProxy.getCurrentCycleInfo();
         expect(cycleInfo.totalStaked).to.equal(stakeAmount);
       });
 
       it("Should fail if stake amount is zero", async function () {
         await expect(
-          investorPanel.connect(user1).stake(0, noOfCycles)
+          investorProxy.connect(user1).stake(0, noOfCycles)
         ).to.be.revertedWith("Amount must be greater than 0");
       });
 
       it("Should fail if user has insufficient balance", async function () {
         const largeAmount = convertWithDecimal(2000, 10 ** 18);
         await expect(
-          investorPanel.connect(user1).stake(largeAmount, noOfCycles)
+          investorProxy.connect(user1).stake(largeAmount, noOfCycles)
         ).to.be.revertedWith("User doesn't has enough balances.");
       });
     });
     describe("Cycle Management", function () {
       it("Should create next cycle after current cycle ends", async function () {
-        const initialCycle = Number(await investorPanel.currentCycle());
+        const initialCycle = Number(await investorProxy.currentCycle());
 
         // Fast forward past cycle end
         await time.increase(CYCLE_DURATION + 1);
 
-        await investorPanel.performUpkeep("0x");
+        await investorProxy.performUpkeep("0x");
 
-        expect(await investorPanel.currentCycle()).to.equal(initialCycle + 1);
+        expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
       });
 
       it("Should correctly check upkeep needed", async function () {
         // Fast forward past cycle end
         await time.increase(CYCLE_DURATION + 1);
 
-        const [upkeepNeeded] = await investorPanel.checkUpkeep("0x");
+        const [upkeepNeeded] = await investorProxy.checkUpkeep("0x");
         expect(upkeepNeeded).to.be.true;
       });
     });
@@ -302,7 +329,7 @@ describe.only("All Contract Test", async () => {
       beforeEach(async function () {
         await susumiPlusToken
           .connect(owner)
-          .approve(await investorPanel.getAddress(), rewardAmount);
+          .approve(await investorProxy.getAddress(), rewardAmount);
       });
 
       it("Should allow earning rewards from whitelisted contract", async function () {
@@ -312,7 +339,7 @@ describe.only("All Contract Test", async () => {
         );
         await centralRegistry.whitelistContract(1, await owner.getAddress());
         await expect(
-          investorPanel
+          investorProxy
             .connect(owner)
             .earningRewardsInCycles(
               rewardAmount,
@@ -322,7 +349,7 @@ describe.only("All Contract Test", async () => {
             )
         ).to.not.be.reverted;
 
-        const cycleInfo = await investorPanel.getCurrentCycleInfo();
+        const cycleInfo = await investorProxy.getCurrentCycleInfo();
         expect(cycleInfo.totalRewards).to.equal(rewardAmount);
       });
 
@@ -330,7 +357,7 @@ describe.only("All Contract Test", async () => {
         // await centralRegistry.whitelistContract(1, await owner.getAddress());
 
         await expect(
-          investorPanel
+          investorProxy
             .connect(owner)
             .earningRewardsInCycles(
               rewardAmount,
@@ -370,60 +397,60 @@ describe.only("All Contract Test", async () => {
         await susumiPlusToken
           .connect(user1)
           .approve(
-            await investorPanel.getAddress(),
+            await investorProxy.getAddress(),
             convertWithDecimal(10000000, 10 ** 18)
           );
 
         await susumiPlusToken
           .connect(user2)
           .approve(
-            await investorPanel.getAddress(),
+            await investorProxy.getAddress(),
             convertWithDecimal(10000000, 10 ** 18)
           );
 
         await susumiPlusToken
           .connect(user3)
           .approve(
-            await investorPanel.getAddress(),
+            await investorProxy.getAddress(),
             convertWithDecimal(10000000, 10 ** 18)
           );
       });
 
       it("Should revert if stake amount is zero", async function () {
         await expect(
-          investorPanel.connect(user1).stake(0, 1)
+          investorProxy.connect(user1).stake(0, 1)
         ).to.be.revertedWith("Amount must be greater than 0");
       });
       it("Allowance provided is low.", async () => {
         await expect(
-          investorPanel.connect(user5).stake(100, 1)
+          investorProxy.connect(user5).stake(100, 1)
         ).to.be.revertedWith("Allowance provided is low.");
       });
       it("User doesn't has enough balances. then its reverted", async () => {
         await expect(
-          investorPanel.connect(user6).stake(100, 1)
+          investorProxy.connect(user6).stake(100, 1)
         ).to.be.revertedWith("User doesn't has enough balances.");
       });
       it("Should revert if number of cycles is zero", async function () {
         await expect(
-          investorPanel.connect(user1).stake(10, 0)
+          investorProxy.connect(user1).stake(10, 0)
         ).to.be.revertedWith("Number of cycles must be greater than zero");
       });
 
       describe("Staking Before First Cycle", function () {
         it("Should stake correctly before first cycle starts", async function () {
           const noOfCycles = 2;
-          await investorPanel
+          await investorProxy
             .connect(user1)
             .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
 
-          const userStake = await investorPanel.userStakeMapping(user1.address);
+          const userStake = await investorProxy.userStakeMapping(user1.address);
           expect(userStake.totalStaked).to.equal(
             convertWithDecimal(100, 10 ** 18)
           );
           expect(userStake.isActive).to.be.true;
 
-          const cycle1 = await investorPanel.stakingCyclesMapping(1);
+          const cycle1 = await investorProxy.stakingCyclesMapping(1);
           expect(cycle1.totalStaked).to.equal(
             convertWithDecimal(100, 10 ** 18)
           );
@@ -431,13 +458,13 @@ describe.only("All Contract Test", async () => {
 
         it("Should set correct unstaking cycle when staking before first cycle", async function () {
           const noOfCycles = 2;
-          const tx = await investorPanel
+          const tx = await investorProxy
             .connect(user1)
             .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
 
           // Verify the Staked event
           await expect(tx)
-            .to.emit(investorPanel, "Staked")
+            .to.emit(investorProxy, "Staked")
             .withArgs(
               user1.address,
               convertWithDecimal(100, 10 ** 18),
@@ -446,99 +473,99 @@ describe.only("All Contract Test", async () => {
             );
           //Lest cehck user1 total stake amount
           expect(
-            (await investorPanel.userStakeMapping(user1.getAddress()))
+            (await investorProxy.userStakeMapping(user1.getAddress()))
               .totalStaked
           ).to.be.equal(convertWithDecimal(100, 10 ** 18));
 
           //Again user will stake amount
 
-          const tx1 = await investorPanel
+          const tx1 = await investorProxy
             .connect(user1)
             .stake(convertWithDecimal(100, 10 ** 18), 1);
 
           // Verify the Staked event
           await expect(tx1)
-            .to.emit(investorPanel, "Staked")
+            .to.emit(investorProxy, "Staked")
             .withArgs(user1.address, convertWithDecimal(100, 10 ** 18), 2, 1);
 
           //Lest cehck user1 total stake amount
           expect(
-            (await investorPanel.userStakeMapping(user1.getAddress()))
+            (await investorProxy.userStakeMapping(user1.getAddress()))
               .totalStaked
           ).to.be.equal(convertWithDecimal(200, 10 ** 18));
 
           //User1 will try to unstake amount greater than staked amount then its reverted
           await expect(
-            investorPanel
+            investorProxy
               .connect(user1)
               .unStake(convertWithDecimal(201, 10 ** 18))
           ).to.be.revertedWith("Unstake amount exceeds total staked amount");
 
           //If unAthorized user try to unstake token
           await expect(
-            investorPanel
+            investorProxy
               .connect(user7)
               .unStake(convertWithDecimal(201, 10 ** 18))
           ).to.be.revertedWith("You are't active user");
 
           //User will try to unstake amount before unStakingCycle
           await expect(
-            investorPanel
+            investorProxy
               .connect(user1)
               .unStake(convertWithDecimal(100, 10 ** 18))
           ).to.be.revertedWith("Insufficient eligible amount for unstaking");
 
           //Lets increase cycle
 
-          const initialCycle = Number(await investorPanel.currentCycle());
+          const initialCycle = Number(await investorProxy.currentCycle());
           console.log("initialCycle", initialCycle);
           // Fast forward past cycle end
           await time.increase(CYCLE_DURATION + 1);
 
-          await investorPanel.performUpkeep("0x");
+          await investorProxy.performUpkeep("0x");
 
-          expect(await investorPanel.currentCycle()).to.equal(initialCycle + 1);
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
           //Now lets user try to unstake thier stake amount but its reverted user1 stake 100 and thier unstaking cycle is 100 its reverted
           await expect(
-            investorPanel
+            investorProxy
               .connect(user1)
               .unStake(convertWithDecimal(101, 10 ** 18))
           ).to.be.revertedWith("Insufficient eligible amount for unstaking");
 
-          await investorPanel
+          await investorProxy
             .connect(user1)
             .unStake(convertWithDecimal(10, 10 ** 18));
 
-          await investorPanel
+          await investorProxy
             .connect(user1)
             .unStake(convertWithDecimal(90, 10 ** 18));
 
           await expect(
-            investorPanel
+            investorProxy
               .connect(user1)
               .unStake(convertWithDecimal(1, 10 ** 18))
           ).to.be.revertedWith("Insufficient eligible amount for unstaking");
 
           //Lets increase cycle
 
-          const initialCycle2 = Number(await investorPanel.currentCycle());
+          const initialCycle2 = Number(await investorProxy.currentCycle());
           console.log("initialCycle", initialCycle);
           // Fast forward past cycle end
           await time.increase(CYCLE_DURATION + 2);
 
-          await investorPanel.performUpkeep("0x");
+          await investorProxy.performUpkeep("0x");
 
-          expect(await investorPanel.currentCycle()).to.equal(initialCycle + 2);
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 2);
 
           //Lets user1 unstaked amount again because cycle 3 has been started
 
-          await investorPanel
+          await investorProxy
             .connect(user1)
             .unStake(convertWithDecimal(100, 10 ** 18));
 
           //Lest cehck user1 total stake amount
           expect(
-            (await investorPanel.userStakeMapping(user1.getAddress()))
+            (await investorProxy.userStakeMapping(user1.getAddress()))
               .totalStaked
           ).to.be.equal(0);
         });
@@ -550,11 +577,11 @@ describe.only("All Contract Test", async () => {
         });
         it("user1 will claim rewrds", async () => {
           const noOfCycles = 2;
-          await investorPanel
+          await investorProxy
             .connect(user1)
             .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
 
-          const userStake = await investorPanel.userStakeMapping(user1.address);
+          const userStake = await investorProxy.userStakeMapping(user1.address);
           expect(userStake.totalStaked).to.equal(
             convertWithDecimal(100, 10 ** 18)
           );
@@ -569,7 +596,7 @@ describe.only("All Contract Test", async () => {
           console.log("signature1", signature1);
           //Its reverted because user has't stake susu+ token
           await expect(
-            investorPanel
+            investorProxy
               .connect(user2)
               .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature1)
           ).to.be.revertedWith("You are't active user");
@@ -583,14 +610,14 @@ describe.only("All Contract Test", async () => {
           );
           // if signature is invalid then its reverted invalid signer
           await expect(
-            investorPanel
+            investorProxy
               .connect(user1)
               .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature1)
           ).to.be.revertedWith("INVALID SIGNER !");
           // if contract does't have enough  usdt then its reverted
 
           await expect(
-            investorPanel
+            investorProxy
               .connect(user1)
               .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature2)
           ).to.be.revertedWith("Contract does't have enoguh balances.");
@@ -598,14 +625,14 @@ describe.only("All Contract Test", async () => {
           //Lets user1 will claim rewards.
 
           await usdt.mint(
-            await investorPanel.getAddress(),
+            await investorProxy.getAddress(),
             convertWithDecimal(10000, 10 ** 6)
           );
             //Before  calim let check user1 usdt blances
             expect(await usdt.balanceOf(user1.getAddress())).to.be.equal(
               convertWithDecimal(100000, 10 ** 6)
             );
-          await investorPanel
+          await investorProxy
              .connect(user1)
              .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature2);
 
@@ -616,7 +643,7 @@ describe.only("All Contract Test", async () => {
           //Again try to claim rewards then its reverted
 
           await expect(
-            investorPanel
+            investorProxy
               .connect(user1)
               .claimReward(convertWithDecimal(100, 10 ** 6), "0x", signature1)
           ).to.be.revertedWith("Rewards already claim");

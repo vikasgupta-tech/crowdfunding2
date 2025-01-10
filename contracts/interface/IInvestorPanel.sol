@@ -5,6 +5,7 @@ interface IInvestorPanel {
     event Staked(
         address indexed user,
         uint256 amount,
+        uint256 userTotalStake,
         uint128 unstakingCycle,
         uint128 rewardEligibilityCycle
     );
@@ -17,8 +18,8 @@ interface IInvestorPanel {
     );
     event Unstaked(
         address indexed user,
-        uint256 unStakeAmount,
-        uint256 remainingStakeAmount
+        uint256 userTotalStake,
+        uint256 unStakeAmount
     );
     event RewardDistributed(uint256 indexed cycle, uint256 totalReward);
     event RewardClaimed(address indexed user, uint256 cycle, uint256 amount);
