@@ -78,7 +78,7 @@ contract InvestorPanel is
         currentCycle = 1;
         stakingCycle storage newCycle = stakingCyclesMapping[currentCycle];
         newCycle.startDate = uint64(block.timestamp + FIRST_CYCLE_DELAY);
-        newCycle.endDate = uint64(block.timestamp + CYCLE_DURATION);
+        newCycle.endDate = uint64(newCycle.startDate + CYCLE_DURATION);
         newCycle.totalStaked = 0;
         newCycle.isDistributed = false;
         emit Cycle(
@@ -278,7 +278,7 @@ contract InvestorPanel is
         stakingCyclesMapping[currentCycle].cycleTotalRewards += _rewardAmount;
 
         TransferHelper.safeTransferFrom(
-            address(basicSusuFundFactory.susumiPlusToken()),
+           address(usdtToken),
             msg.sender,
             address(this),
             _rewardAmount

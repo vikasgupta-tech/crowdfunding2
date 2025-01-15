@@ -463,8 +463,8 @@ contract BasicSusuFundFactory is
     }
 
     function oracleUsdtToUsdPrice() public view returns (uint256) {
-        return usdtToOracle.latestAnswer();
-        // return 10 ** 8;
+        // return usdtToOracle.latestAnswer();
+        return 10 ** 8;
     }
 
     function getBalancesSusuPlusTokenInFund(

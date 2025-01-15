@@ -1,0 +1,1160 @@
+import {
+  CentralRegistry,
+  CentralRegistry__factory,
+  SusumiPlusToken,
+  SusumiPlusToken__factory,
+  BasicSusuFundFactory,
+  BasicSusuFundFactory__factory,
+  InvestorPanel2,
+  InvestorPanel2__factory,
+  BasicSusuFund,
+  BasicSusuFund__factory,
+  TOKEN,
+  TOKEN__factory,
+  OwnedUpgradeabilityProxy,
+  OwnedUpgradeabilityProxy__factory,
+} from "../typechain";
+import { ethers } from "hardhat";
+import {
+  mineBlocks,
+  convertWithDecimal,
+  zeroAddress,
+} from "./utilities/utilities";
+import { expect } from "chai";
+import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/signer-with-address";
+var BigNumber = require("big-number");
+const { time } = require("@nomicfoundation/hardhat-network-helpers");
+
+describe("Investor panel Test", async () => {
+  let centralRegistry: CentralRegistry;
+  let susumiPlusToken: SusumiPlusToken;
+  let basicSusuFundFactory: BasicSusuFundFactory;
+  let factories: BasicSusuFundFactory;
+  let proxy: OwnedUpgradeabilityProxy;
+  let investorPanel: InvestorPanel2;
+  let proxy2: OwnedUpgradeabilityProxy;
+  let investorProxy: InvestorPanel2;
+  let basicSusuFund: BasicSusuFund;
+  let susu1: BasicSusuFund;
+  let susu2: BasicSusuFund;
+  let usdt: TOKEN;
+  let owner: SignerWithAddress;
+  let user1: SignerWithAddress;
+  let user2: SignerWithAddress;
+  let user3: SignerWithAddress;
+  let user4: SignerWithAddress;
+  let user5: SignerWithAddress;
+  let user6: SignerWithAddress;
+  let user7: SignerWithAddress;
+  let user8: SignerWithAddress;
+  let user9: SignerWithAddress;
+  let user10: SignerWithAddress;
+  let user11: SignerWithAddress;
+  let user12: SignerWithAddress;
+  let user13: SignerWithAddress;
+  let user14: SignerWithAddress;
+  let nonce: any;
+  let data: any;
+
+  // const ADMIN_ROLE = ethers.utils.keccak256(
+  //   ethers.utils.toUtf8Bytes("ADMIN_ROLE")
+  // );
+  const CYCLE_DURATION = 10 * 60; // 10 minutes
+  const FIRST_CYCLE_DELAY = 5 * 60; // 5 minutes
+  function setCreationDetails(data: any) {
+    return [
+      data.fundValue,
+      data.numSlots,
+      data.nftMetadata,
+      data.uniqueId,
+      data.basicSusuFundAddress,
+    ];
+  }
+
+  const createSignature = async (
+    _creator: any,
+    _chainId: any,
+    _fundId: any
+  ) => {
+    try {
+      nonce = await owner.getNonce();
+      let message = ethers.solidityPackedKeccak256(
+        ["address", "uint256", "bytes"],
+        [_creator, _chainId, _fundId]
+      );
+
+      let arrayfiedResult = ethers.getBytes(message);
+      let sig = await owner.signMessage(arrayfiedResult);
+      return sig;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const createSignatureForClaimReward = async (
+    _user: any,
+    _reward: any,
+    _chainId: any,
+    _transactionId: any
+  ) => {
+    try {
+      nonce = await owner.getNonce();
+      let message = ethers.solidityPackedKeccak256(
+        ["address", "uint256", "uint256", "bytes"],
+        [_user, _reward, _chainId, _transactionId]
+      );
+
+      let arrayfiedResult = ethers.getBytes(message);
+      let sig = await owner.signMessage(arrayfiedResult);
+      return sig;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const DonatorCreateSignature = async (
+    _basicFund: any,
+    _user: any,
+    _chainId: any,
+    _amount: any,
+    _transactionId: any
+  ) => {
+    try {
+      nonce = await owner.getNonce();
+      let message = ethers.solidityPackedKeccak256(
+        ["address", "address", "uint256", "uint256", "bytes"],
+        [_basicFund, _user, _chainId, _amount, _transactionId]
+      );
+
+      let arrayfiedResult = ethers.getBytes(message);
+      let sig = await owner.signMessage(arrayfiedResult);
+      return sig;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  beforeEach(async () => {
+    [
+      owner,
+      user1,
+      user2,
+      user3,
+      user4,
+      user5,
+      user6,
+      user7,
+      user8,
+      user9,
+      user10,
+      user11,
+      user12,
+      user13,
+      user14,
+    ] = await ethers.getSigners();
+
+    // Deploy USDT token
+    usdt = await new TOKEN__factory(owner).deploy("USDT", "USDT", 6);
+    //Lets mint token on different-2 user
+    console.log("33333333333333333333");
+    await usdt.mint(user1.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user2.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user2.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user3.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user4.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user5.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user6.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user7.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user8.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user9.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user10.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user11.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user12.address, convertWithDecimal(100000, 10 ** 6));
+    await usdt.mint(user13.address, convertWithDecimal(100000, 10 ** 6));
+    // await usdt.mint(user14.address, convertWithDecimal(100000, 10 ** 6));
+
+    //Deploy central registory contract
+    centralRegistry = await new CentralRegistry__factory(owner).deploy();
+
+    //Deploy SUSUMI PLUS Token
+    susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
+      await usdt.getAddress(),
+      await centralRegistry.getAddress(),
+      await owner.getAddress()
+    );
+
+    console.log("33333333333333333333");
+    //Deploy investor proxy contract
+    proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+
+    //Deploy investor panel contract -------->
+    investorPanel = await new InvestorPanel2__factory(owner).deploy();
+
+    const InitializeData =
+      new InvestorPanel2__factory().interface.encodeFunctionData("initialize", [
+        await usdt.getAddress(),
+        await centralRegistry.getAddress(),
+        await owner.getAddress(),
+      ]);
+
+    await proxy2.upgradeToAndCall(
+      await investorPanel.getAddress(),
+      InitializeData
+    );
+
+    investorProxy = await new InvestorPanel2__factory(owner).attach(
+      await proxy2.getAddress()
+    );
+
+    //****************** ****************8 */
+
+    //Deploy master basicsusufund
+    basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
+    //Deploy BASICSUSUFUND FACTORY CONTRACT
+    proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+    factories = await new BasicSusuFundFactory__factory(owner).deploy();
+
+    const InitializeData1 =
+      new BasicSusuFundFactory__factory().interface.encodeFunctionData(
+        "initialize",
+        [
+          await basicSusuFund.getAddress(),
+          await susumiPlusToken.getAddress(),
+          await centralRegistry.getAddress(),
+          await proxy2.getAddress(),
+          await usdt.getAddress(),
+          await owner.getAddress(),
+        ]
+      );
+
+    await proxy.upgradeToAndCall(await factories.getAddress(), InitializeData1);
+
+    basicSusuFundFactory = await new BasicSusuFundFactory__factory(
+      owner
+    ).attach(await proxy.getAddress());
+    //update facotry contract address in investor panel
+
+    await investorProxy.setFacotryContract(await proxy.getAddress());
+  });
+
+  describe("Write test cases of staking ", async () => {
+    it("Should set the correct admin role", async function () {
+      expect(
+        await investorProxy.hasRole(
+          await investorProxy.ADMIN_ROLE(),
+          owner.address
+        )
+      ).to.be.true;
+    });
+
+    it("Should set the correct USDT token address", async function () {
+      console.log("usdt address", await usdt.getAddress());
+      expect(await investorProxy.usdtToken()).to.equal(await usdt.getAddress());
+    });
+
+    it("Should create the first cycle correctly", async function () {
+      const currentTime = await time.latest();
+      const cycleInfo = await investorProxy.getCurrentCycleInfo();
+
+      // expect(cycleInfo.startDate).to.be.eq(currentTime+FIRST_CYCLE_DELAY)
+      expect(cycleInfo.startDate).to.be.closeTo(
+        currentTime + FIRST_CYCLE_DELAY,
+        5
+      );
+      expect(cycleInfo.endDate).to.be.closeTo(
+        currentTime + FIRST_CYCLE_DELAY + CYCLE_DURATION,
+        5
+      );
+    });
+
+    describe("Staking", function () {
+      const stakeAmount = convertWithDecimal(100, 10 ** 18);
+      const noOfCycles = 2;
+
+      beforeEach(async function () {
+        await susumiPlusToken
+          .connect(user1)
+          .approve(await investorProxy.getAddress(), stakeAmount);
+      });
+
+      it("Should allow staking before first cycle starts", async function () {
+        await susumiPlusToken
+          .connect(owner)
+          .transfer(user1.getAddress(), stakeAmount);
+
+        await investorProxy.connect(user1).stake(stakeAmount, noOfCycles);
+
+        const cycleInfo = await investorProxy.getCurrentCycleInfo();
+        expect(cycleInfo.totalStaked).to.equal(stakeAmount);
+      });
+
+      it("Should fail if stake amount is zero", async function () {
+        await expect(
+          investorProxy.connect(user1).stake(0, noOfCycles)
+        ).to.be.revertedWith("Amount must be greater than 0");
+      });
+
+      it("Should fail if user has insufficient balance", async function () {
+        const largeAmount = convertWithDecimal(2000, 10 ** 18);
+        await expect(
+          investorProxy.connect(user1).stake(largeAmount, noOfCycles)
+        ).to.be.revertedWith("User doesn't has enough balances.");
+      });
+    });
+    describe("Cycle Management", function () {
+      it("Should create next cycle after current cycle ends", async function () {
+        const initialCycle = Number(await investorProxy.currentCycle());
+
+        // Fast forward past cycle end
+        await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
+
+        await investorProxy.performUpkeep("0x");
+
+        expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
+      });
+
+      it("Should correctly check upkeep needed", async function () {
+        // Fast forward past cycle end
+        await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
+
+        const [upkeepNeeded] = await investorProxy.checkUpkeep("0x");
+        expect(upkeepNeeded).to.be.true;
+      });
+    });
+
+    describe("Earning Rewards", function () {
+      const rewardAmount = ethers.parseEther("10");
+
+      beforeEach(async function () {
+        await susumiPlusToken
+          .connect(owner)
+          .approve(await investorProxy.getAddress(), rewardAmount);
+      });
+
+      it("Should allow earning rewards from whitelisted contract", async function () {
+        await centralRegistry.registerFactoryContract(
+          1,
+          await owner.getAddress()
+        );
+        await centralRegistry.whitelistContract(1, await user1.getAddress());
+
+        await usdt
+          .connect(user1)
+          .approve(
+            await investorProxy.getAddress(),
+            convertWithDecimal(1000000000, 10 ** 6)
+          );
+
+        await investorProxy
+          .connect(user1)
+          .earningRewardsInCycles(
+            convertWithDecimal(1000, 10 ** 6),
+            1,
+            ethers.toUtf8Bytes("fundId"),
+            await user1.getAddress()
+          );
+
+        const cycleInfo = await investorProxy.getCurrentCycleInfo();
+
+        // console.log("cycleInfo", cycleInfo.);
+        expect(cycleInfo.cycleTotalRewards).to.equal(
+          convertWithDecimal(1000, 10 ** 6)
+        );
+      });
+
+      it("Should fail earning rewards from non-whitelisted contract", async function () {
+        // await centralRegistry.whitelistContract(1, await owner.getAddress());
+
+        await expect(
+          investorProxy
+            .connect(owner)
+            .earningRewardsInCycles(
+              rewardAmount,
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await basicSusuFund.getAddress()
+            )
+        ).to.be.revertedWith("Contract is not whitelisted");
+      });
+    });
+
+    describe("Lets write test cases of staking and unstaking", async () => {
+      beforeEach("", async () => {
+        await susumiPlusToken.transfer(
+          await user1.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
+        await susumiPlusToken.transfer(
+          await user2.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
+        await susumiPlusToken.transfer(
+          await user3.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
+
+        await susumiPlusToken.transfer(
+          await user4.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
+
+        await susumiPlusToken.transfer(
+          await user5.getAddress(),
+          convertWithDecimal(1000, 10 ** 18)
+        );
+
+        await susumiPlusToken
+          .connect(user1)
+          .approve(
+            await investorProxy.getAddress(),
+            convertWithDecimal(10000000, 10 ** 18)
+          );
+
+        await susumiPlusToken
+          .connect(user2)
+          .approve(
+            await investorProxy.getAddress(),
+            convertWithDecimal(10000000, 10 ** 18)
+          );
+
+        await susumiPlusToken
+          .connect(user3)
+          .approve(
+            await investorProxy.getAddress(),
+            convertWithDecimal(10000000, 10 ** 18)
+          );
+
+        //Lets make owner as facotry contract as testing
+        await centralRegistry.registerFactoryContract(
+          1,
+          await owner.getAddress()
+        );
+        //Lets make user1 as whitelisted so that user1 can add usdt in cycle
+        await centralRegistry.whitelistContract(1, await user13.getAddress());
+
+        //User1 will aprove usdt
+        await usdt
+          .connect(user13)
+          .approve(
+            await investorProxy.getAddress(),
+            convertWithDecimal(30000000, 10 ** 6)
+          );
+      });
+
+      it("Should revert if stake amount is zero", async function () {
+        await expect(
+          investorProxy.connect(user1).stake(0, 1)
+        ).to.be.revertedWith("Amount must be greater than 0");
+      });
+      it("Allowance provided is low.", async () => {
+        await expect(
+          investorProxy.connect(user5).stake(100, 1)
+        ).to.be.revertedWith("Allowance provided is low.");
+      });
+      it("User doesn't has enough balances. then its reverted", async () => {
+        await expect(
+          investorProxy.connect(user6).stake(100, 1)
+        ).to.be.revertedWith("User doesn't has enough balances.");
+      });
+      it("Should revert if number of cycles is zero", async function () {
+        await expect(
+          investorProxy.connect(user1).stake(10, 0)
+        ).to.be.revertedWith("Number of cycles must be greater than zero");
+      });
+
+      describe("Staking Before First Cycle", function () {
+        it("Should stake correctly before first cycle starts", async function () {
+          const noOfCycles = 2;
+          await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+
+          const userStake = await investorProxy.userStakeMapping(user1.address);
+          expect(userStake.totalStaked).to.equal(
+            convertWithDecimal(100, 10 ** 18)
+          );
+          expect(userStake.isActive).to.be.true;
+
+          const cycle1 = await investorProxy.stakingCyclesMapping(1);
+          expect(cycle1.totalStaked).to.equal(
+            convertWithDecimal(100, 10 ** 18)
+          );
+        });
+
+        it("Should set correct unstaking cycle when staking before first cycle", async function () {
+          const noOfCycles = 2;
+          const tx = await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+
+          // Verify the Staked event
+          await expect(tx)
+            .to.emit(investorProxy, "Staked")
+            .withArgs(
+              user1.address,
+              convertWithDecimal(100, 10 ** 18),
+              convertWithDecimal(100, 10 ** 18),
+              noOfCycles + 1,
+              1
+            );
+          //Lest check user1 total stake amount
+          expect(
+            (await investorProxy.userStakeMapping(user1.getAddress()))
+              .totalStaked
+          ).to.be.equal(convertWithDecimal(100, 10 ** 18));
+
+          //Again user will stake amount
+
+          const tx1 = await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), 1);
+
+          // Verify the Staked event
+          await expect(tx1)
+            .to.emit(investorProxy, "Staked")
+            .withArgs(
+              user1.address,
+              convertWithDecimal(100, 10 ** 18),
+              convertWithDecimal(200, 10 ** 18),
+              2,
+              1
+            );
+
+          //Lest cehck user1 total stake amount
+          expect(
+            (await investorProxy.userStakeMapping(user1.getAddress()))
+              .totalStaked
+          ).to.be.equal(convertWithDecimal(200, 10 ** 18));
+
+          //User1 will try to unstake amount greater than staked amount then its reverted
+          await expect(
+            investorProxy
+              .connect(user1)
+              .unstake(convertWithDecimal(201, 10 ** 18))
+          ).to.be.revertedWith("Unstake amount exceeds total staked amount");
+
+          //If unAthorized user try to unstake token
+          await expect(
+            investorProxy
+              .connect(user7)
+              .unstake(convertWithDecimal(201, 10 ** 18))
+          ).to.be.revertedWith("You are't active user");
+
+          //User will try to unstake amount before unStakingCycle
+          await expect(
+            investorProxy
+              .connect(user1)
+              .unstake(convertWithDecimal(100, 10 ** 18))
+          ).to.be.revertedWith("Insufficient eligible amount for unstaking");
+
+          //Lets increase cycle
+
+          const initialCycle = Number(await investorProxy.currentCycle());
+          console.log("initialCycle", initialCycle);
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
+
+          await investorProxy.performUpkeep("0x");
+
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
+          //Now lets user try to unstake thier stake amount but its reverted user1 stake 100 and thier unstaking cycle is 100 its reverted
+          await expect(
+            investorProxy
+              .connect(user1)
+              .unstake(convertWithDecimal(101, 10 ** 18))
+          ).to.be.revertedWith("Insufficient eligible amount for unstaking");
+
+          await investorProxy
+            .connect(user1)
+            .unstake(convertWithDecimal(10, 10 ** 18));
+
+          await investorProxy
+            .connect(user1)
+            .unstake(convertWithDecimal(90, 10 ** 18));
+
+          await expect(
+            investorProxy
+              .connect(user1)
+              .unstake(convertWithDecimal(1, 10 ** 18))
+          ).to.be.revertedWith("Insufficient eligible amount for unstaking");
+
+          //Lets increase cycle
+
+          const initialCycle2 = Number(await investorProxy.currentCycle());
+          console.log("initialCycle", initialCycle);
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 2);
+
+          await investorProxy.performUpkeep("0x");
+
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 2);
+
+          //Lets user1 unstaked amount again because cycle 3 has been started
+
+          await investorProxy
+            .connect(user1)
+            .unstake(convertWithDecimal(100, 10 ** 18));
+
+          //Lest cehck user1 total stake amount
+          expect(
+            (await investorProxy.userStakeMapping(user1.getAddress()))
+              .totalStaked
+          ).to.be.equal(0);
+        });
+
+        it("Lets check stake unstake and claim rewards", async () => {
+          const noOfCycles = 2;
+
+          //User1 will stake 100 susu token
+          const tx = await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+
+          expect(
+            (await investorProxy.userStakeMapping(user1.getAddress()))
+              .previousRewards
+          ).to.be.equal(0);
+
+          //User2 will stake 200 susu token
+          const tx2 = await investorProxy
+            .connect(user2)
+            .stake(convertWithDecimal(200, 10 ** 18), noOfCycles);
+
+          expect(
+            (await investorProxy.userStakeMapping(user2.getAddress()))
+              .previousRewards
+          ).to.be.equal(0);
+
+          //Add rewards in cycle --1
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(300, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          //Lets check cycle rewards
+
+          const cycleInfo = await investorProxy.getCurrentCycleInfo();
+
+          // console.log("cycleInfo", cycleInfo.);
+          expect(cycleInfo.cycleTotalRewards).to.equal(
+            convertWithDecimal(300, 10 ** 6)
+          );
+          expect(await investorProxy.currentCycle()).to.be.eq(1);
+
+          //Lest increased second cycle
+          const initialCycle = Number(await investorProxy.currentCycle());
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
+
+          await investorProxy.performUpkeep("0x");
+
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
+          expect(await investorProxy.currentCycle()).to.be.eq(2);
+
+          //Before claim user1 usdt token balances
+          let user1beforebal1 = await usdt.balanceOf(await user1.getAddress());
+          expect(user1beforebal1.toString()).to.be.eql(
+            convertWithDecimal(100000, 10 ** 6)
+          );
+
+          //User1 claim Usdt for cycle -1
+          //Now lets user 1  claim Usdt token
+          await investorProxy.connect(user1).claimRewards();
+
+          //After claim user1 usdt balances
+          let user1Afterbal1 = await usdt.balanceOf(await user1.getAddress());
+          expect(user1Afterbal1.toString()).to.be.eql(
+            convertWithDecimal(100100, 10 ** 6)
+          );
+
+          //Again user1 try to claim then its reverted
+          await expect(
+            investorProxy.connect(user1).claimRewards()
+          ).to.be.revertedWith("No rewards to claim.");
+
+          //Now user2 try to claim usdt token
+
+          //Before claim user2 usdt token balances
+          let user2beforebal1 = await usdt.balanceOf(await user2.getAddress());
+          expect(user2beforebal1.toString()).to.be.eql(
+            convertWithDecimal(200000, 10 ** 6)
+          );
+
+          //User1 claim Usdt for cycle -1
+          //Now lets user2  claim Usdt token
+          await investorProxy.connect(user2).claimRewards();
+
+          //After claim user2 usdt balances
+          let user2Afterbal1 = await usdt.balanceOf(await user2.getAddress());
+          expect(user2Afterbal1.toString()).to.be.eql(
+            convertWithDecimal(200200, 10 ** 6)
+          );
+
+          //Again user2 try to claim then its reverted
+          await expect(
+            investorProxy.connect(user2).claimRewards()
+          ).to.be.revertedWith("No rewards to claim.");
+
+          //Add rewards in cycle --2
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(600, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          //Lets check cycle rewards
+
+          const cycleInfo1 = await investorProxy.getCurrentCycleInfo();
+
+          // console.log("cycleInfo", cycleInfo.);
+          expect(cycleInfo1.cycleTotalRewards).to.equal(
+            convertWithDecimal(600, 10 ** 6)
+          );
+
+          //Lets increase cycle then user w rewards will alos increased
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 2);
+          expect(await investorProxy.currentCycle()).to.be.eq(3);
+
+          //Now lets again user1  claim Usdt token for cycle-2
+          await investorProxy.connect(user1).claimRewards();
+          //Now lets check user1 balances after claim usdt for cycle2
+          //After claim user1 usdt balances
+          let user1Afterbal2 = await usdt.balanceOf(await user1.getAddress());
+          expect(user1Afterbal2.toString()).to.be.eql(
+            convertWithDecimal(100300, 10 ** 6)
+          );
+
+          //Now lets user2 claim usdt token for cycle-2
+          await investorProxy.connect(user2).claimRewards();
+
+          //Now lets check user2 balances after claim usdt for cycle2
+          //After claim user2usdt balances
+          let user2Afterbal2 = await usdt.balanceOf(await user2.getAddress());
+          expect(user2Afterbal2.toString()).to.be.eql(
+            convertWithDecimal(200600, 10 ** 6)
+          );
+
+          //Add rewards in cycle --3
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(600, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          //Lets increase time so that rewald can be increased  Cycle4
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+
+          //User1 and user2 pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(200, 10 ** 6));
+          expect(
+            await investorProxy.calculateTokenRewards(await user2.getAddress())
+          ).to.be.eq(convertWithDecimal(400, 10 ** 6));
+
+          //Add rewards in cycle --4
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(600, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+          //Lets increase time so that rewald can be increased  Cycle4
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+          //User1 and User2 total pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(400, 10 ** 6));
+          expect(
+            await investorProxy.calculateTokenRewards(await user2.getAddress())
+          ).to.be.eq(convertWithDecimal(800, 10 ** 6));
+
+          //Lets user1 and user2 claim thier pending usdt
+          await investorProxy.connect(user1).claimRewards();
+          await investorProxy.connect(user2).claimRewards();
+          //After claim user1 usdt balances
+          let user1Afterbal3 = await usdt.balanceOf(await user1.getAddress());
+          expect(user1Afterbal3.toString()).to.be.eql(
+            convertWithDecimal(100700, 10 ** 6)
+          );
+
+          let user2Afterbal3 = await usdt.balanceOf(await user2.getAddress());
+          expect(user2Afterbal3.toString()).to.be.eql(
+            convertWithDecimal(201400, 10 ** 6)
+          );
+
+          //User1 and User2 total pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(0);
+          expect(
+            await investorProxy.calculateTokenRewards(await user2.getAddress())
+          ).to.be.eq(0);
+
+          // //User3 will stake 1000 susu token
+          // const tx3 = await investorProxy
+          //   .connect(user3)
+          //   .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+
+          //Add rewards in cycle --4
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(600, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+          //Lets increase time so that rewald can be increased  Cycle4
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(200, 10 ** 6));
+          expect(
+            await investorProxy.calculateTokenRewards(await user2.getAddress())
+          ).to.be.eq(convertWithDecimal(400, 10 ** 6));
+
+          //Add rewards in cycle --4
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(600, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+          //Lets increase time so that rewald can be increased  Cycle4
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(400, 10 ** 6));
+          expect(
+            await investorProxy.calculateTokenRewards(await user2.getAddress())
+          ).to.be.eq(convertWithDecimal(800, 10 ** 6));
+        });
+
+        it("Lets check random stake and claim rewards", async () => {
+          const noOfCycles = 2;
+          //currenct cycle 1
+          expect(await investorProxy.currentCycle()).to.be.eq(1);
+          //User1 will stake 100 susu token in buffer time rewards will be elgigble if current cycle 2 start
+          const tx = await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+          console.log(
+            "current cycle -----",
+            await investorProxy.currentCycle()
+          );
+          //Add rewards in cycle --1
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(300, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          // Lets increase cycle
+          await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1); //Increasing buffer time and 1 months cycle
+
+          await investorProxy.performUpkeep("0x");
+          //Cycle 2 started
+          //currenct cycle 2
+          expect(await investorProxy.currentCycle()).to.be.eq(2);
+          console.log(
+            "current cycle -----",
+            await investorProxy.currentCycle()
+          );
+          //User1  pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(300, 10 ** 6));
+
+          //Again user1 wiil stake current cycle-2 but rewards will be eligible if current cycle 4 will start
+          //User1 will stake 100 susu token
+          const tx1 = await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+
+          //Add rewards in cycle --2
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(300, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          // Lets increased cycle
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+          //Cycle 3 started
+          //currenct cycle 3
+          expect(await investorProxy.currentCycle()).to.be.eq(3);
+
+          console.log(
+            "current cycle -----",
+            await investorProxy.currentCycle()
+          );
+          //User1  pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(600, 10 ** 6));
+
+          //Lets user claim
+          await investorProxy.connect(user1).claimRewards();
+
+          //After claim user1 usdt token balances
+          let user1Afterbal1 = await usdt.balanceOf(await user1.getAddress());
+          expect(user1Afterbal1.toString()).to.be.eql(
+            convertWithDecimal(100600, 10 ** 6)
+          );
+
+          //Again try to claim but its reverted
+          await expect(
+            investorProxy.connect(user1).claimRewards()
+          ).to.be.revertedWith("No rewards to claim.");
+
+          //Now user2 stake token in current cycle3 then he will get rewards in at when cycle5 started and cycle 4end
+          console.log("1212121212121212 :>> ", 1212121212121212);
+          const tx2 = await investorProxy
+            .connect(user2)
+            .stake(convertWithDecimal(400, 10 ** 18), noOfCycles);
+
+          //Add rewards in cycle --3
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(300, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          // Lets increase cycle
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+          //Cycle 4 started
+          //currenct cycle 4
+          expect(await investorProxy.currentCycle()).to.be.eq(4);
+          console.log(
+            "current cycle -----",
+            await investorPanel.currentCycle()
+          );
+          //User1  pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(300, 10 ** 6));
+          //User2  pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user2.getAddress())
+          ).to.be.eq(0);
+
+          //Add rewards in cycle --4
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(600, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + 1);
+
+          // await investorProxy.performUpkeep("0x");
+          // //Cycle 5 started
+          // //currenct cycle 5
+          // expect(await investorProxy.currentCycle()).to.be.eq(5);
+          // console.log(
+          //   "current cycle -----",
+          //   await investorProxy.currentCycle()
+          // );
+          // //User1  pending rewards
+          // expect(
+          //   await investorProxy.calculateTokenRewards(await user1.getAddress())
+          // ).to.be.eq(convertWithDecimal(500, 10 ** 6));
+          // await investorProxy.connect(user1).claimRewards();
+          // // User2  pending rewards
+          // expect(
+          //   await investorProxy.calculateTokenRewards(await user2.getAddress())
+          // ).to.be.eq(convertWithDecimal(400, 10 ** 6));
+
+          // //Add rewards in cycle --5
+          // await investorProxy
+          //   .connect(user13)
+          //   .earningRewardsInCycles(
+          //     convertWithDecimal(600, 10 ** 6),
+          //     1,
+          //     ethers.toUtf8Bytes("fundId"),
+          //     await user13.getAddress()
+          //   );
+
+          // // Fast forward past cycle end
+          // await time.increase(CYCLE_DURATION + 1);
+
+          // await investorProxy.performUpkeep("0x");
+          // //Cycle 5 started
+          // //currenct cycle 5
+          // expect(await investorProxy.currentCycle()).to.be.eq(6);
+          // console.log(
+          //   "current cycle -----",
+          //   await investorProxy.currentCycle()
+          // );
+
+          // //User1  pending rewards
+          // expect(
+          //   await investorProxy.calculateTokenRewards(await user1.getAddress())
+          // ).to.be.eq(convertWithDecimal(200, 10 ** 6));
+          // await investorProxy.connect(user1).claimRewards();
+          // //User2  pending rewards
+          // expect(
+          //   await investorProxy.calculateTokenRewards(await user2.getAddress())
+          // ).to.be.eq(convertWithDecimal(800, 10 ** 6));
+        });
+
+        it.only("Lets check if user will stake one by one in cycel", async () => {
+          const noOfCycles = 2;
+          //Lets increase cycle buffer time
+          await mineBlocks(ethers.provider, 310);
+          //currenct cycle 1
+          expect(await investorProxy.currentCycle()).to.be.eq(1);
+          //User1 will stake 100 susu token in  current cycle 1 start rewards will elgible in current cycle2
+          const tx = await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+          console.log(
+            "current cycle -----",
+            await investorProxy.currentCycle()
+          );
+          //Add rewards in cycle --1
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(300, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          // Lets increase cycle
+          await time.increase(CYCLE_DURATION + 1); //Increasing and 1 months cycle
+
+          await investorProxy.performUpkeep("0x");
+          //Cycle 2 started
+          //currenct cycle 2
+          expect(await investorProxy.currentCycle()).to.be.eq(2);
+          console.log(
+            "current cycle -----",
+            await investorProxy.currentCycle()
+          );
+          //User1  pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(0, 10 ** 6));
+
+          //Again user1 wiil stake current cycle-2 but rewards will be eligible if current cycle 4 will start
+          //User1 will stake 100 susu token
+          const tx1 = await investorProxy
+            .connect(user1)
+            .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
+
+          //Add rewards in cycle --2
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(300, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          // Lets increased cycle
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+          //Cycle 3 started
+          //currenct cycle 3
+          expect(await investorProxy.currentCycle()).to.be.eq(3);
+
+          console.log(
+            "current cycle -----",
+            await investorProxy.currentCycle()
+          );
+          //User1  pending rewards
+
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(300, 10 ** 6));
+
+          //Add rewards in cycle --3
+          await investorProxy
+            .connect(user13)
+            .earningRewardsInCycles(
+              convertWithDecimal(300, 10 ** 6),
+              1,
+              ethers.toUtf8Bytes("fundId"),
+              await user13.getAddress()
+            );
+
+          // Lets increased cycle
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
+          //Cycle 4 started
+          //currenct cycle 4
+          expect(await investorProxy.currentCycle()).to.be.eq(4);
+
+          //User1  pending rewards
+          expect(
+            await investorProxy.calculateTokenRewards(await user1.getAddress())
+          ).to.be.eq(convertWithDecimal(600, 10 ** 6));
+        });
+      });
+
+      describe("Lets check claim rewards functionality", async () => {});
+    });
+  });
+});

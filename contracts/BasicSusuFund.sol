@@ -199,6 +199,7 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
             _fundCreatorAmount
         );
 
+        isCreatorClaimUSDT = true;
         basicSusuFundFactory.handleCreatorClaimUSDTEvent(
             address(this),
             _creator,
@@ -209,7 +210,6 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
             fundType,
             fundId
         );
-        isCreatorClaimUSDT = true;
     }
     function distributePlatformFees(uint256 _amount) internal {
         uint256 _investorPanelAmount = (_amount * 4000) / 10000; //40 %
@@ -228,10 +228,12 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
         //     basicSusuFundFactory.investorPanelWallet(),
         //     investorPanelAmount
         // );
-        susumiPlusToken.approve(
+       
+        USDT.approve(
             basicSusuFundFactory.investorPanel(),
             _investorPanelAmount
         );
+       
         InvestorPanel(basicSusuFundFactory.investorPanel())
             .earningRewardsInCycles(
                 _investorPanelAmount,
@@ -239,10 +241,7 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
                 fundId,
                 BasicSusuFund(address(this))
             );
-        console.log(
-            "investorPanelAmount33333333333333333",
-            _investorPanelAmount
-        );
+        
         TransferHelper.safeTransfer(
             address(USDT),
             basicSusuFundFactory.operationsWallet(),
