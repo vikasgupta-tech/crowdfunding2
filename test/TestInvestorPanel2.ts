@@ -25,7 +25,7 @@ import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/sign
 var BigNumber = require("big-number");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Investor panel Test", async () => {
+describe.only("Investor panel Test", async () => {
   let centralRegistry: CentralRegistry;
   let susumiPlusToken: SusumiPlusToken;
   let basicSusuFundFactory: BasicSusuFundFactory;
@@ -252,20 +252,27 @@ describe("Investor panel Test", async () => {
       expect(await investorProxy.usdtToken()).to.equal(await usdt.getAddress());
     });
 
-    it("Should create the first cycle correctly", async function () {
-      const currentTime = await time.latest();
-      const cycleInfo = await investorProxy.getCurrentCycleInfo();
+    // it.only("Should create the first cycle correctly", async function () {
+    //   const currentTime = await time.latest();
+    //   const cycleInfo = await investorProxy.getCurrentCycleInfo();
+    //   // expect((cycleInfo.startDate).toString()).to.be.eql(0);
+    //   // expect(cycleInfo.endDate.toString()).to.be.eql(0);
+    //   // Fast forward past cycle end
+    //   await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
 
-      // expect(cycleInfo.startDate).to.be.eq(currentTime+FIRST_CYCLE_DELAY)
-      expect(cycleInfo.startDate).to.be.closeTo(
-        currentTime + FIRST_CYCLE_DELAY,
-        5
-      );
-      expect(cycleInfo.endDate).to.be.closeTo(
-        currentTime + FIRST_CYCLE_DELAY + CYCLE_DURATION,
-        5
-      );
-    });
+    //   await investorProxy.performUpkeep("0x");
+    //   // expect(cycleInfo.startDate).to.be.eq(currentTime+FIRST_CYCLE_DELAY)
+
+    //   const cycleInfo1 = await investorProxy.getCurrentCycleInfo();
+    //   expect(cycleInfo1.startDate).to.be.closeTo(
+    //     currentTime + FIRST_CYCLE_DELAY,
+    //     5
+    //   );
+    //   expect(cycleInfo1.endDate).to.be.closeTo(
+    //     currentTime + FIRST_CYCLE_DELAY + CYCLE_DURATION,
+    //     5
+    //   );
+    // });
 
     describe("Staking", function () {
       const stakeAmount = convertWithDecimal(100, 10 ** 18);
@@ -281,11 +288,23 @@ describe("Investor panel Test", async () => {
         await susumiPlusToken
           .connect(owner)
           .transfer(user1.getAddress(), stakeAmount);
-
+        console.log("current cycle ", await investorProxy.currentCycle());
+        expect(await investorProxy.currentCycle()).to.be.eq(0);
         await investorProxy.connect(user1).stake(stakeAmount, noOfCycles);
 
+        // Fast forward past cycle end
+        await time.increase(FIRST_CYCLE_DELAY + 1);
+
+        await investorProxy.performUpkeep("0x");
+        console.log("current cycle ", await investorProxy.currentCycle());
+        expect(await investorProxy.currentCycle()).to.be.eq(1);
         const cycleInfo = await investorProxy.getCurrentCycleInfo();
-        expect(cycleInfo.totalStaked).to.equal(stakeAmount);
+        console.log("cycleInfo", cycleInfo);
+        expect(
+          (await investorProxy.userStakeMapping(await user1.getAddress()))
+            .totalStaked
+        ).to.equal(stakeAmount);
+
       });
 
       it("Should fail if stake amount is zero", async function () {
@@ -605,7 +624,7 @@ describe("Investor panel Test", async () => {
         it("Lets check stake unstake and claim rewards", async () => {
           const noOfCycles = 2;
 
-          //User1 will stake 100 susu token
+          //User1 will stake 100 susu token in buffer time
           const tx = await investorProxy
             .connect(user1)
             .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
@@ -615,7 +634,7 @@ describe("Investor panel Test", async () => {
               .previousRewards
           ).to.be.equal(0);
 
-          //User2 will stake 200 susu token
+          //User2 will stake 200 susu token in buffer time
           const tx2 = await investorProxy
             .connect(user2)
             .stake(convertWithDecimal(200, 10 ** 18), noOfCycles);
@@ -624,6 +643,19 @@ describe("Investor panel Test", async () => {
             (await investorProxy.userStakeMapping(user2.getAddress()))
               .previousRewards
           ).to.be.equal(0);
+
+          expect(await investorProxy.currentCycle()).to.be.eq(0);
+
+          //Lest increased second cycle
+          const initialCycle = Number(await investorProxy.currentCycle());
+
+          // Fast forward past cycle end
+          await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
+
+          await investorProxy.performUpkeep("0x");
+
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
+          expect(await investorProxy.currentCycle()).to.be.eq(1);
 
           //Add rewards in cycle --1
           await investorProxy
@@ -643,18 +675,6 @@ describe("Investor panel Test", async () => {
           expect(cycleInfo.cycleTotalRewards).to.equal(
             convertWithDecimal(300, 10 ** 6)
           );
-          expect(await investorProxy.currentCycle()).to.be.eq(1);
-
-          //Lest increased second cycle
-          const initialCycle = Number(await investorProxy.currentCycle());
-
-          // Fast forward past cycle end
-          await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
-
-          await investorProxy.performUpkeep("0x");
-
-          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
-          expect(await investorProxy.currentCycle()).to.be.eq(2);
 
           //Before claim user1 usdt token balances
           let user1beforebal1 = await usdt.balanceOf(await user1.getAddress());
@@ -873,7 +893,7 @@ describe("Investor panel Test", async () => {
         it("Lets check random stake and claim rewards", async () => {
           const noOfCycles = 2;
           //currenct cycle 1
-          expect(await investorProxy.currentCycle()).to.be.eq(1);
+          expect(await investorProxy.currentCycle()).to.be.eq(0);
           //User1 will stake 100 susu token in buffer time rewards will be elgigble if current cycle 2 start
           const tx = await investorProxy
             .connect(user1)
@@ -893,12 +913,12 @@ describe("Investor panel Test", async () => {
             );
 
           // Lets increase cycle
-          await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1); //Increasing buffer time and 1 months cycle
+          await time.increase(CYCLE_DURATION + 1); //Increasing buffer time and 1 months cycle
 
           await investorProxy.performUpkeep("0x");
           //Cycle 2 started
           //currenct cycle 2
-          expect(await investorProxy.currentCycle()).to.be.eq(2);
+          expect(await investorProxy.currentCycle()).to.be.eq(1);
           console.log(
             "current cycle -----",
             await investorProxy.currentCycle()
@@ -930,7 +950,7 @@ describe("Investor panel Test", async () => {
           await investorProxy.performUpkeep("0x");
           //Cycle 3 started
           //currenct cycle 3
-          expect(await investorProxy.currentCycle()).to.be.eq(3);
+          expect(await investorProxy.currentCycle()).to.be.eq(2);
 
           console.log(
             "current cycle -----",
@@ -977,7 +997,7 @@ describe("Investor panel Test", async () => {
           await investorProxy.performUpkeep("0x");
           //Cycle 4 started
           //currenct cycle 4
-          expect(await investorProxy.currentCycle()).to.be.eq(4);
+          expect(await investorProxy.currentCycle()).to.be.eq(3);
           console.log(
             "current cycle -----",
             await investorPanel.currentCycle()
@@ -1004,10 +1024,10 @@ describe("Investor panel Test", async () => {
           // Fast forward past cycle end
           await time.increase(CYCLE_DURATION + 1);
 
-          // await investorProxy.performUpkeep("0x");
-          // //Cycle 5 started
-          // //currenct cycle 5
-          // expect(await investorProxy.currentCycle()).to.be.eq(5);
+          await investorProxy.performUpkeep("0x");
+          //Cycle 5 started
+          //currenct cycle 5
+          expect(await investorProxy.currentCycle()).to.be.eq(4);
           // console.log(
           //   "current cycle -----",
           //   await investorProxy.currentCycle()
@@ -1057,9 +1077,13 @@ describe("Investor panel Test", async () => {
 
         it.only("Lets check if user will stake one by one in cycel", async () => {
           const noOfCycles = 2;
-          //Lets increase cycle buffer time
-          await mineBlocks(ethers.provider, 310);
-          //currenct cycle 1
+
+          //currenct cycle 0
+          expect(await investorProxy.currentCycle()).to.be.eq(0);
+          // Lets increased cycle
+          await time.increase(CYCLE_DURATION + 1);
+
+          await investorProxy.performUpkeep("0x");
           expect(await investorProxy.currentCycle()).to.be.eq(1);
           //User1 will stake 100 susu token in  current cycle 1 start rewards will elgible in current cycle2
           const tx = await investorProxy

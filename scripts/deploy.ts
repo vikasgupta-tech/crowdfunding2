@@ -5,8 +5,8 @@ import {
   SusumiPlusToken__factory,
   BasicSusuFundFactory,
   BasicSusuFundFactory__factory,
-  InvestorPanel,
-  InvestorPanel__factory,
+  InvestorPanel2,
+  InvestorPanel2__factory,
   BasicSusuFund,
   BasicSusuFund__factory,
   OwnedUpgradeabilityProxy,
@@ -29,8 +29,8 @@ let susumiPlusToken: SusumiPlusToken;
 let basicSusuFundFactory: BasicSusuFundFactory;
 let proxy: OwnedUpgradeabilityProxy;
 let proxy2: OwnedUpgradeabilityProxy;
-let investorProxyContract: InvestorPanel;
-let investor: InvestorPanel;
+let investorProxyContract: InvestorPanel2;
+let investor: InvestorPanel2;
 let basicSusuFund: BasicSusuFund;
 let swap: Swapping;
 let usdt: TOKEN;
@@ -73,10 +73,10 @@ async function main() {
   // await sleep(5000);
 
   //***************Deploy swappping contract ***************************** */
-  // swap = await new Swapping__factory(owner).attach(
-  //   "0x66e4AF75265422bDB3b272C1a20B7eD8d5B4238C"
-  // );
-  swap = await new Swapping__factory(owner).deploy();
+  swap = await new Swapping__factory(owner).attach(
+    "0xA7D4222989C77601535c50E8D0145f3c2A13D025"
+  );
+  // swap = await new Swapping__factory(owner).deploy();
   let swapContract = await swap.waitForDeployment();
   await sleep(5000);
   let SwapBlockNumber2 = await (
@@ -99,8 +99,8 @@ async function main() {
   console.log("centralRegistry blocknumber", blockNumber1?.toString());
 
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  investor = await new InvestorPanel__factory(owner).deploy();
-  // investor = await new InvestorPanel__factory(owner).attach(
+  investor = await new InvestorPanel2__factory(owner).deploy();
+  // investor = await new InvestorPanel2__factory(owner).attach(
   //   "0x36c80DE62d8e64110a7FBA0EA2deF1634b0af098"
   // );
   let contract4 = await investor.deploymentTransaction();
@@ -131,7 +131,7 @@ async function main() {
   //Upgrade investor contract
 
   await sleep(5000);
-  const InitializeData = new InvestorPanel__factory().interface.encodeFunctionData(
+  const InitializeData = new InvestorPanel2__factory().interface.encodeFunctionData(
     "initialize",
     [
       await usdt.getAddress(),
@@ -146,7 +146,7 @@ async function main() {
 
   console.log("upgrade done in investor proxy");
 
-   investorProxyContract = await new InvestorPanel__factory(owner).attach(
+   investorProxyContract = await new InvestorPanel2__factory(owner).attach(
      await proxy2.getAddress()
    );
 
@@ -350,8 +350,9 @@ async function main() {
     constructorArguments: [],
 
     //Path of your main contract.
-    contract: "contracts/InvestorPanel.sol:InvestorPanel",
+    contract: "contracts/investroPanel2.sol:InvestorPanel2",
   });
+  console.log("Investor Panel contract verify");
   console.log("Investor Panel contract verify");
 
   await hre.run("verify:verify", {

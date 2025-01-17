@@ -34,9 +34,10 @@ contract InvestorPanel2 is
         uint256 userSNot; //s0
         uint256 previousRewards; //pending
         uint128 rewardEligibleCycle;
-        uint128 firstEligibleCycle;
         uint128[] unStakingCycle;
-        uint128 lastClaimCycle;
+        uint256 preRewards1;
+        uint256 preRewards2;
+        
         bool isFirstTime;
         bool isActive;
         mapping(uint128 => uint256) rewardEligibleCycleAmount;
@@ -55,9 +56,9 @@ contract InvestorPanel2 is
 
     uint64 public FIRST_CYCLE_DELAY;
     uint64 public CYCLE_DURATION;
+    uint64 public firstCycleStartTime;
     uint256 rewardPerCycle; //s
     bytes32 public ADMIN_ROLE;
-    bool public isFirstCycle;
 
     // Mapping of user address to their stakes
     mapping(address => UserStake) public userStakeMapping;
@@ -81,16 +82,15 @@ contract InvestorPanel2 is
         centralRegistry = CentralRegistry(_centralRegistry);
         FIRST_CYCLE_DELAY = 5 minutes;
         CYCLE_DURATION = 10 minutes;
-        isFirstCycle = true;
-        _createFirstCycle();
+        firstCycleStartTime = uint64(block.timestamp + FIRST_CYCLE_DELAY);
     }
 
     function _createFirstCycle() internal {
-        currentCycle = 1;
+        currentCycle++;
         StakingCycle storage newCycle = stakingCyclesMapping[currentCycle];
-        newCycle.startDate = uint64(block.timestamp + FIRST_CYCLE_DELAY);
+        newCycle.startDate = uint64(block.timestamp);
         newCycle.endDate = uint64(newCycle.startDate + CYCLE_DURATION);
-        newCycle.totalStaked = 0;
+
 
         emit Cycle(
             newCycle.totalStaked,
@@ -133,13 +133,6 @@ contract InvestorPanel2 is
                         (newCycle.totalStaked));
             }
         } else {
-            // console.log(
-            //     "rewardspercycle::::",
-            //     rewardPerCycle,
-            //     previousCycle.cycleTotalRewards,
-            //     previousCycle.totalStaked
-            // );
-            // console.log("currentCycle:::::", currentCycle);
             rewardPerCycle =
                 rewardPerCycle +
                 ((previousCycle.cycleTotalRewards *
@@ -147,26 +140,8 @@ contract InvestorPanel2 is
                     (previousCycle.totalStaked));
 
             cycleToCyclePerShareMapping[currentCycle] = rewardPerCycle;
-
-            // console.log("rewardspercycle::::", currentCycle, rewardPerCycle);
         }
 
-        // address _user2 = 0xb15270bbe4a9213866e4C7878867E06D28Ca8b20;
-        // console.log("adddddddddd", userStakeMapping[_user2].userSNot);
-        // if (userStakeMapping[_user2].totalStaked > 0) {
-        //     console.log(
-        //         "2232323232323",
-        //         userStakeMapping[_user2].rewardEligibleCycle,
-        //         currentCycle
-        //     );
-        //     if (userStakeMapping[_user2].rewardEligibleCycle == currentCycle) {
-        //         userStakeMapping[_user2].userSNot = rewardPerCycle;
-        //     }
-        // }
-        // console.log(
-        //     "adddddddddd------------",
-        //     userStakeMapping[_user2].userSNot
-        // );
         emit Cycle(
             newCycle.totalStaked,
             currentCycle,
@@ -187,7 +162,9 @@ contract InvestorPanel2 is
         StakingCycle storage currentCycleInfo = stakingCyclesMapping[
             currentCycle
         ];
-        upkeepNeeded = block.timestamp >= currentCycleInfo.endDate;
+        if (block.timestamp >= firstCycleStartTime && currentCycle == 0)
+            upkeepNeeded = true;
+        else upkeepNeeded = block.timestamp >= currentCycleInfo.endDate;
         return (upkeepNeeded, "");
     }
 
@@ -201,10 +178,9 @@ contract InvestorPanel2 is
             block.timestamp >= currentCycleInfo.endDate,
             "Current cycle still in progress."
         );
-        if (isFirstCycle) {
-            isFirstCycle = false;
-        }
-        createNextCycle();
+        if (block.timestamp >= firstCycleStartTime && currentCycle == 0)
+            _createFirstCycle();
+        else createNextCycle();
     }
 
     function stake(uint256 _amount, uint128 _noOfCycle) external nonReentrant {
@@ -212,10 +188,6 @@ contract InvestorPanel2 is
         uint128 _unStakingCycle;
         uint128 _rewardEligibilityCycle;
         require(_amount > 0, "Amount must be greater than 0");
-
-        // user2 = msg.sender;
-
-        // console.log(msg.sender);
 
         require(
             basicSusuFundFactory.susumiPlusToken().balanceOf(_user) >= _amount,
@@ -237,23 +209,9 @@ contract InvestorPanel2 is
         }
         // else uStake.userSNot = cycleToCyclePerShareMapping[currentCycle];
         //If current cycle is first cycle and user staked before first cycles
-        if (block.timestamp < stakingCyclesMapping[1].startDate) {
-            _unStakingCycle = _noOfCycle + 1;
-            stakingCyclesMapping[1].totalStaked += _amount;
-            _rewardEligibilityCycle = currentCycle;
-        } else {
-            _unStakingCycle = (currentCycle + _noOfCycle + 1);
-            stakingCyclesMapping[currentCycle + 1].totalStaked += _amount;
-            _rewardEligibilityCycle = currentCycle + 1;
-        }
-
-        if (uStake.rewardEligibleCycle > 0 && uStake.lastClaimCycle == 0) {
-            uStake.lastClaimCycle = uStake.rewardEligibleCycle;
-        }
-
-        if (uStake.firstEligibleCycle == 0) {
-            uStake.firstEligibleCycle = _rewardEligibilityCycle;
-        }
+        stakingCyclesMapping[currentCycle + 1].totalStaked += _amount;
+        _unStakingCycle = (currentCycle + _noOfCycle + 1);
+        _rewardEligibilityCycle = currentCycle + 1;
 
         uStake.totalStaked += _amount;
         uStake.rewardEligibleCycle = _rewardEligibilityCycle;
@@ -270,6 +228,7 @@ contract InvestorPanel2 is
             _amount
         );
 
+        console.log("tootalStaked", uStake.totalStaked);
         emit Staked(
             _user,
             _amount,
@@ -326,7 +285,6 @@ contract InvestorPanel2 is
         uStake.userSNot = rewardPerCycle;
         uStake.previousRewards = 0;
         uStake.isFirstTime = false;
-        uStake.lastClaimCycle = currentCycle;
         // Transfer USDT rewards to user
         TransferHelper.safeTransfer(address(usdtToken), msg.sender, _rewards);
 
@@ -346,8 +304,13 @@ contract InvestorPanel2 is
             ),
             "Contract is not whitelisted"
         );
+        uint128 _currentCycle;
+        //If rewards will came  in buffer time all rewards will goes to first cycle
+        if (block.timestamp <= firstCycleStartTime)
+            _currentCycle = currentCycle + 1;
+        else _currentCycle = currentCycle;
 
-        stakingCyclesMapping[currentCycle].cycleTotalRewards += _rewardAmount;
+        stakingCyclesMapping[_currentCycle].cycleTotalRewards += _rewardAmount;
 
         TransferHelper.safeTransferFrom(
             address(usdtToken),
@@ -366,36 +329,19 @@ contract InvestorPanel2 is
         uint128 _userRewardEligibleCycle = uStake.rewardEligibleCycle;
         uint256 _userTotalStake;
         uint256 _userSNot;
-        // console.log(
-        //     "rewardPerCycle ,uStake.userSNot",
-        //     rewardPerCycle,
-        //     uStake.userSNot
-        // );
-        // console.log("uStake.previousRewards", uStake.previousRewards);
 
-        if (userStakeMapping[_user].totalStaked > 0) {
-            console.log(
-                "sadasdasdsad",
-                (_userRewardEligibleCycle + 1),
-                (currentCycle)
-            );
-            if (uStake.isFirstTime) {
-                _userSNot = cycleToCyclePerShareMapping[
-                    uStake.firstEligibleCycle
-                ];
-                console.log(
-                    "hhhhhhhhhhhhhhhhhhhhhhhhhhhh",
-                    cycleToCyclePerShareMapping[currentCycle]
-                );
-            } else {
-                console.log("1212121212121212");
-                _userSNot = cycleToCyclePerShareMapping[uStake.lastClaimCycle];
-            }
-        } else {
-            return 0;
-        }
-        // _userSNot = uStake.userSNot;
-        console.log("usersnot:::", _userSNot);
+        // if (userStakeMapping[_user].totalStaked > 0) {
+        //     // if (uStake.isFirstTime) {
+        //     //     _userSNot = cycleToCyclePerShareMapping[
+        //     //         uStake.firstEligibleCycle
+        //     //     ];
+        //     // } else {
+        //     //     _userSNot = cycleToCyclePerShareMapping[uStake.lastClaimCycle];
+        //     // }
+        // } else {
+        //     return 0;
+        // }
+
         if (_userRewardEligibleCycle <= (currentCycle - 1))
             _userTotalStake = uStake.totalStaked;
         else
@@ -403,24 +349,10 @@ contract InvestorPanel2 is
                 uStake.totalStaked -
                 uStake.rewardEligibleCycleAmount[_userRewardEligibleCycle];
 
-        console.log(
-            "_userTotalStake",
-            uStake.previousRewards,
-            _userTotalStake,
-            rewardPerCycle
-        );
-
         uint256 _rewards = uStake.previousRewards +
             ((_userTotalStake * (rewardPerCycle - _userSNot)) /
                 10 ** basicSusuFundFactory.susumiPlusToken().decimals());
 
-        console.log("_rewards:::", _rewards);
-
-        // uint256 _rewards = uStake.previousRewards +
-        //     ((_userTotalStake * (rewardPerCycle - uStake.userSNot)) /
-        //         10 ** basicSusuFundFactory.susumiPlusToken().decimals());
-
-        // console.log("_rewards", _rewards);
         return _rewards;
     }
 
