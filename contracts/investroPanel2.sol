@@ -35,11 +35,6 @@ contract InvestorPanel2 is
         uint256 previousRewards; //pending
         uint128 rewardEligibleCycle;
         uint128[] unStakingCycle;
-        uint256 preRewards1;
-        uint256 preRewards2;
-        
-        bool isFirstTime;
-        bool isActive;
         mapping(uint128 => uint256) rewardEligibleCycleAmount;
         mapping(uint128 => uint256) unStakingCycleAmount;
     }
@@ -90,7 +85,6 @@ contract InvestorPanel2 is
         StakingCycle storage newCycle = stakingCyclesMapping[currentCycle];
         newCycle.startDate = uint64(block.timestamp);
         newCycle.endDate = uint64(newCycle.startDate + CYCLE_DURATION);
-
 
         emit Cycle(
             newCycle.totalStaked,
@@ -205,10 +199,12 @@ contract InvestorPanel2 is
         UserStake storage uStake = userStakeMapping[_user];
 
         if (uStake.totalStaked > 0) {
+            console.log("seconde staked ----------------");
             uStake.previousRewards += calculateTokenRewards(msg.sender);
+            console.log("seconde staked ----------------");
         }
         // else uStake.userSNot = cycleToCyclePerShareMapping[currentCycle];
-        //If current cycle is first cycle and user staked before first cycles
+        //User stakes always goes to next cycle
         stakingCyclesMapping[currentCycle + 1].totalStaked += _amount;
         _unStakingCycle = (currentCycle + _noOfCycle + 1);
         _rewardEligibilityCycle = currentCycle + 1;
@@ -218,8 +214,7 @@ contract InvestorPanel2 is
         uStake.rewardEligibleCycleAmount[_rewardEligibilityCycle] += _amount;
         uStake.unStakingCycle.push(_unStakingCycle);
         uStake.unStakingCycleAmount[_unStakingCycle] = _amount;
-        uStake.isFirstTime = true;
-        uStake.isActive = true;
+        uStake.userSNot = rewardPerCycle;
 
         TransferHelper.safeTransferFrom(
             address(basicSusuFundFactory.susumiPlusToken()),
@@ -241,21 +236,15 @@ contract InvestorPanel2 is
     function unstake(uint256 _amount) external nonReentrant {
         address _user = msg.sender;
         uint256 _eligibleUnStakeAmount;
-        uint256 _nonEligibleUnStakeAmount;
         UserStake storage uStake = userStakeMapping[_user];
-        require(uStake.isActive, "You are't active user");
+        require(uStake.totalStaked>0, "You are't active user");
         require(
             _amount <= uStake.totalStaked,
             "Unstake amount exceeds total staked amount"
         );
-        for (uint64 i = 0; i < uStake.unStakingCycle.length; i++) {
-            if (currentCycle < uStake.unStakingCycle[i]) {
-                _nonEligibleUnStakeAmount += uStake.unStakingCycleAmount[
-                    uStake.unStakingCycle[i]
-                ];
-            }
-        }
-        _eligibleUnStakeAmount = uStake.totalStaked - _nonEligibleUnStakeAmount;
+        
+        _eligibleUnStakeAmount=calculateEligibleUnstakeAmount(_user);
+        console.log("_eligibleUnStakeAmount",_eligibleUnStakeAmount);
         require(
             _amount <= _eligibleUnStakeAmount,
             "Insufficient eligible amount for unstaking"
@@ -274,17 +263,34 @@ contract InvestorPanel2 is
         emit Unstaked(msg.sender, _amount, uStake.totalStaked);
     }
 
+    function calculateEligibleUnstakeAmount(
+        address _user
+    ) public view returns (uint256) {
+        UserStake storage uStake = userStakeMapping[_user];
+        uint256 _nonEligibleUnStakeAmount;
+        if (uStake.totalStaked==0) return 0;
+
+        for (uint64 i = 0; i < uStake.unStakingCycle.length; i++) {
+            if (currentCycle < uStake.unStakingCycle[i]) {
+                _nonEligibleUnStakeAmount += uStake.unStakingCycleAmount[
+                    uStake.unStakingCycle[i]
+                ];
+            }
+        }
+
+        return uStake.totalStaked - _nonEligibleUnStakeAmount;
+    }
+
     function claimRewards() external nonReentrant {
         address _user = msg.sender;
         UserStake storage uStake = userStakeMapping[_user];
-        require(uStake.isActive, "You aren't an active user");
+        require(uStake.totalStaked>0, "You aren't an active user");
 
         uint256 _rewards = calculateTokenRewards(_user);
         require(_rewards > 0, "No rewards to claim.");
         console.log("_rewards", _rewards);
         uStake.userSNot = rewardPerCycle;
         uStake.previousRewards = 0;
-        uStake.isFirstTime = false;
         // Transfer USDT rewards to user
         TransferHelper.safeTransfer(address(usdtToken), msg.sender, _rewards);
 
@@ -342,13 +348,17 @@ contract InvestorPanel2 is
         //     return 0;
         // }
 
+        _userSNot = uStake.userSNot;
+
+        //If current cycle 0,1 or user staked 0 then rewards will be 0
+        if (uStake.totalStaked == 0 || currentCycle <= 1) return 0;
+
         if (_userRewardEligibleCycle <= (currentCycle - 1))
             _userTotalStake = uStake.totalStaked;
         else
             _userTotalStake =
                 uStake.totalStaked -
                 uStake.rewardEligibleCycleAmount[_userRewardEligibleCycle];
-
         uint256 _rewards = uStake.previousRewards +
             ((_userTotalStake * (rewardPerCycle - _userSNot)) /
                 10 ** basicSusuFundFactory.susumiPlusToken().decimals());

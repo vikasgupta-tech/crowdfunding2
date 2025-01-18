@@ -304,7 +304,6 @@ describe.only("Investor panel Test", async () => {
           (await investorProxy.userStakeMapping(await user1.getAddress()))
             .totalStaked
         ).to.equal(stakeAmount);
-
       });
 
       it("Should fail if stake amount is zero", async function () {
@@ -372,7 +371,8 @@ describe.only("Investor panel Test", async () => {
             ethers.toUtf8Bytes("fundId"),
             await user1.getAddress()
           );
-
+        await mineBlocks(ethers.provider, 300);
+        await investorProxy.performUpkeep("0x");
         const cycleInfo = await investorProxy.getCurrentCycleInfo();
 
         // console.log("cycleInfo", cycleInfo.);
@@ -492,7 +492,7 @@ describe.only("Investor panel Test", async () => {
           expect(userStake.totalStaked).to.equal(
             convertWithDecimal(100, 10 ** 18)
           );
-          expect(userStake.isActive).to.be.true;
+    
 
           const cycle1 = await investorProxy.stakingCyclesMapping(1);
           expect(cycle1.totalStaked).to.equal(
@@ -582,7 +582,9 @@ describe.only("Investor panel Test", async () => {
               .connect(user1)
               .unstake(convertWithDecimal(101, 10 ** 18))
           ).to.be.revertedWith("Insufficient eligible amount for unstaking");
-
+          //Lets again  hit keerpers
+          await mineBlocks(ethers.provider, 610);
+          await investorProxy.performUpkeep("0x");
           await investorProxy
             .connect(user1)
             .unstake(convertWithDecimal(10, 10 ** 18));
@@ -606,7 +608,7 @@ describe.only("Investor panel Test", async () => {
 
           await investorProxy.performUpkeep("0x");
 
-          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 2);
+          expect(await investorProxy.currentCycle()).to.equal(initialCycle + 3);
 
           //Lets user1 unstaked amount again because cycle 3 has been started
 
@@ -624,7 +626,7 @@ describe.only("Investor panel Test", async () => {
         it("Lets check stake unstake and claim rewards", async () => {
           const noOfCycles = 2;
 
-          //User1 will stake 100 susu token in buffer time
+          //User1 will stake 100 susu token in buffer time cycle -0
           const tx = await investorProxy
             .connect(user1)
             .stake(convertWithDecimal(100, 10 ** 18), noOfCycles);
@@ -634,7 +636,7 @@ describe.only("Investor panel Test", async () => {
               .previousRewards
           ).to.be.equal(0);
 
-          //User2 will stake 200 susu token in buffer time
+          //User2 will stake 200 susu token in buffer time cycle -0
           const tx2 = await investorProxy
             .connect(user2)
             .stake(convertWithDecimal(200, 10 ** 18), noOfCycles);
@@ -653,7 +655,7 @@ describe.only("Investor panel Test", async () => {
           await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
 
           await investorProxy.performUpkeep("0x");
-
+          
           expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
           expect(await investorProxy.currentCycle()).to.be.eq(1);
 
@@ -1075,7 +1077,7 @@ describe.only("Investor panel Test", async () => {
           // ).to.be.eq(convertWithDecimal(800, 10 ** 6));
         });
 
-        it.only("Lets check if user will stake one by one in cycel", async () => {
+        it("Lets check if user will stake one by one in cycel", async () => {
           const noOfCycles = 2;
 
           //currenct cycle 0
