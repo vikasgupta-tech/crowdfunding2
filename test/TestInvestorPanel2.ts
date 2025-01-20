@@ -492,7 +492,6 @@ describe.only("Investor panel Test", async () => {
           expect(userStake.totalStaked).to.equal(
             convertWithDecimal(100, 10 ** 18)
           );
-    
 
           const cycle1 = await investorProxy.stakingCyclesMapping(1);
           expect(cycle1.totalStaked).to.equal(
@@ -500,7 +499,7 @@ describe.only("Investor panel Test", async () => {
           );
         });
 
-        it("Should set correct unstaking cycle when staking before first cycle", async function () {
+        it.only("Should set correct unstaking cycle when staking before first cycle", async function () {
           const noOfCycles = 2;
           const tx = await investorProxy
             .connect(user1)
@@ -599,6 +598,16 @@ describe.only("Investor panel Test", async () => {
               .unstake(convertWithDecimal(1, 10 ** 18))
           ).to.be.revertedWith("Insufficient eligible amount for unstaking");
 
+           let getEligilbeAmount =
+             await investorProxy.getUnstakeAmountPendingrewardsTotalEarning(
+               await user1.getAddress()
+             );
+
+           console.log(
+             "getEligilbeAmount$$$$$$$$$$$$ --------------->",
+             getEligilbeAmount
+           );
+
           //Lets increase cycle
 
           const initialCycle2 = Number(await investorProxy.currentCycle());
@@ -609,6 +618,15 @@ describe.only("Investor panel Test", async () => {
           await investorProxy.performUpkeep("0x");
 
           expect(await investorProxy.currentCycle()).to.equal(initialCycle + 3);
+
+          //Lets calcualte eligible amount for unstaking
+
+          let getEligilbeAmount1 =
+           await investorProxy.getUnstakeAmountPendingrewardsTotalEarning(
+              await user1.getAddress()
+            );
+
+          console.log("getEligilbeAmount --------------->", getEligilbeAmount1);
 
           //Lets user1 unstaked amount again because cycle 3 has been started
 
@@ -655,7 +673,7 @@ describe.only("Investor panel Test", async () => {
           await time.increase(CYCLE_DURATION + FIRST_CYCLE_DELAY + 1);
 
           await investorProxy.performUpkeep("0x");
-          
+
           expect(await investorProxy.currentCycle()).to.equal(initialCycle + 1);
           expect(await investorProxy.currentCycle()).to.be.eq(1);
 

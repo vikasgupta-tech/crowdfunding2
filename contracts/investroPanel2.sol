@@ -33,6 +33,7 @@ contract InvestorPanel2 is
         uint256 totalStaked; //staked
         uint256 userSNot; //s0
         uint256 previousRewards; //pending
+        uint256 totalEarning;
         uint128 rewardEligibleCycle;
         uint128[] unStakingCycle;
         mapping(uint128 => uint256) rewardEligibleCycleAmount;
@@ -62,6 +63,7 @@ contract InvestorPanel2 is
     mapping(uint128 => StakingCycle) public stakingCyclesMapping;
 
     mapping(uint128 => uint256) public cycleToCyclePerShareMapping;
+
     constructor() {
         _disableInitializers();
     }
@@ -75,8 +77,8 @@ contract InvestorPanel2 is
         _grantRole(DEFAULT_ADMIN_ROLE, _owner);
         usdtToken = ITOKEN20(_usdtToken);
         centralRegistry = CentralRegistry(_centralRegistry);
-        FIRST_CYCLE_DELAY = 5 minutes;
-        CYCLE_DURATION = 10 minutes;
+        FIRST_CYCLE_DELAY = 10 minutes;
+        CYCLE_DURATION = 20 minutes;
         firstCycleStartTime = uint64(block.timestamp + FIRST_CYCLE_DELAY);
     }
 
@@ -237,14 +239,14 @@ contract InvestorPanel2 is
         address _user = msg.sender;
         uint256 _eligibleUnStakeAmount;
         UserStake storage uStake = userStakeMapping[_user];
-        require(uStake.totalStaked>0, "You are't active user");
+        require(uStake.totalStaked > 0, "You are't active user");
         require(
             _amount <= uStake.totalStaked,
             "Unstake amount exceeds total staked amount"
         );
-        
-        _eligibleUnStakeAmount=calculateEligibleUnstakeAmount(_user);
-        console.log("_eligibleUnStakeAmount",_eligibleUnStakeAmount);
+
+        _eligibleUnStakeAmount = calculateEligibleUnstakeAmount(_user);
+        console.log("_eligibleUnStakeAmount", _eligibleUnStakeAmount);
         require(
             _amount <= _eligibleUnStakeAmount,
             "Insufficient eligible amount for unstaking"
@@ -268,7 +270,7 @@ contract InvestorPanel2 is
     ) public view returns (uint256) {
         UserStake storage uStake = userStakeMapping[_user];
         uint256 _nonEligibleUnStakeAmount;
-        if (uStake.totalStaked==0) return 0;
+        if (uStake.totalStaked == 0) return 0;
 
         for (uint64 i = 0; i < uStake.unStakingCycle.length; i++) {
             if (currentCycle < uStake.unStakingCycle[i]) {
@@ -281,16 +283,36 @@ contract InvestorPanel2 is
         return uStake.totalStaked - _nonEligibleUnStakeAmount;
     }
 
+    function getUnstakeAmountPendingRewardsTotalEarning(
+        address _user
+    )
+        external
+        view
+        returns (
+            uint256 totalEarning,
+            uint256 previousRewards,
+            uint256 eligibleUnstakeAmount
+        )
+    {
+        UserStake storage uStake = userStakeMapping[_user];
+        return (
+            uStake.totalEarning,
+            uStake.previousRewards,
+            calculateEligibleUnstakeAmount(_user)
+        );
+    }
+
     function claimRewards() external nonReentrant {
         address _user = msg.sender;
         UserStake storage uStake = userStakeMapping[_user];
-        require(uStake.totalStaked>0, "You aren't an active user");
+        require(uStake.totalStaked > 0, "You aren't an active user");
 
         uint256 _rewards = calculateTokenRewards(_user);
         require(_rewards > 0, "No rewards to claim.");
         console.log("_rewards", _rewards);
         uStake.userSNot = rewardPerCycle;
         uStake.previousRewards = 0;
+        uStake.totalEarning += _rewards;
         // Transfer USDT rewards to user
         TransferHelper.safeTransfer(address(usdtToken), msg.sender, _rewards);
 

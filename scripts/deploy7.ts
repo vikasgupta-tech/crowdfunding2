@@ -90,7 +90,7 @@ async function main() {
   //   await swap.getAddress()
   // );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0x9953c3C080F7A6AC70D257e9e254e25092f8c55B"
+    "0x32F352802270C6E6890fAcA70E339bB8Fdd9A38F"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -102,10 +102,10 @@ async function main() {
 
   //****************Deploy INVESTOR PANEL PROXY CONTRACT ******************************//
 
-  //   proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
-  proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-    "0x306baa855689E8F809Bb01Cd87a182E79EFeCE88"
-  );
+    proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+  // proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
+  //   "0x306baa855689E8F809Bb01Cd87a182E79EFeCE88"
+  // );
   let investProxy = await proxy.waitForDeployment();
   await sleep(5000);
   let investorProxyContractNumber = await (
@@ -117,19 +117,19 @@ async function main() {
 
 //   //Upgrade investor contract
 
-//   await sleep(5000);
-//   const InitializeData =
-//     new InvestorPanel2__factory().interface.encodeFunctionData("initialize", [
-//       await usdt.getAddress(), //Usdt address
-//       await centralRegistry.getAddress(), //central registery adddress
-//       await owner.getAddress(),
-//     ]);
-//   await sleep(5000);
-//   // console.log("InitializeData1", InitializeData1);
-//   // await proxy.upgradeTo(await basicSusuFundFactory.getAddress());
-//   await proxy.upgradeToAndCall(await investor.getAddress(), InitializeData);
+  await sleep(5000);
+  const InitializeData =
+    new InvestorPanel2__factory().interface.encodeFunctionData("initialize", [
+      await usdt.getAddress(), //Usdt address
+      await centralRegistry.getAddress(), //central registery adddress
+      await owner.getAddress(),
+    ]);
+  await sleep(5000);
+  // console.log("InitializeData1", InitializeData1);
+  // await proxy.upgradeTo(await basicSusuFundFactory.getAddress());
+  await proxy.upgradeToAndCall(await investor.getAddress(), InitializeData);
 
-//   console.log("upgrade done in investor proxy");
+  console.log("upgrade done in investor proxy");
 
   investorProxyContract = await new InvestorPanel2__factory(owner).attach(
     await proxy.getAddress()
@@ -141,10 +141,10 @@ async function main() {
   console.log("investor Contract:", await investorProxyContract.getAddress());
   console.log("investor blocknumber");
 
-//   await investorProxyContract.setFacotryContract(
-//     "0x3eB500214E2bc64F9C83E68B00e9C9D4D460D493"
-//   );
-//   console.log("set factory contract");
+  await investorProxyContract.setFacotryContract(
+    "0x1ED9dBb934B184017eaD609C5Ef97170822Af85e"
+  );
+  console.log("set factory contract");
 
   //Lets provide allownences to the investor contract
 
@@ -217,6 +217,6 @@ var extractAbi = async () => {
     console.error(error);
     process.exit(1);
   });
-//npx hardhat run --network testnet scripts/deploy.ts
+//npx hardhat run --network testnet scripts/deploy7.ts
 
-//npx hardhat run --network polygonAmoy scripts/deploy.ts
+//npx hardhat run --network polygonAmoy scripts/deploy7.ts
