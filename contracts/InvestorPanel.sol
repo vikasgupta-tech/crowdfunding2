@@ -357,3 +357,10 @@ contract InvestorPanel is
         return hasRole(DEFAULT_ADMIN_ROLE, account);
     }
 }
+
+
+
+/**
+
+
+ ****/

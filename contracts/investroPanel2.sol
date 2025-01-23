@@ -26,15 +26,15 @@ contract InvestorPanel2 is
     ITOKEN20 public usdtToken;
     mapping(bytes => bool) public isRewardClaim;
     mapping(address => uint256) public userPendingReward;
+    mapping(address => uint8) public userStakeLimit;
 
-    address user2;
     // Struct to store staking information
     struct UserStake {
-        uint256 totalStaked; //staked
-        uint256 userSNot; //s0
-        uint256 previousRewards; //pending
+        uint256 totalStaked;
+        uint256 previousRewards;
         uint256 totalEarning;
         uint128 rewardEligibleCycle;
+        uint128 lastStakeOrClaimCycle;
         uint128[] unStakingCycle;
         mapping(uint128 => uint256) rewardEligibleCycleAmount;
         mapping(uint128 => uint256) unStakingCycleAmount;
@@ -50,9 +50,11 @@ contract InvestorPanel2 is
 
     uint128 public currentCycle;
 
+    uint8 public stakeLimit;
     uint64 public FIRST_CYCLE_DELAY;
     uint64 public CYCLE_DURATION;
     uint64 public firstCycleStartTime;
+
     uint256 rewardPerCycle; //s
     bytes32 public ADMIN_ROLE;
 
@@ -67,6 +69,7 @@ contract InvestorPanel2 is
     constructor() {
         _disableInitializers();
     }
+
     function initialize(
         address _usdtToken,
         address _centralRegistry,
@@ -77,9 +80,10 @@ contract InvestorPanel2 is
         _grantRole(DEFAULT_ADMIN_ROLE, _owner);
         usdtToken = ITOKEN20(_usdtToken);
         centralRegistry = CentralRegistry(_centralRegistry);
-        FIRST_CYCLE_DELAY = 10 minutes;
-        CYCLE_DURATION = 20 minutes;
+        FIRST_CYCLE_DELAY = 5 minutes;
+        CYCLE_DURATION = 0 minutes;
         firstCycleStartTime = uint64(block.timestamp + FIRST_CYCLE_DELAY);
+        stakeLimit = 5;
     }
 
     function _createFirstCycle() internal {
@@ -96,53 +100,46 @@ contract InvestorPanel2 is
         );
     }
 
-    function createNextCycle() public {
+    function _createNextCycle() internal {
         currentCycle++;
-        StakingCycle storage newCycle = stakingCyclesMapping[currentCycle];
-        StakingCycle storage previousCycle = stakingCyclesMapping[
+
+        StakingCycle storage _newCycle = stakingCyclesMapping[currentCycle];
+        StakingCycle storage _previousCycle = stakingCyclesMapping[
             currentCycle - 1
         ];
 
         require(
-            block.timestamp >= previousCycle.endDate,
+            block.timestamp >= _previousCycle.endDate,
             "Cycle has not ended."
         );
-        newCycle.startDate = previousCycle.endDate;
-        newCycle.endDate = uint64(
-            uint256(previousCycle.endDate) + CYCLE_DURATION
+
+        _newCycle.startDate = _previousCycle.endDate;
+        _newCycle.endDate = uint64(
+            uint256(_previousCycle.endDate) + CYCLE_DURATION
         );
 
-        newCycle.totalStaked += previousCycle.totalStaked;
+        _newCycle.totalStaked += _previousCycle.totalStaked;
 
-        if (previousCycle.totalStaked == 0) {
+        if (_previousCycle.totalStaked == 0) {
             TransferHelper.safeApprove(
-                address(basicSusuFundFactory.susumiPlusToken()),
+                address(usdtToken),
                 basicSusuFundFactory.operationsWallet(),
-                previousCycle.cycleTotalRewards
+                _previousCycle.cycleTotalRewards
             );
-            if (newCycle.totalStaked > 0) {
-                rewardPerCycle =
-                    rewardPerCycle +
-                    ((newCycle.cycleTotalRewards *
-                        10 **
-                            basicSusuFundFactory.susumiPlusToken().decimals()) /
-                        (newCycle.totalStaked));
-            }
         } else {
-            rewardPerCycle =
-                rewardPerCycle +
-                ((previousCycle.cycleTotalRewards *
+            rewardPerCycle +=
+                (_previousCycle.cycleTotalRewards *
                     10 ** basicSusuFundFactory.susumiPlusToken().decimals()) /
-                    (previousCycle.totalStaked));
+                _previousCycle.totalStaked;
 
             cycleToCyclePerShareMapping[currentCycle] = rewardPerCycle;
         }
 
         emit Cycle(
-            newCycle.totalStaked,
+            _newCycle.totalStaked,
             currentCycle,
-            newCycle.startDate,
-            newCycle.endDate
+            _newCycle.startDate,
+            _newCycle.endDate
         );
     }
 
@@ -166,72 +163,74 @@ contract InvestorPanel2 is
 
     // Chainlink Keeper performUpkeep function
     function performUpkeep(bytes calldata /* performData */) external override {
-        StakingCycle storage currentCycleInfo = stakingCyclesMapping[
+        StakingCycle memory currentCycleInfo = stakingCyclesMapping[
             currentCycle
         ];
-
+        require(block.timestamp>=firstCycleStartTime,"Buffer time still in progress");
         require(
             block.timestamp >= currentCycleInfo.endDate,
             "Current cycle still in progress."
         );
+
         if (block.timestamp >= firstCycleStartTime && currentCycle == 0)
             _createFirstCycle();
-        else createNextCycle();
+        else _createNextCycle();
     }
 
     function stake(uint256 _amount, uint128 _noOfCycle) external nonReentrant {
-        address _user = msg.sender;
         uint128 _unStakingCycle;
-        uint128 _rewardEligibilityCycle;
         require(_amount > 0, "Amount must be greater than 0");
+        console.log(" userStakeLimit[msg.sender]", userStakeLimit[msg.sender]);
+        require(userStakeLimit[msg.sender] < stakeLimit, "Stake limit reached");
+        userStakeLimit[msg.sender]++;
 
         require(
-            basicSusuFundFactory.susumiPlusToken().balanceOf(_user) >= _amount,
+            basicSusuFundFactory.susumiPlusToken().balanceOf(msg.sender) >=
+                _amount,
             "User doesn't has enough balances."
         );
         require(
             basicSusuFundFactory.susumiPlusToken().allowance(
-                _user,
+                msg.sender,
                 address(this)
             ) >= _amount,
             "Allowance provided is low."
         );
         require(_noOfCycle > 0, "Number of cycles must be greater than zero");
 
-        UserStake storage uStake = userStakeMapping[_user];
+        UserStake storage uStake = userStakeMapping[msg.sender];
 
         if (uStake.totalStaked > 0) {
-            console.log("seconde staked ----------------");
-            uStake.previousRewards += calculateTokenRewards(msg.sender);
-            console.log("seconde staked ----------------");
+            uStake.previousRewards += _calculateRewards(
+                uStake.lastStakeOrClaimCycle,
+                currentCycle,
+                uStake.totalStaked
+            );
         }
-        // else uStake.userSNot = cycleToCyclePerShareMapping[currentCycle];
-        //User stakes always goes to next cycle
         stakingCyclesMapping[currentCycle + 1].totalStaked += _amount;
-        _unStakingCycle = (currentCycle + _noOfCycle + 1);
-        _rewardEligibilityCycle = currentCycle + 1;
+        _unStakingCycle = currentCycle + _noOfCycle + 1;
 
         uStake.totalStaked += _amount;
-        uStake.rewardEligibleCycle = _rewardEligibilityCycle;
-        uStake.rewardEligibleCycleAmount[_rewardEligibilityCycle] += _amount;
+        uStake.lastStakeOrClaimCycle = currentCycle;
+        uStake.rewardEligibleCycle = currentCycle + 1;
+        uStake.rewardEligibleCycleAmount[currentCycle + 1] += _amount;
+
         uStake.unStakingCycle.push(_unStakingCycle);
-        uStake.unStakingCycleAmount[_unStakingCycle] = _amount;
-        uStake.userSNot = rewardPerCycle;
+        uStake.unStakingCycleAmount[_unStakingCycle] += _amount;
 
         TransferHelper.safeTransferFrom(
             address(basicSusuFundFactory.susumiPlusToken()),
-            _user,
+            msg.sender,
             address(this),
             _amount
         );
 
-        console.log("tootalStaked", uStake.totalStaked);
         emit Staked(
-            _user,
+            msg.sender,
             _amount,
             uStake.totalStaked,
             _unStakingCycle,
-            _rewardEligibilityCycle
+            currentCycle + 1
         );
     }
 
@@ -239,21 +238,27 @@ contract InvestorPanel2 is
         address _user = msg.sender;
         uint256 _eligibleUnStakeAmount;
         UserStake storage uStake = userStakeMapping[_user];
-        require(uStake.totalStaked > 0, "You are't active user");
+        require(uStake.totalStaked > 0, "You are't an active user");
         require(
             _amount <= uStake.totalStaked,
             "Unstake amount exceeds total staked amount"
         );
 
         _eligibleUnStakeAmount = calculateEligibleUnstakeAmount(_user);
-        console.log("_eligibleUnStakeAmount", _eligibleUnStakeAmount);
+
         require(
             _amount <= _eligibleUnStakeAmount,
             "Insufficient eligible amount for unstaking"
         );
+        console.log("_eligibleUnStakeAmount", _eligibleUnStakeAmount);
+        console.log("uStake.totalStaked", uStake.totalStaked);
+
+        _eligibleAmountUpdate(msg.sender, _amount);
+
         uStake.previousRewards += calculateTokenRewards(msg.sender);
+        console.log("2222222222222222222");
         uStake.totalStaked -= _amount;
-        uStake.userSNot = rewardPerCycle;
+        uStake.lastStakeOrClaimCycle = currentCycle;
         stakingCyclesMapping[currentCycle].totalStaked -= _amount;
 
         TransferHelper.safeTransfer(
@@ -269,51 +274,69 @@ contract InvestorPanel2 is
         address _user
     ) public view returns (uint256) {
         UserStake storage uStake = userStakeMapping[_user];
-        uint256 _nonEligibleUnStakeAmount;
+        uint256 _eligibleUnStakeAmount;
         if (uStake.totalStaked == 0) return 0;
 
         for (uint64 i = 0; i < uStake.unStakingCycle.length; i++) {
-            if (currentCycle < uStake.unStakingCycle[i]) {
-                _nonEligibleUnStakeAmount += uStake.unStakingCycleAmount[
+            if (currentCycle >= uStake.unStakingCycle[i]) {
+                _eligibleUnStakeAmount += uStake.unStakingCycleAmount[
                     uStake.unStakingCycle[i]
                 ];
             }
         }
 
-        return uStake.totalStaked - _nonEligibleUnStakeAmount;
+        return _eligibleUnStakeAmount;
     }
 
-    function getUnstakeAmountPendingRewardsTotalEarning(
-        address _user
-    )
-        external
-        view
-        returns (
-            uint256 totalEarning,
-            uint256 previousRewards,
-            uint256 eligibleUnstakeAmount
-        )
-    {
+    function _eligibleAmountUpdate(address _user, uint256 _amount) internal {
         UserStake storage uStake = userStakeMapping[_user];
-        return (
-            uStake.totalEarning,
-            uStake.previousRewards,
-            calculateEligibleUnstakeAmount(_user)
-        );
+
+        uint256 _eligibleAmount;
+        uint256 i = 0;
+
+        while (i < uStake.unStakingCycle.length) {
+            uint128 currentKey = uStake.unStakingCycle[i];
+            uint256 currentValue = uStake.unStakingCycleAmount[currentKey];
+
+            // Skip if value is zero
+            if (currentValue == 0) {
+                i++;
+                continue;
+            }
+
+            // Check if the current key is within the cycle
+            if (currentKey <= currentCycle) {
+                if (_amount >= currentValue) {
+                    _eligibleAmount += currentValue;
+                    _amount -= currentValue;
+                    uStake.unStakingCycleAmount[currentKey] = 0;
+
+                    uStake.unStakingCycle[i] = uStake.unStakingCycle[
+                        uStake.unStakingCycle.length - 1
+                    ];
+                    uStake.unStakingCycle.pop();
+                } else {
+                    _eligibleAmount += _amount;
+                    uStake.unStakingCycleAmount[currentKey] -= _amount;
+                    break;
+                }
+            } else {
+                i++;
+            }
+        }
     }
 
     function claimRewards() external nonReentrant {
-        address _user = msg.sender;
-        UserStake storage uStake = userStakeMapping[_user];
+        UserStake storage uStake = userStakeMapping[msg.sender];
         require(uStake.totalStaked > 0, "You aren't an active user");
 
-        uint256 _rewards = calculateTokenRewards(_user);
+        uint256 _rewards = calculateTokenRewards(msg.sender);
         require(_rewards > 0, "No rewards to claim.");
-        console.log("_rewards", _rewards);
-        uStake.userSNot = rewardPerCycle;
+
         uStake.previousRewards = 0;
+        uStake.lastStakeOrClaimCycle = currentCycle;
+        uStake.rewardEligibleCycle = currentCycle;
         uStake.totalEarning += _rewards;
-        // Transfer USDT rewards to user
         TransferHelper.safeTransfer(address(usdtToken), msg.sender, _rewards);
 
         emit RewardClaimed(msg.sender, (currentCycle - 1), _rewards);
@@ -346,7 +369,7 @@ contract InvestorPanel2 is
             address(this),
             _rewardAmount
         );
-        // console.log("earningRewardsInCycles --------->", _rewardAmount);
+
         emit EarningRewards(_rewardAmount, currentCycle, _fundType, fundId);
     }
 
@@ -354,38 +377,84 @@ contract InvestorPanel2 is
         address _user
     ) public view returns (uint256) {
         UserStake storage uStake = userStakeMapping[_user];
-        uint128 _userRewardEligibleCycle = uStake.rewardEligibleCycle;
-        uint256 _userTotalStake;
-        uint256 _userSNot;
 
-        // if (userStakeMapping[_user].totalStaked > 0) {
-        //     // if (uStake.isFirstTime) {
-        //     //     _userSNot = cycleToCyclePerShareMapping[
-        //     //         uStake.firstEligibleCycle
-        //     //     ];
-        //     // } else {
-        //     //     _userSNot = cycleToCyclePerShareMapping[uStake.lastClaimCycle];
-        //     // }
-        // } else {
-        //     return 0;
-        // }
+        if (
+            uStake.totalStaked == 0 ||
+            currentCycle <= 1 ||
+            uStake.lastStakeOrClaimCycle == currentCycle
+        ) return 0;
 
-        _userSNot = uStake.userSNot;
+        console.log("hel00000000000");
+        uint256 _previousRewards;
+        if (
+            currentCycle > 2 &&
+            uStake.lastStakeOrClaimCycle != uStake.rewardEligibleCycle
+        ) {
+            // console.log("uStake.totalStaked", uStake.totalStaked);
+            // console.log(
+            //     " uStake.rewardEligibleCycleAmount[currentCycle]",
+            //     uStake.rewardEligibleCycleAmount[currentCycle]
+            // );
+            // console.log(
+            //     "uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]",
+            //     uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
+            // );
+            uint256 _lastCycleStake = uStake.totalStaked -
+                uStake.rewardEligibleCycleAmount[currentCycle] -
+                uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle];
 
-        //If current cycle 0,1 or user staked 0 then rewards will be 0
-        if (uStake.totalStaked == 0 || currentCycle <= 1) return 0;
+            _previousRewards = _calculateRewards(
+                uStake.lastStakeOrClaimCycle,
+                currentCycle - 1,
+                _lastCycleStake
+            );
+        }
 
-        if (_userRewardEligibleCycle <= (currentCycle - 1))
-            _userTotalStake = uStake.totalStaked;
-        else
-            _userTotalStake =
-                uStake.totalStaked -
-                uStake.rewardEligibleCycleAmount[_userRewardEligibleCycle];
         uint256 _rewards = uStake.previousRewards +
-            ((_userTotalStake * (rewardPerCycle - _userSNot)) /
-                10 ** basicSusuFundFactory.susumiPlusToken().decimals());
+            _previousRewards +
+            _calculateRewards(
+                currentCycle - 1,
+                currentCycle,
+                uStake.totalStaked -
+                    uStake.rewardEligibleCycleAmount[currentCycle]
+            );
 
         return _rewards;
+    }
+
+    function _calculateRewards(
+        uint128 _firstCycleToConsider,
+        uint128 _lastCycleToConsider,
+        uint256 _userTotalStake
+    ) internal view returns (uint256) {
+        uint256 _rewardsLast = cycleToCyclePerShareMapping[
+            _lastCycleToConsider
+        ];
+        uint256 _rewardsFirst = cycleToCyclePerShareMapping[
+            _firstCycleToConsider
+        ];
+
+        return ((_userTotalStake * (_rewardsLast - _rewardsFirst)) /
+            10 ** basicSusuFundFactory.susumiPlusToken().decimals());
+    }
+
+    function getUnstakeAmountPendingRewardsTotalEarning(
+        address _user
+    )
+        external
+        view
+        returns (
+            uint256 totalEarning,
+            uint256 previousRewards,
+            uint256 eligibleUnstakeAmount
+        )
+    {
+        UserStake storage uStake = userStakeMapping[_user];
+        return (
+            uStake.totalEarning,
+            calculateTokenRewards(_user),
+            calculateEligibleUnstakeAmount(_user)
+        );
     }
 
     function getCurrentCycleInfo() external view returns (StakingCycle memory) {
