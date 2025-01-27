@@ -438,7 +438,6 @@ contract BasicSusuFundFactory is
     function checkAllowanceAndBalance(uint256 _initialStake) internal view {
         address _fundCreator = msg.sender;
 
-
         require(
             susumiPlusToken.allowance(_fundCreator, address(this)) >=
                 _initialStake,

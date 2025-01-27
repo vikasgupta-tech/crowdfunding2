@@ -5,8 +5,8 @@ import {
   SusumiPlusToken__factory,
   BasicSusuFundFactory,
   BasicSusuFundFactory__factory,
-  InvestorPanel2,
-  InvestorPanel2__factory,
+  InvestorPanel,
+  InvestorPanel__factory,
   BasicSusuFund,
   BasicSusuFund__factory,
   OwnedUpgradeabilityProxy,
@@ -29,8 +29,8 @@ let susumiPlusToken: SusumiPlusToken;
 let basicSusuFundFactory: BasicSusuFundFactory;
 let proxy: OwnedUpgradeabilityProxy;
 let proxy2: OwnedUpgradeabilityProxy;
-let investorProxyContract: InvestorPanel2;
-let investor: InvestorPanel2;
+let investorProxyContract: InvestorPanel;
+let investor: InvestorPanel;
 let basicSusuFund: BasicSusuFund;
 let swap: Swapping;
 let usdt: TOKEN;
@@ -144,8 +144,8 @@ async function main() {
 
   // console.log("upgrade done in investor proxy");
 
-  investorProxyContract = await new InvestorPanel2__factory(owner).attach(
-    "0xFa1E6285acf819e0EB0035586F00b1ADE469Cf88"
+  investorProxyContract = await new InvestorPanel__factory(owner).attach(
+    "0x5E4Eb6b7F8DED15BA8cfDe57ad9Dc24f365B62A1"
   );
 
   //********************Deploy SUSUMI PLUS Token ***************************8
@@ -155,7 +155,7 @@ async function main() {
   //   await swap.getAddress()
   // );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0x4e4D0250DaB69eaaA4f925dc633773AF21c67958"
+    "0x5b98eDcaCef214133f8850FbaC3e5C502a3D5340"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
@@ -167,7 +167,7 @@ async function main() {
 
   //*****************Deploy basicsusufund contract ****************************
   basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-    "0xE30336055C869625b1ADc61f03D76E339CA2bB69"
+    "0x429709b54F319466f761CA765189E2d0B942c17A"
   );
   // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();
@@ -177,7 +177,7 @@ async function main() {
   //Deploy proxy contract of facotry contract
   // proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-    "0x4cc2D8DBD7FcE13652E52320877e1Fe45D963366"
+    "0x53121DC5EE9A1B4B18445257633Bbb596218C81b"
   );
   let proxyContract = await proxy.waitForDeployment();
   await sleep(5000);
