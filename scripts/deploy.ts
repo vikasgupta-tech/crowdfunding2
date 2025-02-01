@@ -74,7 +74,7 @@ async function main() {
 
   //***************Deploy swappping contract ***************************** */
   swap = await new Swapping__factory(owner).attach(
-    "0xA7D4222989C77601535c50E8D0145f3c2A13D025"
+    "0x00bAbE2DE55B85300D60e4308E2dbbb1c8DFcA31"
   );
   // swap = await new Swapping__factory(owner).deploy();
   let swapContract = await swap.waitForDeployment();
@@ -99,10 +99,10 @@ async function main() {
   console.log("centralRegistry blocknumber", blockNumber1?.toString());
 
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  investor = await new InvestorPanel__factory(owner).deploy();
-  // investor = await new InvestorPanel2__factory(owner).attach(
-  //   "0x36c80DE62d8e64110a7FBA0EA2deF1634b0af098"
-  // );
+  // investor = await new InvestorPanel__factory(owner).deploy();
+  investor = await new InvestorPanel__factory(owner).attach(
+    "0x70B8adbE5cdadA17a0F0Ff6CE2E7A62B3Ca30a15"
+  );
   let contract4 = await investor.deploymentTransaction();
 
   // let blockNumber4 = await(

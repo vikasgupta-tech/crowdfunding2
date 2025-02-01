@@ -136,6 +136,8 @@ contract InvestorPanel is
 
             cycleToCyclePerShareMapping[currentCycle] = rewardPerCycle;
         }
+
+       
         totalRewardsDistributed += _previousCycle.cycleTotalRewards;
         emit Cycle(
             _newCycle.totalStaked,
@@ -186,7 +188,7 @@ contract InvestorPanel is
     function stake(uint256 _amount, uint128 _noOfCycle) external {
         uint128 _unStakingCycle;
         require(_amount > 0, "Amount must be greater than 0");
-        console.log(" userStakeLimit[msg.sender]", userStakeLimit[msg.sender]);
+       
         require(userStakeLimit[msg.sender] < stakeLimit, "Stake limit reached");
         userStakeLimit[msg.sender]++;
 
@@ -212,6 +214,8 @@ contract InvestorPanel is
                 currentCycle,
                 uStake.totalStaked
             );
+
+          
         }
         stakingCyclesMapping[currentCycle + 1].totalStaked += _amount;
         _unStakingCycle = currentCycle + _noOfCycle + 1;
@@ -254,18 +258,32 @@ contract InvestorPanel is
             _amount <= uStake.totalStaked,
             "Unstake amount exceeds total staked amount"
         );
-        
+
         _eligibleUnStakeAmount = calculateEligibleUnstakeAmount(_user);
 
         require(
             _amount <= _eligibleUnStakeAmount,
             "Insufficient eligible amount for unstaking"
         );
-        console.log("_eligibleUnStakeAmount", _eligibleUnStakeAmount);
-        console.log("uStake.totalStaked", uStake.totalStaked);
+       
 
         _eligibleAmountUpdate(msg.sender, _amount);
-        //  claimRewards(); 
+        //  claimRewards();
+        uint256 _rewards = calculateTokenRewards(msg.sender);
+        if (_rewards > 0) {
+            uStake.previousRewards = 0;
+            uStake.lastStakeOrClaimCycle = currentCycle;
+            uStake.rewardEligibleCycle = currentCycle;
+            uStake.totalEarning += _rewards;
+            TransferHelper.safeTransfer(
+                address(usdtToken),
+                msg.sender,
+                _rewards
+            );
+
+            emit RewardClaimed(msg.sender, (currentCycle - 1), _rewards);
+        }
+
         uStake.previousRewards += calculateTokenRewards(msg.sender);
         uStake.totalStaked -= _amount;
         uStake.lastStakeOrClaimCycle = currentCycle;
@@ -338,13 +356,13 @@ contract InvestorPanel is
         }
     }
 
-    function claimRewards()  public nonReentrant  {
+    function claimRewards() public nonReentrant {
         UserStake storage uStake = userStakeMapping[msg.sender];
         require(uStake.totalStaked > 0, "You aren't an active user");
 
         uint256 _rewards = calculateTokenRewards(msg.sender);
         require(_rewards > 0, "No rewards to claim.");
-        console.log("claim----------------->");
+       
         uStake.previousRewards = 0;
         uStake.lastStakeOrClaimCycle = currentCycle;
         uStake.rewardEligibleCycle = currentCycle;
@@ -375,6 +393,8 @@ contract InvestorPanel is
 
         stakingCyclesMapping[_currentCycle].cycleTotalRewards += _rewardAmount;
 
+       
+        
         TransferHelper.safeTransferFrom(
             address(usdtToken),
             msg.sender,
@@ -407,37 +427,40 @@ contract InvestorPanel is
             currentCycle > 2 &&
             uStake.lastStakeOrClaimCycle != uStake.rewardEligibleCycle
         ) {
-            console.log(
-                "Values:::",
-                uStake.totalStaked,
-                uStake.rewardEligibleCycleAmount[currentCycle],
-                uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
-            );
+            // console.log(
+            //     "Values:::",
+            //     uStake.totalStaked,
+            //     uStake.rewardEligibleCycleAmount[currentCycle],
+            //     uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
+            // );
             uint256 _lastCycleStake = uStake.totalStaked -
                 uStake.rewardEligibleCycleAmount[currentCycle];
-            console.log("_lastCycleStake", _lastCycleStake);
+            // console.log("_lastCycleStake", _lastCycleStake);
+            // console.log(
+            //     "dddddddddddddddddddd",
+            //     uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
+            // );
+            // console.log(
+            //     "current cycel",
+            //     currentCycle,
+            //     uStake.rewardEligibleCycle
+            // );
             console.log(
-                "dddddddddddddddddddd",
+                "dddddddddd",
+                _lastCycleStake,
                 uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
             );
-            console.log(
-                "current cycel",
-                currentCycle,
-                uStake.rewardEligibleCycle
-            );
-
             if (currentCycle > uStake.rewardEligibleCycle)
                 _lastCycleStake -= uStake.rewardEligibleCycleAmount[
                     uStake.rewardEligibleCycle
                 ];
-            console.log("99999999999999999999999999999");
             _previousRewards = _calculateRewards(
                 uStake.lastStakeOrClaimCycle,
                 uStake.rewardEligibleCycle,
                 _lastCycleStake
             );
         }
-       
+
         uint256 _rewards = uStake.previousRewards +
             _previousRewards +
             _calculateRewards(
@@ -455,13 +478,13 @@ contract InvestorPanel is
         uint128 _lastCycleToConsider,
         uint256 _userTotalStake
     ) internal view returns (uint256) {
-        uint256 _rewardsLast = cycleToCyclePerShareMapping[
-            _lastCycleToConsider
-        ];
         uint256 _rewardsFirst = cycleToCyclePerShareMapping[
             _firstCycleToConsider
         ];
-
+        uint256 _rewardsLast = cycleToCyclePerShareMapping[
+            _lastCycleToConsider
+        ];
+     
         return ((_userTotalStake * (_rewardsLast - _rewardsFirst)) /
             10 ** basicSusuFundFactory.susumiPlusToken().decimals());
     }
@@ -478,15 +501,7 @@ contract InvestorPanel is
         )
     {
         UserStake storage uStake = userStakeMapping[_user];
-        console.log("uStake.totalEarning", uStake.totalEarning);
-        console.log(
-            " calculateEligibleUnstakeAmount(_user)",
-            calculateEligibleUnstakeAmount(_user)
-        );
-        console.log(
-            "calculateTokenRewards(_user)",
-            calculateTokenRewards(_user)
-        );
+      
         return (
             uStake.totalEarning,
             calculateTokenRewards(_user),
