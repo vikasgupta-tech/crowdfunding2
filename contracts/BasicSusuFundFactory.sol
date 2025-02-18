@@ -16,6 +16,8 @@ import "./libraries/BasicSusuFundLib.sol";
 import "./libraries/TransferHelper.sol";
 import "./SusumiPlusToken.sol";
 
+import "./SusumiNFT.sol";
+
 import "hardhat/console.sol";
 
 contract BasicSusuFundFactory is
@@ -32,6 +34,7 @@ contract BasicSusuFundFactory is
     // using BasicSusuFundLib for BasicSusuFundLib.BasicSusuFundInfo;
     SusumiPlusToken public susumiPlusToken;
     CentralRegistry public centralRegistry;
+    SusumiNFT public susumiNFT;
     address public burnAddress;
     address public investorPanel;
     address public operationsWallet;
@@ -77,12 +80,12 @@ contract BasicSusuFundFactory is
         uint64 _platformFeePercentage = 830;
         // bool _isNftRequired = true;
         // bool _isEnable = true;
-        signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
+        // signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
         burnAddress = 0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4;
         investorPanel = _investorPanel;
-        operationsWallet = 0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4;
-        gasTankWallet = 0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4;
-        reserveWallet = 0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4;
+        operationsWallet = 0x02F366B664Ad02Ee29Ad9AD39a2384223B82F280;
+        gasTankWallet = 0x56c63dE19799ba91D4F93D485e4B9cE1A2C1254D;
+        reserveWallet = 0xFa400bb0759eCc6AC21a25d46EF97EF5655B84f0;
         usdtToOracle = OracleWrapper(
             0x3aC23DcB4eCfcBd24579e1f34542524d0E4eDeA8
         );
@@ -143,14 +146,7 @@ contract BasicSusuFundFactory is
             );
 
         checkAllowanceAndBalance(_extraSusuTokenToStakeFromWallets);
-        // console.log(
-        //     "_updatedSusuTokenAllocated-----",
-        //     _updatedSusuTokenAllocated
-        // );
-        // console.log(
-        //     ",_totalSusuTokenStakeInFund.-----",
-        //     _totalSusuTokenStakeInFund
-        // );
+
         IBasicSusuFund.BasicSusuFundInfo memory details;
         details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
         details.referencePrice = susumiPlusToken.price();
@@ -185,6 +181,69 @@ contract BasicSusuFundFactory is
             (_totalSusuTokenStakeInFund - _extraSusuTokenToStakeFromWallets)
         );
 
+        if (
+            bytes(_createFundDetails.basicSusuFundAddress.nftMetadata())
+                .length != 0
+        ) {
+            uint8 _previousFundDistributor = _createFundDetails
+                .basicSusuFundAddress
+                .totalDistributer();
+
+            if (
+                keccak256(
+                    abi.encodePacked(
+                        _createFundDetails.basicSusuFundAddress.nftMetadata()
+                    )
+                ) ==
+                keccak256(abi.encodePacked(_createFundDetails.nftMetadata)) &&
+                _previousFundDistributor >= 1 &&
+                _previousFundDistributor <= 4
+            ) {
+                uint8 _id = _createFundDetails.basicSusuFundAddress.nftRank();
+                for (uint8 i = 0; i < _previousFundDistributor; i++) {
+                    //Add previos fund owner
+                    BasicSusuFund(newFund).addRoyaltyDistributor(
+                        _createFundDetails
+                            .basicSusuFundAddress
+                            .royaltiesDistributors(i),
+                        _id,
+                        _previousFundDistributor
+                    );
+                }
+                //Add latest owner
+                BasicSusuFund(newFund).addRoyaltyDistributor(
+                    msg.sender,
+                    _id,
+                    _previousFundDistributor
+                );
+            }
+        }
+        //Donator try to create susu funds
+        if (
+            bytes(_createFundDetails.basicSusuFundAddress.nftMetadata())
+                .length ==
+            0 &&
+            bytes(_createFundDetails.nftMetadata).length != 0
+        ) {
+            uint8 _id = _createFundDetails.nftId;
+            require(
+                susumiNFT.balanceOf(msg.sender, _id) > 0,
+                "User does't have Nfts"
+            );
+            require(
+                susumiNFT.isApprovedForAll(msg.sender, address(this)),
+                "Please approve NFT transfer first"
+            );
+            uint64 userBalances = uint64(susumiNFT.balanceOf(msg.sender, _id));
+            susumiNFT.safeTransferFrom(
+                msg.sender,
+                newFund,
+                _id,
+                userBalances,
+                "0x"
+            );
+            BasicSusuFund(newFund).addRoyaltyDistributor(msg.sender, _id, 0);
+        }
         centralRegistry.whitelistContract(fundType, address(newFund));
 
         latestFundCreated[msg.sender] = address(newFund);
@@ -233,6 +292,7 @@ contract BasicSusuFundFactory is
     function createSusuFund(
         BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails
     ) external nonReentrant returns (address newFund) {
+        uint8 _id = _createFundDetails.nftId;
         address _fundCreator = msg.sender;
         uint256 _initialStake;
 
@@ -268,6 +328,29 @@ contract BasicSusuFundFactory is
 
         newFund = Clones.clone(masterBasicSusuFund);
         IBasicSusuFund(newFund).initialize(address(USDT), details);
+
+        if (bytes(_createFundDetails.nftMetadata).length != 0) {
+            require(
+                susumiNFT.balanceOf(_fundCreator, _id) > 0,
+                "User does't have Nfts"
+            );
+            uint64 userBalances = uint64(
+                susumiNFT.balanceOf(_fundCreator, _id)
+            );
+            require(
+                susumiNFT.isApprovedForAll(msg.sender, address(this)),
+                "Please approve NFT transfer first"
+            );
+
+            susumiNFT.safeTransferFrom(
+                _fundCreator,
+                address(newFund),
+                _id,
+                userBalances,
+                "0x"
+            );
+            BasicSusuFund(newFund).addRoyaltyDistributor(_fundCreator, _id, 0);
+        }
 
         centralRegistry.whitelistContract(fundType, address(newFund));
 
@@ -464,6 +547,10 @@ contract BasicSusuFundFactory is
     function oracleUsdtToUsdPrice() public view returns (uint256) {
         // return usdtToOracle.latestAnswer();
         return 10 ** 8;
+    }
+
+    function getSusumiTokenPrice() external view returns (uint256) {
+        return susumiPlusToken.price();
     }
 
     function getBalancesSusuPlusTokenInFund(
@@ -844,6 +931,12 @@ contract BasicSusuFundFactory is
         address _masterBasicSusuFund
     ) external onlyRole(ADMIN_ROLE) {
         masterBasicSusuFund = _masterBasicSusuFund;
+    }
+
+    function updateSusumiNftAddress(
+        address _susumiNFT
+    ) external onlyRole(ADMIN_ROLE) {
+        susumiNFT = SusumiNFT(_susumiNFT);
     }
 
     function updateCentralRegistryAddress(

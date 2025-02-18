@@ -5,21 +5,31 @@ pragma solidity =0.8.21;
 // import "@openzeppelin/contracts/access/Ownable.sol";
 // import "./interface/IERC20.sol";
 
+import "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
+import "@openzeppelin/contracts/token/ERC1155/IERC1155Receiver.sol";
+
 import "./BasicSusuFundFactory.sol";
 
 import "./SusumiPlusToken.sol";
 import "./CentralRegistry.sol";
+
+import "./InvestorPanel.sol";
+
+import "./SusumiNFT.sol";
 import "./libraries/BasicSusuFundLib.sol";
 import "./libraries/TransferHelper.sol";
 import "./libraries/UtilityHelper.sol";
 import {UtilityHelper} from "./libraries/UtilityHelper.sol";
 import "./interface/IBasicSusuFund.sol";
 
-import "./InvestorPanel.sol";
-
 import "hardhat/console.sol";
 
-contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
+contract BasicSusuFund is
+    ERC1155Holder,
+    Ownable,
+    IBasicSusuFund,
+    ReentrancyGuard
+{
     using BasicSusuFundLib for BasicSusuFundLib.BasicSusuFundInfo;
     using BasicSusuFundLib for BasicSusuFundLib.VestingSchedule;
     using BasicSusuFundLib for BasicSusuFundLib.donor;
@@ -30,7 +40,7 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
 
     ITOKEN20 public USDT;
     address public fundCreator;
-    address public platformFeesReceiver;
+    address[] public royaltiesDistributors;
     uint256 public fundValue;
     uint256 public totalReceivedDonations;
 
@@ -49,6 +59,8 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
     uint32 public fundMatureVestingDays;
     uint32 public donatorCount;
     uint8 public fundType;
+    uint8 public nftRank;
+    uint8 public totalDistributer;
     string public nftMetadata;
     bytes public fundId;
     bool public fundMatured;
@@ -179,6 +191,7 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
             "INVALID SIGNER !"
         );
         require(!isCreatorClaimUSDTMapping[fundId], "Already claim USDT.");
+
         require(
             fundCreator == _creator,
             "Only fund creator has access to claim USDT."
@@ -200,6 +213,22 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
         );
 
         isCreatorClaimUSDT = true;
+
+        if (bytes(nftMetadata).length != 0 && totalDistributer == 1) {
+            uint64 contractNftBalances = uint64(
+                basicSusuFundFactory.susumiNFT().balanceOf(
+                    address(this),
+                    nftRank
+                )
+            );
+            basicSusuFundFactory.susumiNFT().safeTransferFrom(
+                address(this),
+                msg.sender,
+                nftRank,
+                contractNftBalances,
+                "0x"
+            );
+        }
         basicSusuFundFactory.handleCreatorClaimUSDTEvent(
             address(this),
             _creator,
@@ -217,23 +246,12 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
         uint256 _gasTankAmount = (_amount * 50) / 10000; //0.5%
         uint256 _reserveAmount = (_amount * 1000) / 10000; //10%
         uint256 _nftRoyaltyAmount = (_amount * 2200) / 10000; //22%
-        // TransferHelper.safeTransfer(
-        //     address(USDT),
-        //     basicSusuFundFactory.investorPanel(),
-        //     investorPanelAmount
-        // );
-        // console.log("investorPanelAmount ------", investorPanelAmount);
-        //      TransferHelper.safeTransfer(
-        //     address(USDT),
-        //     basicSusuFundFactory.investorPanelWallet(),
-        //     investorPanelAmount
-        // );
-       
+
         USDT.approve(
             basicSusuFundFactory.investorPanel(),
             _investorPanelAmount
         );
-       
+
         InvestorPanel(basicSusuFundFactory.investorPanel())
             .earningRewardsInCycles(
                 _investorPanelAmount,
@@ -241,12 +259,13 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
                 fundId,
                 BasicSusuFund(address(this))
             );
-        
+
         TransferHelper.safeTransfer(
             address(USDT),
             basicSusuFundFactory.operationsWallet(),
             _operationAmount
         );
+
         TransferHelper.safeTransfer(
             address(USDT),
             basicSusuFundFactory.gasTankWallet(),
@@ -271,15 +290,65 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
     }
 
     function distributeNftRoyalty(uint256 _nftRoyaltyAmount) internal {
-        if (bytes(nftMetadata).length == 0) {
+        if (
+            bytes(nftMetadata).length == 0 ||
+            totalDistributer <= 1 ||
+            totalDistributer > 4
+        ) {
             TransferHelper.safeTransfer(
                 address(USDT),
                 basicSusuFundFactory.operationsWallet(),
                 _nftRoyaltyAmount
             );
         }
-    }
 
+        uint256 operationsAmount;
+
+        if (totalDistributer == 2) {
+            uint256 distributorAmount;
+            distributorAmount = (_nftRoyaltyAmount * 2500) / 10000;
+            operationsAmount = _nftRoyaltyAmount - distributorAmount;
+            TransferHelper.safeTransfer(
+                address(USDT),
+                royaltiesDistributors[0],
+                distributorAmount
+            );
+        } else if (totalDistributer == 3) {
+            uint256 distributorAmount;
+            distributorAmount = (_nftRoyaltyAmount * 2500) / 10000;
+            operationsAmount = _nftRoyaltyAmount - distributorAmount;
+            TransferHelper.safeTransfer(
+                address(USDT),
+                royaltiesDistributors[1],
+                distributorAmount
+            );
+        } else if (totalDistributer == 4) {
+            uint256 distributorAmount1 = (_nftRoyaltyAmount * 1000) / 10000;
+            uint256 distributorAmount2 = (_nftRoyaltyAmount * 3000) / 10000;
+            operationsAmount =
+                _nftRoyaltyAmount -
+                distributorAmount1 -
+                distributorAmount2;
+
+            TransferHelper.safeTransfer(
+                address(USDT),
+                royaltiesDistributors[1],
+                distributorAmount1
+            );
+            TransferHelper.safeTransfer(
+                address(USDT),
+                royaltiesDistributors[2],
+                distributorAmount2
+            );
+        }
+
+        if (operationsAmount > 0)
+            TransferHelper.safeTransfer(
+                address(USDT),
+                basicSusuFundFactory.operationsWallet(),
+                operationsAmount
+            );
+    }
     function donatorWithdrawUSDT() external nonReentrant {
         address _donor = msg.sender;
         uint256 _expirationTime = startTime + tenor;
@@ -440,6 +509,22 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
             );
         }
 
+        if (bytes(nftMetadata).length != 0 && totalDistributer == 1) {
+            uint64 contractNftBalances = uint64(
+                basicSusuFundFactory.susumiNFT().balanceOf(
+                    address(this),
+                    nftRank
+                )
+            );
+            basicSusuFundFactory.susumiNFT().safeTransferFrom(
+                address(this),
+                msg.sender,
+                nftRank,
+                contractNftBalances,
+                "0x"
+            );
+        }
+
         basicSusuFundFactory.handleTerminatedFundEvent(
             address(this),
             _user,
@@ -571,6 +656,22 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
         );
     }
 
+    function addRoyaltyDistributor(
+        address _distributor,
+        uint8 _nftRank,
+        uint8 _previousTotalDistributor
+    ) external {
+        require(
+            msg.sender == address(basicSusuFundFactory),
+            "Only basicSusu fund factroy contract has access."
+        );
+        if (royaltiesDistributors.length == 0) {
+            totalDistributer = _previousTotalDistributor + 1;
+            nftRank = _nftRank;
+        }
+        royaltiesDistributors.push(_distributor);
+    }
+
     function BurnRewardToken() external nonReentrant {
         uint256 _contractBalnces = susumiPlusToken.balanceOf(address(this));
         require(_contractBalnces > 0, "Contract does't have enough balances.");
@@ -596,5 +697,35 @@ contract BasicSusuFund is Ownable, IBasicSusuFund, ReentrancyGuard {
             fundType,
             fundId
         );
+    }
+
+    // Correct implementation with matching data locations these function is used for to stake nft in new funds
+    function onERC1155Received(
+        address operator,
+        address from,
+        uint256 id,
+        uint256 value,
+        bytes memory data
+    ) public virtual override returns (bytes4) {
+        return this.onERC1155Received.selector;
+    }
+
+    function onERC1155BatchReceived(
+        address operator,
+        address from,
+        uint256[] memory ids,
+        uint256[] memory values,
+        bytes memory data
+    ) public virtual override returns (bytes4) {
+        return this.onERC1155BatchReceived.selector;
+    }
+
+    // Optional: Override supportsInterface if needed
+    function supportsInterface(
+        bytes4 interfaceId
+    ) public view virtual override returns (bool) {
+        return
+            interfaceId == type(IERC1155Receiver).interfaceId ||
+            super.supportsInterface(interfaceId);
     }
 }

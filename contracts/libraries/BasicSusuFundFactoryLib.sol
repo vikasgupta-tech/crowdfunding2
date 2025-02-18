@@ -6,6 +6,7 @@ library BasicSusuFundFactoryLib {
     struct CreateFundDetails {
         uint256 fundValue;
         uint32 numSlots;
+        uint8 nftId;
         string nftMetadata;
         bytes uniqueId;
         BasicSusuFund basicSusuFundAddress;

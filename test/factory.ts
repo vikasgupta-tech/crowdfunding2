@@ -46,6 +46,7 @@ describe("Basic susu fund factory contract Test", async () => {
     return [
       data.fundValue,
       data.numSlots,
+      data.nftId,
       data.nftMetadata,
       data.uniqueId,
       data.basicSusuFundAddress,
@@ -185,7 +186,8 @@ describe("Basic susu fund factory contract Test", async () => {
       const fundDetails = {
         fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftId:0,  
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -211,7 +213,8 @@ describe("Basic susu fund factory contract Test", async () => {
       const fundDetails = {
         fundValue: convertWithDecimal(15, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 3,
-        nftMetadata: "ipfs://sample-nft",
+        nftId: 0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -261,7 +264,8 @@ describe("Basic susu fund factory contract Test", async () => {
       const fundDetails = {
         fundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 15,
-        nftMetadata: "ipfs://sample-nft",
+        nftId: 0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -300,7 +304,8 @@ describe("Basic susu fund factory contract Test", async () => {
       const fundDetails1 = {
         fundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftId:0, 
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -344,7 +349,8 @@ describe("Basic susu fund factory contract Test", async () => {
       const fundDetails2 = {
         fundValue: convertWithDecimal(200, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftId: 0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -378,7 +384,8 @@ describe("Basic susu fund factory contract Test", async () => {
       const fundDetails3 = {
         fundValue: convertWithDecimal(500, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftId:0, 
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -409,7 +416,8 @@ describe("Basic susu fund factory contract Test", async () => {
       const fundDetails3 = {
         fundValue: convertWithDecimal(500000, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftId: 0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -432,13 +440,14 @@ describe("Basic susu fund factory contract Test", async () => {
     it("Should revert if user doesn't have enough SUSU+ balance", async function () {
       const fundValue = convertWithDecimal(500, 10 ** 8);
       const numSlots = 12;
-      const nftMetadata = "https://example.com/metadata";
+      const nftMetadata = "";
       const uniqueId = "0x";
 
       const fundDetails3 = {
         fundValue: convertWithDecimal(500, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftId:0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };

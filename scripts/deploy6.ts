@@ -11,6 +11,8 @@ import {
   BasicSusuFund__factory,
   OwnedUpgradeabilityProxy,
   OwnedUpgradeabilityProxy__factory,
+  SusumiNFT,
+  SusumiNFT__factory,
   TOKEN,
   TOKEN__factory,
   Swapping,

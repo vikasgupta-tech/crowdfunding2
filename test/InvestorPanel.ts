@@ -65,6 +65,7 @@ describe("Investor Cylce panel Test", async () => {
     return [
       data.fundValue,
       data.numSlots,
+      data.nftId,
       data.nftMetadata,
       data.uniqueId,
       data.basicSusuFundAddress,

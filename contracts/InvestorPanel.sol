@@ -133,11 +133,9 @@ contract InvestorPanel is
                 (_previousCycle.cycleTotalRewards *
                     10 ** basicSusuFundFactory.susumiPlusToken().decimals()) /
                 _previousCycle.totalStaked;
-
-            cycleToCyclePerShareMapping[currentCycle] = rewardPerCycle;
         }
+        cycleToCyclePerShareMapping[currentCycle] = rewardPerCycle;
 
-       
         totalRewardsDistributed += _previousCycle.cycleTotalRewards;
         emit Cycle(
             _newCycle.totalStaked,
@@ -188,7 +186,7 @@ contract InvestorPanel is
     function stake(uint256 _amount, uint128 _noOfCycle) external {
         uint128 _unStakingCycle;
         require(_amount > 0, "Amount must be greater than 0");
-       
+
         require(userStakeLimit[msg.sender] < stakeLimit, "Stake limit reached");
         userStakeLimit[msg.sender]++;
 
@@ -214,8 +212,6 @@ contract InvestorPanel is
                 currentCycle,
                 uStake.totalStaked
             );
-
-          
         }
         stakingCyclesMapping[currentCycle + 1].totalStaked += _amount;
         _unStakingCycle = currentCycle + _noOfCycle + 1;
@@ -265,7 +261,6 @@ contract InvestorPanel is
             _amount <= _eligibleUnStakeAmount,
             "Insufficient eligible amount for unstaking"
         );
-       
 
         _eligibleAmountUpdate(msg.sender, _amount);
         //  claimRewards();
@@ -362,7 +357,7 @@ contract InvestorPanel is
 
         uint256 _rewards = calculateTokenRewards(msg.sender);
         require(_rewards > 0, "No rewards to claim.");
-       
+
         uStake.previousRewards = 0;
         uStake.lastStakeOrClaimCycle = currentCycle;
         uStake.rewardEligibleCycle = currentCycle;
@@ -393,8 +388,6 @@ contract InvestorPanel is
 
         stakingCyclesMapping[_currentCycle].cycleTotalRewards += _rewardAmount;
 
-       
-        
         TransferHelper.safeTransferFrom(
             address(usdtToken),
             msg.sender,
@@ -427,33 +420,17 @@ contract InvestorPanel is
             currentCycle > 2 &&
             uStake.lastStakeOrClaimCycle != uStake.rewardEligibleCycle
         ) {
-            // console.log(
-            //     "Values:::",
-            //     uStake.totalStaked,
-            //     uStake.rewardEligibleCycleAmount[currentCycle],
-            //     uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
-            // );
             uint256 _lastCycleStake = uStake.totalStaked -
                 uStake.rewardEligibleCycleAmount[currentCycle];
-            // console.log("_lastCycleStake", _lastCycleStake);
-            // console.log(
-            //     "dddddddddddddddddddd",
-            //     uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
-            // );
-            // console.log(
-            //     "current cycel",
-            //     currentCycle,
-            //     uStake.rewardEligibleCycle
-            // );
-            console.log(
-                "dddddddddd",
-                _lastCycleStake,
-                uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
-            );
+
             if (currentCycle > uStake.rewardEligibleCycle)
-                _lastCycleStake -= uStake.rewardEligibleCycleAmount[
-                    uStake.rewardEligibleCycle
-                ];
+                if (
+                    _lastCycleStake >
+                    uStake.rewardEligibleCycleAmount[uStake.rewardEligibleCycle]
+                )
+                    _lastCycleStake -= uStake.rewardEligibleCycleAmount[
+                        uStake.rewardEligibleCycle
+                    ];
             _previousRewards = _calculateRewards(
                 uStake.lastStakeOrClaimCycle,
                 uStake.rewardEligibleCycle,
@@ -484,7 +461,7 @@ contract InvestorPanel is
         uint256 _rewardsLast = cycleToCyclePerShareMapping[
             _lastCycleToConsider
         ];
-     
+
         return ((_userTotalStake * (_rewardsLast - _rewardsFirst)) /
             10 ** basicSusuFundFactory.susumiPlusToken().decimals());
     }
@@ -501,7 +478,7 @@ contract InvestorPanel is
         )
     {
         UserStake storage uStake = userStakeMapping[_user];
-      
+
         return (
             uStake.totalEarning,
             calculateTokenRewards(_user),
@@ -511,6 +488,21 @@ contract InvestorPanel is
 
     function getCurrentCycleInfo() external view returns (StakingCycle memory) {
         return (stakingCyclesMapping[currentCycle]);
+    }
+
+     function getTotalLockTokenAndDistributionInUsd()
+        external
+        view
+        returns (uint256 lockTokenInUsd, uint256 totalRewardsDistributedInUsd)
+    {
+       
+        lockTokenInUsd = ((totalLockToken *
+            basicSusuFundFactory.getSusumiTokenPrice()) /
+            (10 ** basicSusuFundFactory.susumiPlusToken().decimals()));
+        return (
+            lockTokenInUsd,
+            basicSusuFundFactory.getUsdtToUsd(totalRewardsDistributed)
+        );
     }
 
     function transferOwnership(

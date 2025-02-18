@@ -5,8 +5,9 @@ import "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/token/ERC1155/extensions/ERC1155Supply.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
+import "./interface/ISusumiNFT.sol";
 
-contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
+contract SusumiNFT is ERC1155, ERC1155Supply, Ownable, ISusumiNFT {
     using Strings for uint256;
 
     // Constants
@@ -29,26 +30,8 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
     mapping(uint256 => uint256) public auctionEndTime;
     mapping(uint256 => uint256) public highestBid;
     mapping(uint256 => address) public highestBidder;
+    mapping(uint8 => mapping(uint8 => uint8[])) public nftRankLevelPercentage;
     string public baseUri;
-
-    // Events
-    event RankCreated(
-        uint256 indexed rankId,
-        string name,
-        uint256 maxSupply,
-        uint256 price
-    );
-    event NFTMinted(address indexed to, uint256 indexed rankId, uint256 amount);
-    event AuctionStarted(
-        uint256 indexed rankId,
-        uint256 startPrice,
-        uint256 endTime
-    );
-    event BidPlaced(
-        uint256 indexed rankId,
-        address indexed bidder,
-        uint256 amount
-    );
 
     constructor(string memory _baseUri) ERC1155(_baseUri) Ownable(msg.sender) {
         baseUri = _baseUri;
@@ -78,7 +61,7 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
         uint256 price,
         bool isAuctionable
     ) public onlyOwner {
-        require( rankId>0 && rankId <= MAX_RANKS, "Invalid rank ID");
+        require(rankId > 0 && rankId <= MAX_RANKS, "Invalid rank ID");
         require(!rankInfo[rankId].isEnabled, "Rank already exists");
 
         rankInfo[rankId] = RankInfo({
@@ -93,7 +76,7 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
     }
 
     function mint(address to, uint256 rankId, uint256 amount) public payable {
-        RankInfo memory rank =rankInfo[rankId];
+        RankInfo memory rank = rankInfo[rankId];
         require(rank.isEnabled, "Rank not enabled");
         require(!rank.isAuctionable, "NFT is auction only");
 
@@ -103,10 +86,7 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
         );
 
         if (rank.price > 0) {
-            require(
-                msg.value >= rank.price * amount,
-                "Insufficient payment"
-            );
+            require(msg.value >= rank.price * amount, "Insufficient payment");
         }
 
         _mint(to, rankId, amount, "");
@@ -118,7 +98,7 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
         uint256 startPrice,
         uint256 duration
     ) public onlyOwner {
-          RankInfo memory rank =rankInfo[rankId];
+        RankInfo memory rank = rankInfo[rankId];
         require(rank.isEnabled, "Rank not enabled");
         require(rank.isAuctionable, "Rank not auctionable");
 
@@ -151,6 +131,36 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
         emit NFTMinted(highestBidder[rankId], rankId, 1);
     }
 
+    function setNftRankRoyaltyLevelPercentage(
+        uint8 _nftRank,
+        uint8[] memory _level1Percentage,
+        uint8[] memory _level2Percentage,
+        uint8[] memory _level3Percentage
+    ) public onlyOwner {
+        require(_nftRank > 1 && _nftRank <= 16, "Invalid NFT rank");
+
+        // Validate percentage values are within acceptable range
+        for (uint i = 0; i < _level1Percentage.length; i++) {
+            uint8 _l1Percentage;
+            _l1Percentage += _level1Percentage[i];
+            require(_l1Percentage <= 10000, "Percentage must be <= 10000");
+        }
+        for (uint i = 0; i < _level2Percentage.length; i++) {
+            uint8 _l2Percentage;
+            _l2Percentage += _level2Percentage[i];
+            require(_l2Percentage <= 10000, "Percentage must be <= 10000");
+        }
+        for (uint i = 0; i < _level3Percentage.length; i++) {
+            uint8 _l3Percentage;
+            _l3Percentage += _level3Percentage[i];
+            require(_l3Percentage <= 10000, "Percentage must be <= 10000");
+        }
+
+        nftRankLevelPercentage[_nftRank][2] = _level1Percentage;
+        nftRankLevelPercentage[_nftRank][3] = _level2Percentage;
+        nftRankLevelPercentage[_nftRank][4] = _level3Percentage;
+    }
+
     // URI handling
     function uri(
         uint256 tokenId
@@ -158,10 +168,6 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable {
         require(exists(tokenId), "URI query for nonexistent token");
         return string(abi.encodePacked(baseUri, tokenId.toString(), ".json"));
     }
-
-    // function withdraw() public onlyOwner {
-    //     payable(owner()).transfer(address(this).balance);
-    // }
 
     function supportsInterface(
         bytes4 interfaceId

@@ -13,6 +13,8 @@ import {
   TOKEN__factory,
   OwnedUpgradeabilityProxy,
   OwnedUpgradeabilityProxy__factory,
+  SusumiNFT,
+  SusumiNFT__factory,
 } from "../typechain";
 import { ethers } from "hardhat";
 import {
@@ -32,13 +34,14 @@ let susumiPlusToken: SusumiPlusToken;
 let basicSusuFundFactory: BasicSusuFundFactory;
 let factories: BasicSusuFundFactory;
 let proxy: OwnedUpgradeabilityProxy;
-let proxy2:OwnedUpgradeabilityProxy;
+let proxy2: OwnedUpgradeabilityProxy;
 let investorPanel: InvestorPanel;
 let investorProxy: InvestorPanel;
 let basicSusuFund: BasicSusuFund;
 let susu1: BasicSusuFund;
 let susu2: BasicSusuFund;
 let usdt: TOKEN;
+let nft: SusumiNFT;
 let owner: SignerWithAddress;
 let user1: SignerWithAddress;
 let user2: SignerWithAddress;
@@ -60,6 +63,7 @@ function setCreationDetails(data: any) {
   return [
     data.fundValue,
     data.numSlots,
+    data.nftId,
     data.nftMetadata,
     data.uniqueId,
     data.basicSusuFundAddress,
@@ -152,6 +156,8 @@ beforeEach(async () => {
     await owner.getAddress()
   );
 
+  //Deploy nft contract
+  nft = await new SusumiNFT__factory(owner).deploy("ipfs://sample-nft");
   //Deploy investor proxy contract
   proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
 
@@ -203,12 +209,19 @@ beforeEach(async () => {
   );
   //update facotry contract address in investor panel
   await investorProxy.setFacotryContract(await proxy.getAddress());
+
+  //update nft contract in factory contract
+  await basicSusuFundFactory.updateSusumiNftAddress(await nft.getAddress());
 });
 
 it("Lets check if fund values is prime and no of slot is prime then check", async () => {
   await centralRegistry
     .connect(owner)
     .registerFactoryContract(1, await basicSusuFundFactory.getAddress());
+
+  //Let mint renak 1 nft in owner
+
+  // await nft.mint(await owner.getAddress(),1,1)
   const newParams = {
     minFundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("20", 6), // 20 USDT
     maxFundValue: convertWithDecimal(10000, 10 ** 8), //ethers.utils.parseUnits("1000", 6), // 1000 USDT
@@ -227,10 +240,12 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
   const fundDetails2 = {
     fundValue: convertWithDecimal(167, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
     numSlots: 3,
-    nftMetadata: "ipfs://sample-nft",
+    nftId: 0,
+    nftMetadata: "",
     uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
     basicSusuFundAddress: zeroAddress,
   };
+
   // Approve SUSU+ tokens for the fund creation
   const initialStake = await basicSusuFundFactory.getStakeAmountToCreateFund(
     fundDetails2.fundValue,
@@ -245,6 +260,7 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
   // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
   const fundDetailsParams2: any = setCreationDetails(fundDetails2);
   // Create the fund
+
   let tx = await basicSusuFundFactory.createSusuFund(fundDetailsParams2);
   let receipt: any = await tx.wait();
 
@@ -288,7 +304,8 @@ describe("Lets write test cases of create susufund", async () => {
     const fundDetails = {
       fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
       numSlots: 3,
-      nftMetadata: "ipfs://sample-nft",
+      nftId: 0,
+      nftMetadata: "",
       uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
       basicSusuFundAddress: zeroAddress,
     };
@@ -435,7 +452,8 @@ describe("Lets write test cases of create susufund", async () => {
       const fundDetails2 = {
         fundValue: convertWithDecimal(36000, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 2,
-        nftMetadata: "ipfs://sample-nft",
+        nftId: 0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -491,7 +509,8 @@ describe("Lets write test cases of create susufund", async () => {
       const fundDetails1 = {
         fundValue: convertWithDecimal(36000, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 2,
-        nftMetadata: "ipfs://sample-nft",
+        nftId: 0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
@@ -567,6 +586,7 @@ describe("Lets write test cases of create susufund", async () => {
       const fundDetail1s = {
         fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
+        nftId: 0,
         nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
@@ -617,6 +637,7 @@ describe("Lets write test cases of create susufund", async () => {
       const fundDetails6 = {
         fundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 3,
+        nftId: 0,
         nftMetadata: "ipfs://sample-nft",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
@@ -789,8 +810,8 @@ describe("Lets write test cases of create susufund", async () => {
         await expect(basicSusuFundFactory.setKeyFundParmas(newParams))
           .to.emit(basicSusuFundFactory, "KeyFundParamsUpdated")
           .withArgs(
-            newParams.minFundValue/100, // Expected minFundValue
-            newParams.maxFundValue/100, // Expected maxFundValue
+            newParams.minFundValue / 100, // Expected minFundValue
+            newParams.maxFundValue / 100, // Expected maxFundValue
             newParams.minSlots, // Expected minSlots
             newParams.maxSlots, // Expected maxSlots
             newParams.tenor, // Expected tenor
@@ -1067,7 +1088,8 @@ describe("Lets write test cases of create susufund", async () => {
           const fundDetails2 = {
             fundValue: convertWithDecimal(360, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
             numSlots: 12,
-            nftMetadata: "ipfs://sample-nft",
+            nftId: 0,
+            nftMetadata: "",
             uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
             basicSusuFundAddress: zeroAddress,
           };
@@ -1299,9 +1321,9 @@ describe("Lets write test cases of create susufund", async () => {
 
       await susu1.connect(owner).creatorClaimUSDT(signature3);
 
-      let platformReceiverBalances = await usdt.balanceOf(
-        await susu1.platformFeesReceiver()
-      );
+      // let platformReceiverBalances = await usdt.balanceOf(
+      //   await susu1.platformFeesReceiver()
+      // );
 
       let ownerBalances = await usdt.balanceOf(owner);
 
@@ -1357,7 +1379,8 @@ describe("Lets write test cases of create susufund", async () => {
       const fundDetails3 = {
         fundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftMetadata: "ipfs://sample-nft",
+        nftId:0,
+        nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,
       };
