@@ -85,7 +85,7 @@ async function main() {
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
   // investor = await new InvestorPanel__factory(owner).deploy();
   investor = await new InvestorPanel__factory(owner).attach(
-    "0x185F39C486eeC1834C1349d08D079B6b4b32Cf7D"
+    "0xefe224B5b24E3675eFDbe829EDa4140701E7E68a"
   );
   console.log("Investor", await investor.getAddress());
 
@@ -164,7 +164,7 @@ async function main() {
   console.log("investor blocknumber");
 
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0x1747b7E07741352Aa68881D615966cd74DF1AeA9"
+    "0xf540069c2d32B97A8AC949d077d2d3a32df7A459"
   );
 
   //   await investorProxyContract.setFacotryContract(

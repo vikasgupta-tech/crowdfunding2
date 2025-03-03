@@ -102,7 +102,7 @@ async function main() {
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
   investor = await new InvestorPanel__factory(owner).deploy();
   // investor = await new InvestorPanel__factory(owner).attach(
-  //   "0x105DfC3D18EC230ac66d3F6f472AE8Cc17580Fbe"
+  //   "0x7A0a3633DC0A055952C61f1b50438301d7c82Ac4"
   // );
   let contract4 = await investor.deploymentTransaction();
 
@@ -118,7 +118,7 @@ async function main() {
 
   proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   // proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-  //   "0x185F39C486eeC1834C1349d08D079B6b4b32Cf7D"
+  //   "0x48926c62fe2b1E5b2E12447719CBD63d93450f51"
   // );
   let investProxy = await proxy2.waitForDeployment();
   await sleep(5000);
@@ -244,10 +244,10 @@ async function main() {
   await swap.connect(owner).setFacotryContract(await proxy.getAddress());
   console.log("set factory conntract in swapping contract");
 
-  await swap
-    .connect(owner)
-    .setSusumiPlusToken(await susumiPlusToken.getAddress());
-  console.log("Set suusmi plus token in swap");
+  // await swap
+  //   .connect(owner)
+  //   .setSusumiPlusToken(await susumiPlusToken.getAddress());
+  // console.log("Set suusmi plus token in swap");
 
   await investorProxyContract
     .connect(owner)
@@ -256,7 +256,7 @@ async function main() {
   console.log("set factory contract in investor contract");
 
   await proxyFactory.updateSusumiNftAddress(
-    "0x833039Fda6E2d19187F45DC10De93af2dDe8F28E"
+    "0x7f7d818367f8Bd6182EA1fEEcEE610a8dC892316"
   );
 
   console.log("Set nft contract in portfolio contract");
@@ -363,7 +363,7 @@ async function main() {
     constructorArguments: [],
 
     //Path of your main contract.
-    contract: "contracts/investroPanel2.sol:InvestorPanel2",
+    contract: "contracts/investroPanel2.sol:InvestorPanel",
   });
   console.log("Investor Panel contract verify");
   console.log("Investor Panel contract verify");

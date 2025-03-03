@@ -263,7 +263,6 @@ contract InvestorPanel is
         );
 
         _eligibleAmountUpdate(msg.sender, _amount);
-        //  claimRewards();
         uint256 _rewards = calculateTokenRewards(msg.sender);
         if (_rewards > 0) {
             uStake.previousRewards = 0;

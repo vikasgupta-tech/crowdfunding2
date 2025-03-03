@@ -9,6 +9,7 @@ import "../BasicSusuFund.sol";
 interface IBasicSusuFund {
     struct BasicSusuFundInfo {
         uint256 fundValue;
+        uint256 fundValueInUsd;
         uint256 referencePrice;
         uint256 initialStake;
         uint256 donatorExtraTokenFromWallets;

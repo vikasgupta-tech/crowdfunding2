@@ -149,6 +149,7 @@ contract BasicSusuFundFactory is
 
         IBasicSusuFund.BasicSusuFundInfo memory details;
         details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
+        details.fundValueInUsd=_createFundDetails.fundValue;
         details.referencePrice = susumiPlusToken.price();
         details.initialStake = _totalSusuTokenStakeInFund;
 
@@ -199,6 +200,18 @@ contract BasicSusuFundFactory is
                 _previousFundDistributor >= 1 &&
                 _previousFundDistributor <= 4
             ) {
+
+                // console.log("ssssssss",_createFundDetails.fundValue,_createFundDetails.basicSusuFundAddress.fundValueInUsd());
+
+                // console.log("ddddddddd",_createFundDetails.numSlots,_createFundDetails.basicSusuFundAddress.slots());
+                // require(
+                //     _createFundDetails.fundValue ==
+                //         _createFundDetails.basicSusuFundAddress.fundValueInUsd() &&
+                //         _createFundDetails.numSlots ==
+                //         _createFundDetails.basicSusuFundAddress.slots(),
+                //     "Raised funds and slots must be equal to the parent fund."
+                // );
+                // console.log("zzzzzzzzzzzzzz");
                 uint8 _id = _createFundDetails.basicSusuFundAddress.nftRank();
                 for (uint8 i = 0; i < _previousFundDistributor; i++) {
                     //Add previos fund owner
@@ -215,6 +228,14 @@ contract BasicSusuFundFactory is
                     msg.sender,
                     _id,
                     _previousFundDistributor
+                );
+
+                emit NftRoyaltyLevel(
+                    address(_createFundDetails.basicSusuFundAddress),
+                    address(newFund),
+                    _previousFundDistributor,
+                    _id,
+                    _createFundDetails.basicSusuFundAddress.nftMetadata()
                 );
             }
         }
@@ -243,6 +264,14 @@ contract BasicSusuFundFactory is
                 "0x"
             );
             BasicSusuFund(newFund).addRoyaltyDistributor(msg.sender, _id, 0);
+
+            emit NftRoyaltyLevel(
+                address(0),
+                address(newFund),
+                0,
+                _id,
+                _createFundDetails.nftMetadata
+            );
         }
         centralRegistry.whitelistContract(fundType, address(newFund));
 
@@ -312,6 +341,7 @@ contract BasicSusuFundFactory is
 
         IBasicSusuFund.BasicSusuFundInfo memory details;
         details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
+         details.fundValueInUsd=_createFundDetails.fundValue;
         details.referencePrice = susumiPlusToken.price();
         details.initialStake = _initialStake;
 
@@ -350,6 +380,14 @@ contract BasicSusuFundFactory is
                 "0x"
             );
             BasicSusuFund(newFund).addRoyaltyDistributor(_fundCreator, _id, 0);
+
+            emit NftRoyaltyLevel(
+                address(_createFundDetails.basicSusuFundAddress),
+                address(newFund),
+                0,
+                _id,
+                _createFundDetails.nftMetadata
+            );
         }
 
         centralRegistry.whitelistContract(fundType, address(newFund));

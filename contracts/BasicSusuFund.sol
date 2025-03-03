@@ -42,6 +42,7 @@ contract BasicSusuFund is
     address public fundCreator;
     address[] public royaltiesDistributors;
     uint256 public fundValue;
+    uint256 public fundValueInUsd;
     uint256 public totalReceivedDonations;
 
     uint256 public referencePrice;
@@ -51,7 +52,7 @@ contract BasicSusuFund is
     uint256 public lastSlotValue;
     uint128 public tenor;
     uint128 public platformFeePercentage;
-    uint128 slots;
+    uint128 public slots;
     uint64 public donorCompleteFundCreationCount;
     uint64 relaunchTimeDelay;
     uint32 public startTime;
@@ -85,7 +86,7 @@ contract BasicSusuFund is
         USDT = ITOKEN20(_USDT);
         fundCreator = _BasicSusuFundInfo.fundCreator;
         fundValue = _BasicSusuFundInfo.fundValue;
-
+        fundValueInUsd=_BasicSusuFundInfo.fundValueInUsd;
         nftMetadata = _BasicSusuFundInfo.nftMetadata;
         referencePrice = _BasicSusuFundInfo.referencePrice;
         initialStake = _BasicSusuFundInfo.initialStake;
@@ -306,7 +307,12 @@ contract BasicSusuFund is
 
         if (totalDistributer == 2) {
             uint256 distributorAmount;
-            distributorAmount = (_nftRoyaltyAmount * 2500) / 10000;
+            uint16 _royalityPercentage = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(nftRank, totalDistributer, 0);
+            distributorAmount =
+                (_nftRoyaltyAmount * _royalityPercentage) /
+                10000;
             operationsAmount = _nftRoyaltyAmount - distributorAmount;
             TransferHelper.safeTransfer(
                 address(USDT),
@@ -315,7 +321,12 @@ contract BasicSusuFund is
             );
         } else if (totalDistributer == 3) {
             uint256 distributorAmount;
-            distributorAmount = (_nftRoyaltyAmount * 2500) / 10000;
+            uint16 _royalityPercentage = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(nftRank, totalDistributer, 0);
+            distributorAmount =
+                (_nftRoyaltyAmount * _royalityPercentage) /
+                10000;
             operationsAmount = _nftRoyaltyAmount - distributorAmount;
             TransferHelper.safeTransfer(
                 address(USDT),
@@ -323,8 +334,17 @@ contract BasicSusuFund is
                 distributorAmount
             );
         } else if (totalDistributer == 4) {
-            uint256 distributorAmount1 = (_nftRoyaltyAmount * 1000) / 10000;
-            uint256 distributorAmount2 = (_nftRoyaltyAmount * 3000) / 10000;
+            uint16 _royalityPercentage1 = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(nftRank, totalDistributer, 0);
+
+            uint16 _royalityPercentage2 = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(nftRank, totalDistributer, 1);
+            uint256 distributorAmount1 = (_nftRoyaltyAmount *
+                _royalityPercentage1) / 10000;
+            uint256 distributorAmount2 = (_nftRoyaltyAmount *
+                _royalityPercentage2) / 10000;
             operationsAmount =
                 _nftRoyaltyAmount -
                 distributorAmount1 -

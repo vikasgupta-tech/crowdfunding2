@@ -25,7 +25,7 @@ import { SignerWithAddress } from "@nomicfoundation/hardhat-ethers/dist/src/sign
 var BigNumber = require("big-number");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe.only("Investor panel Test", async () => {
+describe("Investor panel Test", async () => {
   let centralRegistry: CentralRegistry;
   let susumiPlusToken: SusumiPlusToken;
   let basicSusuFundFactory: BasicSusuFundFactory;
@@ -1296,7 +1296,9 @@ describe.only("Investor panel Test", async () => {
         // ).to.be.eq(convertWithDecimal(800, 10 ** 6));
       });
 
-      it("If multiple user will staked and claim rewards", async () => {});
+      it("If multiple user will staked and claim rewards", async () => {
+        
+      });
       it("If  user will staked multiples times  and thier rewards", async () => {
         const noOfCycles = 2;
 

@@ -208,31 +208,9 @@ beforeEach(async () => {
   //Update nft contrat in factory contract
   await proxy1Facotry2.updateSusumiNftAddress(await susumiNft.getAddress());
 
-  // const createSignature = async (
-  //   _factory: any,
-  //   _donor: any,
-  //   _amount: any,
-  //   _transactionId: any
-  // ) => {
-  //   try {
-  //     nonce = await owner.getNonce();
-
-  //     let message = ethers.keccak256(
-  //       ["address", "address", "uint256", "bytes"],
-  //       [_factory, _donor, _amount, _transactionId]
-  //     );
-
-  //     let arrayfiedResult = ethers.utils.arrayify(message);
-  //     let sig = await owner.signMessage(arrayfiedResult);
-
-  //     return sig;
-  //   } catch (error) {
-  //     console.log(error);
-  //   }
-  // };
 });
 
-describe("Lets write test cases of create susufund-------->", async () => {
+describe.only("Lets write test cases of create susufund-------->", async () => {
   describe("Lets write test cases of donator to create susu fund with attached nft metadata", async () => {
     beforeEach(async () => {
       await centralRegistry
@@ -253,7 +231,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
 
       const newParams = {
         signer: user1.getAddress(),
-        minFundValue: convertWithDecimal(12, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        minFundValue: convertWithDecimal(4, 10 ** 8), //ethers.utils.parseUnits("20", 6),
         maxFundValue: convertWithDecimal(2500, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
         minSlots: 1,
         maxSlots: 12,
@@ -264,6 +242,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
         isNftRequired: true,
         isEnable: true,
       };
+     //For fixing fund values and slot you have to do fund values 4 and slots 1
       const fundDetails = {
         fundValue: convertWithDecimal(12, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 3,
@@ -372,6 +351,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
       await susumiNft.mint(await owner.getAddress(), 1, 1);
     });
     it("Lets donator will donate and donator will create susu fund-2", async () => {
+      console.log("fundValueInUsd ", await susu2.fundValueInUsd());
       await susu2.connect(user1).donate(await susu2.slotValue());
       await susu2.connect(user2).donate(await susu2.slotValue());
       console.log("inital stake", await susu2.initialStake());
@@ -985,6 +965,57 @@ describe("Lets write test cases of create susufund-------->", async () => {
       expect(
         (await susumiNft.balanceOf(await owner.getAddress(), 1)).toString()
       ).to.be.eql("1");
+    });
+
+    it("Let check ranke 1 nft level wise royality percentage", async () => {
+      //Rank 1 nfts and levels 1 percentage;
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 2, 0)).toString()
+      ).to.be.eql("2500");
+
+      //Rank 1 nfts and levels 2 percentage;
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 3, 0)).toString()
+      ).to.be.eql("2500");
+
+      //Rank 1 nfts and levels 3 percentage ;
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 4, 0)).toString()
+      ).to.be.eql("1000");
+
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 4, 1)).toString()
+      ).to.be.eql("3000");
+
+      //Lets update percenatage
+
+      await susumiNft.setNftRankRoyaltyLevelPercentage(
+        1,
+        [4000],
+        [3000],
+        [2000, 3000]
+      );
+
+      //Now check percantage
+
+      //Rank 1 nfts and levels 1 percentage;
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 2, 0)).toString()
+      ).to.be.eql("4000");
+
+      //Rank 1 nfts and levels 2 percentage;
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 3, 0)).toString()
+      ).to.be.eql("3000");
+
+      //Rank 1 nfts and levels 3 percentage ;
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 4, 0)).toString()
+      ).to.be.eql("2000");
+
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 4, 1)).toString()
+      ).to.be.eql("3000");
     });
 
     //   await susu2.connect(user1).donate(await susu2.slotValue());
