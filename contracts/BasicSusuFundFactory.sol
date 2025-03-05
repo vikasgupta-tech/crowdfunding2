@@ -80,7 +80,6 @@ contract BasicSusuFundFactory is
         uint64 _platformFeePercentage = 830;
         // bool _isNftRequired = true;
         // bool _isEnable = true;
-        // signer = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
         burnAddress = 0x64F23bF2A2396AdbD07cdAd5EB4c8544025249b4;
         investorPanel = _investorPanel;
         operationsWallet = 0x02F366B664Ad02Ee29Ad9AD39a2384223B82F280;
@@ -149,7 +148,7 @@ contract BasicSusuFundFactory is
 
         IBasicSusuFund.BasicSusuFundInfo memory details;
         details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
-        details.fundValueInUsd=_createFundDetails.fundValue;
+        details.fundValueInUsd = _createFundDetails.fundValue;
         details.referencePrice = susumiPlusToken.price();
         details.initialStake = _totalSusuTokenStakeInFund;
 
@@ -198,20 +197,18 @@ contract BasicSusuFundFactory is
                 ) ==
                 keccak256(abi.encodePacked(_createFundDetails.nftMetadata)) &&
                 _previousFundDistributor >= 1 &&
-                _previousFundDistributor <= 4
+                _previousFundDistributor < 4
             ) {
+                require(
+                    _createFundDetails.fundValue ==
+                        _createFundDetails
+                            .basicSusuFundAddress
+                            .fundValueInUsd() &&
+                        _createFundDetails.numSlots ==
+                        _createFundDetails.basicSusuFundAddress.slots(),
+                    "Raised funds and slots must be equal to the parent fund."
+                );
 
-                // console.log("ssssssss",_createFundDetails.fundValue,_createFundDetails.basicSusuFundAddress.fundValueInUsd());
-
-                // console.log("ddddddddd",_createFundDetails.numSlots,_createFundDetails.basicSusuFundAddress.slots());
-                // require(
-                //     _createFundDetails.fundValue ==
-                //         _createFundDetails.basicSusuFundAddress.fundValueInUsd() &&
-                //         _createFundDetails.numSlots ==
-                //         _createFundDetails.basicSusuFundAddress.slots(),
-                //     "Raised funds and slots must be equal to the parent fund."
-                // );
-                // console.log("zzzzzzzzzzzzzz");
                 uint8 _id = _createFundDetails.basicSusuFundAddress.nftRank();
                 for (uint8 i = 0; i < _previousFundDistributor; i++) {
                     //Add previos fund owner
@@ -236,6 +233,45 @@ contract BasicSusuFundFactory is
                     _previousFundDistributor,
                     _id,
                     _createFundDetails.basicSusuFundAddress.nftMetadata()
+                );
+            }
+            console.log("_previousFundDistributor", _previousFundDistributor);
+            if (
+                bytes(_createFundDetails.nftMetadata).length != 0 &&
+                (_previousFundDistributor == 0 || _previousFundDistributor == 4)
+            ) {
+                uint8 _id = _createFundDetails.nftId;
+                console.log("$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$");
+                require(
+                    susumiNFT.balanceOf(msg.sender, _id) > 0,
+                    "User does't have Nfts"
+                );
+                require(
+                    susumiNFT.isApprovedForAll(msg.sender, address(this)),
+                    "Please approve NFT transfer first"
+                );
+                uint64 userBalances = uint64(
+                    susumiNFT.balanceOf(msg.sender, _id)
+                );
+                susumiNFT.safeTransferFrom(
+                    msg.sender,
+                    newFund,
+                    _id,
+                    userBalances,
+                    "0x"
+                );
+                BasicSusuFund(newFund).addRoyaltyDistributor(
+                    msg.sender,
+                    _id,
+                    0
+                );
+
+                emit NftRoyaltyLevel(
+                    address(0),
+                    address(newFund),
+                    0,
+                    _id,
+                    _createFundDetails.nftMetadata
                 );
             }
         }
@@ -341,7 +377,7 @@ contract BasicSusuFundFactory is
 
         IBasicSusuFund.BasicSusuFundInfo memory details;
         details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
-         details.fundValueInUsd=_createFundDetails.fundValue;
+        details.fundValueInUsd = _createFundDetails.fundValue;
         details.referencePrice = susumiPlusToken.price();
         details.initialStake = _initialStake;
 
@@ -364,12 +400,12 @@ contract BasicSusuFundFactory is
                 susumiNFT.balanceOf(_fundCreator, _id) > 0,
                 "User does't have Nfts"
             );
-            uint64 userBalances = uint64(
-                susumiNFT.balanceOf(_fundCreator, _id)
-            );
             require(
                 susumiNFT.isApprovedForAll(msg.sender, address(this)),
                 "Please approve NFT transfer first"
+            );
+            uint64 userBalances = uint64(
+                susumiNFT.balanceOf(_fundCreator, _id)
             );
 
             susumiNFT.safeTransferFrom(
@@ -495,10 +531,10 @@ contract BasicSusuFundFactory is
         uint256 _slotValue = (_fundValue / _numSlots) * _multiplier; //slot value in USDT
         uint256 _usdtToUsd = oracleUsdtToUsdPrice();
         _stakeAmount =
-            ((_slotValue * _usdtToUsd) /
-                (10 ** USDT.decimals() * susumiPlusToken.price())) *
-            10 ** susumiPlusToken.decimals();
-
+            ((_slotValue * _usdtToUsd) * 10 ** susumiPlusToken.decimals()) /
+            (10 ** USDT.decimals() * susumiPlusToken.price());
+        console.log("_stakeAmount ---------> ", _stakeAmount);
+        console.log("susumi price ", susumiPlusToken.price());
         if (_stakeAmount < _susuTokenAllocated)
             return ((_susuTokenAllocated - _stakeAmount), _stakeAmount, 0);
         else if (_stakeAmount == _susuTokenAllocated)

@@ -85,7 +85,7 @@ contract BasicSusuFund is
         basicSusuFundFactory = BasicSusuFundFactory(msg.sender);
         USDT = ITOKEN20(_USDT);
         fundCreator = _BasicSusuFundInfo.fundCreator;
-        fundValue = _BasicSusuFundInfo.fundValue;
+        fundValue = _BasicSusuFundInfo.fundValue;  //In USDT
         fundValueInUsd=_BasicSusuFundInfo.fundValueInUsd;
         nftMetadata = _BasicSusuFundInfo.nftMetadata;
         referencePrice = _BasicSusuFundInfo.referencePrice;

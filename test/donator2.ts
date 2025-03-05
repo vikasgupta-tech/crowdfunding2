@@ -967,7 +967,136 @@ describe("Lets write test cases of create susufund-------->", async () => {
       ).to.be.revertedWith("Vesting days started!You can't create fund");
     });
   });
+  // describe.only("Lets write test cases of 800 $", async () => {
+  //   it.only("Lets create funds of 800 $ and dfirst donator create funds completly all bonus will goes on second donator", async () => {
+  //     await centralRegistry
+  //       .connect(owner)
+  //       .registerFactoryContract(1, await proxy1Facotry2.getAddress());
+  //     const newParams = {
+  //       signer: user1.getAddress(),
+  //       minFundValue: convertWithDecimal(12, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+  //       maxFundValue: convertWithDecimal(2500, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+  //       minSlots: 1,
+  //       maxSlots: 12,
+  //       tenor: 60, // 1 minutes
+  //       vestingDays: 360, // 30 days
+  //       susuValueMultiplier: 1,
+  //       platformFeePercentage: 830, // 5%
+  //       isNftRequired: true,
+  //       isEnable: true,
+  //     };
+  //     //Lets update susumiplus token price 
 
+  //     await susumiPlusToken.setPrice(100003);
+  //     const fundDetails = {
+  //       fundValue: convertWithDecimal(800, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+  //       numSlots: 2,
+  //       nftId: 0,
+  //       nftMetadata: "",
+  //       uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+  //       basicSusuFundAddress: await basicSusuFund.getAddress(),
+  //     };
+  //     // Approve SUSU+ tokens for the fund creation
+  //     const initialStake = await proxy1Facotry2.getStakeAmountToCreateFund(
+  //       fundDetails.fundValue,
+  //       fundDetails.numSlots,
+  //       newParams.susuValueMultiplier
+  //     );
+
+  //     //Lets update newParams
+  //     // await basicSusuFundFactory2.setKeyFundParmas(newParams);
+  //     await proxy1Facotry2.setKeyFundParmas(newParams);
+  //     expect(await proxy1Facotry2.isOwner(await owner.getAddress())).to.be.eql(
+  //       true
+  //     );
+  //     //Lets transfer ownership and and try to set key funds params
+  //     await proxy1Facotry2.transferOwnership(await user1.getAddress());
+  //     expect(await proxy1Facotry2.isOwner(await user1.getAddress())).to.be.eql(
+  //       true
+  //     );
+
+  //     //Again owner try to update then its reverted
+  //     await expect(proxy1Facotry2.setKeyFundParmas(newParams)).to.be.reverted;
+
+  //     //Lets set values of keyFunds params
+  //     await proxy1Facotry2.connect(user1).setKeyFundParmas(newParams);
+
+  //     await susumiPlusToken.approve(
+  //       await proxy1Facotry2.getAddress(),
+  //       initialStake
+  //     );
+
+  //     const fundDetailsParams: any = setCreationDetails(fundDetails);
+
+  //     // Create the fund
+  //     let tx = await proxy1Facotry2.createSusuFund(fundDetailsParams);
+
+  //     let receipt: any = await tx.wait();
+
+  //     // console.log("receipt :>> ", receipt.logs);
+
+  //     // console.log("Reciepent event ", receipt);
+  //     let transaction = receipt.logs?.filter((x: any) => {
+  //       // console.log("x :>> ", x.eventName);
+  //       return x.eventName === "FundCreated";
+  //     });
+
+  //     // console.log("transaction:::: :>> ", transaction);
+  //     let event = transaction[0].args;
+
+  //     let neFund = event[0];
+  //     susu2 = await new BasicSusuFund__factory(owner).attach(neFund);
+  //     // lest user1 approve usdt to basisc susu fund
+  //     await usdt
+  //       .connect(user1)
+  //       .approve(
+  //         await susu2.getAddress(),
+  //         convertWithDecimal(100000000, 10 ** 6)
+  //       );
+  //     // lest user2 approve usdt to basisc susu fund
+  //     await usdt
+  //       .connect(user2)
+  //       .approve(
+  //         await susu2.getAddress(),
+  //         convertWithDecimal(100000000, 10 ** 6)
+  //       );
+
+  //     await susu2.connect(user1).donate(await susu2.slotValue());
+  //     await susu2.connect(user2).donate(await susu2.slotValue());
+  //      await susumiPlusToken.setPrice(100003);
+  //     //Before fund creation check user1 allocation in susu ufnd
+  //     let user1SusuTokenAllocated = (await susu2.isDonator(user1.getAddress()))
+  //       .susuTokenAllocated; // expect(user1SusuTokenAllocated).to.be.;
+
+  //     console.log("user1SusuTokenAllocated", user1SusuTokenAllocated);
+  //     expect(user1SusuTokenAllocated.toString()).to.be.eq(
+  //       "399988000359989200323990"
+  //     );
+
+  //     //Lets get totoal stake amount to create fund
+  //     const result = await proxy1Facotry2
+  //       .connect(user1)
+  //       .getDonatorStakeAmountToCreateFund(
+  //         fundDetails.fundValue,
+  //         fundDetails.numSlots,
+  //         1,
+  //         await susu2.getAddress(),
+  //         await user2.getAddress()
+  //       );
+
+  //     const [
+  //       updatedSusuTokenAllocated,
+  //       totalSusuTokenStakeInFund,
+  //       extraSusuTokenToStakeFromWallets,
+  //     ] = result;
+  //     console.log(
+  //       "updatedSusuTokenAllocated1,totalSusuTokenStakeInFund,extraSusuTokenToStakeFromWallets",
+  //       updatedSusuTokenAllocated,
+  //       totalSusuTokenStakeInFund,
+  //       extraSusuTokenToStakeFromWallets
+  //     );
+  //   });
+  // })
   describe("Lets write test--2 cases of donator to create susu fund", async () => {
     beforeEach(async () => {
       await centralRegistry
@@ -1074,6 +1203,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
           await susu2.getAddress(),
           convertWithDecimal(100000000, 10 ** 6)
         );
+
     });
 
     it("Lets donator will donate and donator will create susu fund-3", async () => {

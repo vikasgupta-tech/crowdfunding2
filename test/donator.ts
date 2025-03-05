@@ -312,7 +312,6 @@ describe("Lets write test cases of create susufund", async () => {
           convertWithDecimal(100000000, 10 ** 6)
         );
     });
-
     it("Lets donator will donate and  will create 120$ susu fund", async () => {
       await susu2.connect(user1).donate(await susu2.slotValue());
       await susu2.connect(user2).donate(await susu2.slotValue());

@@ -13,12 +13,7 @@ import "./CentralRegistry.sol";
 import "./interface/ISusumiPlusToken.sol";
 import "hardhat/console.sol";
 
-contract SusumiPlusToken is
-    Ownable,
-    ERC20,
-    ReentrancyGuard,
-    ISusumiPlusToken
-{
+contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     uint256 public MAX_TOKEN;
@@ -32,7 +27,7 @@ contract SusumiPlusToken is
         OracleWrapper(0xEca2605f0BCF2BA5966372C99837b1F182d3D620);
     uint256 public perpetualFundRemainingTokens;
     address public MARKETINGFUND = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
-    address public SWAPPINGFUND ;
+    address public SWAPPINGFUND;
     address public LIQUIDITYFUND = 0xCBCB6c34ddA3771638E8469E21957056f6971268;
     address public TEAM_INVESTORFUND =
         0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
@@ -42,17 +37,17 @@ contract SusumiPlusToken is
         address _USDT,
         address _centralRegistry,
         address _swapping
-    ) ERC20("Susumi Plus", "SUSU+") Ownable(msg.sender){
+    ) ERC20("Susumi Plus", "SUSU+") Ownable(msg.sender) {
         centralRegistry = CentralRegistry(_centralRegistry);
         uint256 decimalFactors = (10 ** decimals());
         MAX_TOKEN = 1_000_000_000_000 * decimalFactors;
         price = 100000; //0.001$
-        SWAPPINGFUND=_swapping;
+        SWAPPINGFUND = _swapping;
         USDT = ITOKEN20(_USDT);
         perpetualFundRemainingTokens = ((95 * MAX_TOKEN) / 100);
         //95% allocated to Perpetual Fund
         PERPETUAL_FUND_USDT_VALUE = 950000000 * 10 ** USDT.decimals();
-       
+
         uint256 marketingFundRemainingTokens = ((7 * MAX_TOKEN) / 1000);
 
         uint256 swappingFundRemainingTokens = ((3 * MAX_TOKEN) / 1000);
@@ -105,11 +100,11 @@ contract SusumiPlusToken is
             ),
             "Fund is not whitelisted"
         );
-      
+
         _mint(_recipient, _amount);
-       
+
         perpetualFundRemainingTokens -= _amount;
-       
+
         updateReferencePrice();
     }
 
@@ -118,8 +113,9 @@ contract SusumiPlusToken is
         // uint256 _usdtToUsd = USDTOOracle.latestAnswer();
         uint256 _usdtToUsd = 10 ** 8; // for testing
 
-        price = ((PERPETUAL_FUND_USDT_VALUE * 10 ** decimals() * _usdtToUsd) /
-            (remainingTokens * 10 ** USDT.decimals()));
+        price =
+            (PERPETUAL_FUND_USDT_VALUE * _usdtToUsd * (10 ** decimals())) /
+            (remainingTokens * (10 ** USDT.decimals()));
         // price = 100000;
         emit ReferencePriceUpdated(price);
     }
