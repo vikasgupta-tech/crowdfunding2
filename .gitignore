@@ -5,3 +5,4 @@ typechain
 cache
 artifacts
 .env
+.qodo

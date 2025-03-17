@@ -85,8 +85,8 @@ contract BasicSusuFund is
         basicSusuFundFactory = BasicSusuFundFactory(msg.sender);
         USDT = ITOKEN20(_USDT);
         fundCreator = _BasicSusuFundInfo.fundCreator;
-        fundValue = _BasicSusuFundInfo.fundValue;  //In USDT
-        fundValueInUsd=_BasicSusuFundInfo.fundValueInUsd;
+        fundValue = _BasicSusuFundInfo.fundValue; //In USDT
+        fundValueInUsd = _BasicSusuFundInfo.fundValueInUsd;
         nftMetadata = _BasicSusuFundInfo.nftMetadata;
         referencePrice = _BasicSusuFundInfo.referencePrice;
         initialStake = _BasicSusuFundInfo.initialStake;
@@ -385,7 +385,7 @@ contract BasicSusuFund is
         );
         require(
             donor.donationAmount <= USDT.balanceOf(address(this)),
-            "Contract does't have enough USD0xE6eb5191719d83B022212979e1fD74Cd9E282EE4T balances"
+            "Contract does't have enough USDT balances"
         );
 
         totalReceivedDonations -= donor.donationAmount;

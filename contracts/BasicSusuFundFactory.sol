@@ -72,10 +72,10 @@ contract BasicSusuFundFactory is
         reLaunchTimeDelay = 5 minutes;
         uint256 _minFundValue = 12 * 10 ** USDT.decimals(); //12 * 10 ** USDT.decimals();
         uint256 _maxFundValue = 2500 * 10 ** USDT.decimals(); //2500 * 10 ** USDT.decimals();
-        uint64 _minSlots = 3; //12
+        uint64 _minSlots = 1; //12
         uint64 _maxSlots = 12;
         uint64 _tenor = 10 minutes; //30 days;   //For testing 10 minutes
-        uint64 _vestingDays = 30 minutes; //30 days;  //For testing  30 minutes
+        uint64 _vestingDays = 10 minutes; //30 days;  //For testing  30 minutes
         uint64 _susuValueMultiplier = 1;
         uint64 _platformFeePercentage = 830;
         // bool _isNftRequired = true;
@@ -105,8 +105,8 @@ contract BasicSusuFundFactory is
         _grantRole(DEFAULT_ADMIN_ROLE, _owner);
 
         emit KeyFundParamsUpdated(
-            _minFundValue,
-            _maxFundValue,
+            getUsdtToUsd(_minFundValue),
+            getUsdtToUsd(_maxFundValue),
             _minSlots,
             _maxSlots,
             _tenor,
@@ -124,6 +124,7 @@ contract BasicSusuFundFactory is
     function donatorCreateSusuFund(
         BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails
     ) external nonReentrant returns (address newFund) {
+        // Validate inputs and permissions
         checkValidationForDonatorToCreateSusuFund(
             _createFundDetails.basicSusuFundAddress
         );
@@ -132,6 +133,7 @@ contract BasicSusuFundFactory is
             _createFundDetails.numSlots
         );
 
+        // Calculate stake amounts
         (
             uint256 _updatedSusuTokenAllocated,
             uint256 _totalSusuTokenStakeInFund,
@@ -144,31 +146,21 @@ contract BasicSusuFundFactory is
                 msg.sender
             );
 
+        // Check allowance and balance for extra tokens
         checkAllowanceAndBalance(_extraSusuTokenToStakeFromWallets);
 
-        IBasicSusuFund.BasicSusuFundInfo memory details;
-        details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
-        details.fundValueInUsd = _createFundDetails.fundValue;
-        details.referencePrice = susumiPlusToken.price();
-        details.initialStake = _totalSusuTokenStakeInFund;
+        // Prepare fund details
+        IBasicSusuFund.BasicSusuFundInfo memory details = _prepareFundDetails(
+            _createFundDetails,
+            _totalSusuTokenStakeInFund,
+            _extraSusuTokenToStakeFromWallets
+        );
 
-        details.platformFeePercentage = keyFundParams.platformFeePercentage;
-        details.tenor = keyFundParams.tenor;
-        details.vestingDays = keyFundParams.vestingDays;
-        details.slots = _createFundDetails.numSlots;
-        details.fundType = fundType;
-        details.susumiPlusToken = SusumiPlusToken(susumiPlusToken);
-        details.centralRegistry = CentralRegistry(centralRegistry);
-        details.fundCreator = msg.sender;
-        details.uniqueId = _createFundDetails.uniqueId;
-        details.nftMetadata = _createFundDetails.nftMetadata;
-        details
-            .donatorExtraTokenFromWallets = _extraSusuTokenToStakeFromWallets;
-        details.oldBasicSusuFundAddress = _createFundDetails
-            .basicSusuFundAddress;
+        // Clone and initialize the new fund
         newFund = Clones.clone(masterBasicSusuFund);
         IBasicSusuFund(newFund).initialize(address(USDT), details);
 
+        // Update donor details in the old fund
         _createFundDetails
             .basicSusuFundAddress
             .updateDonorDetailsAtFundCreationTime(
@@ -176,14 +168,134 @@ contract BasicSusuFundFactory is
                 _updatedSusuTokenAllocated
             );
 
+        // Transfer SUSU tokens from the old fund to the new fund
         _createFundDetails.basicSusuFundAddress.transferSusuTokenFromFundToFund(
             newFund,
             (_totalSusuTokenStakeInFund - _extraSusuTokenToStakeFromWallets)
         );
 
+        // Handle NFT metadata and royalty distribution
+        _handleNftMetadataAndRoyalties(_createFundDetails, newFund);
+
+        // Whitelist the new fund
+        centralRegistry.whitelistContract(fundType, address(newFund));
+
+        // Update latest fund created by the sender
+        latestFundCreated[msg.sender] = address(newFund);
+
+        // Transfer extra SUSU+ tokens if any
+        if (_extraSusuTokenToStakeFromWallets != 0) {
+            TransferHelper.safeTransferFrom(
+                address(susumiPlusToken),
+                msg.sender,
+                address(newFund),
+                _extraSusuTokenToStakeFromWallets
+            );
+        }
+
+        // Emit events
+        _emitFundCreationEvents(
+            newFund,
+            _createFundDetails,
+            details,
+            _totalSusuTokenStakeInFund
+        );
+    }
+
+    function createSusuFund(
+        BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails
+    ) external nonReentrant returns (address newFund) {
+        // Validate inputs
+        checkValidationToCreateSusuFund(
+            _createFundDetails.fundValue,
+            _createFundDetails.numSlots
+        );
+
+        // Calculate the initial stake
+        uint256 _initialStake = getStakeAmountToCreateFund(
+            _createFundDetails.fundValue,
+            _createFundDetails.numSlots,
+            keyFundParams.susuValueMultiplier
+        );
+
+        // Check allowance and balance for the initial stake
+        checkAllowanceAndBalance(_initialStake);
+
+        // Prepare fund details
+        IBasicSusuFund.BasicSusuFundInfo memory details = _prepareFundDetails(
+            _createFundDetails,
+            _initialStake,
+            0 // No extra tokens for this function
+        );
+
+        // Clone and initialize the new fund
+        newFund = Clones.clone(masterBasicSusuFund);
+        IBasicSusuFund(newFund).initialize(address(USDT), details);
+
+        // Handle NFT metadata and royalty distribution
+        if (bytes(_createFundDetails.nftMetadata).length != 0)
+            _handleNftMetadataAndRoyalties(_createFundDetails, newFund);
+
+        // Whitelist the new fund
+        centralRegistry.whitelistContract(fundType, address(newFund));
+
+        // Update latest fund created by the sender
+        latestFundCreated[msg.sender] = address(newFund);
+
+        // Transfer SUSU+ tokens to the new fund
+        TransferHelper.safeTransferFrom(
+            address(susumiPlusToken),
+            msg.sender,
+            address(newFund),
+            _initialStake
+        );
+
+        // Emit events
+        _emitFundCreationEvents(
+            newFund,
+            _createFundDetails,
+            details,
+            _initialStake
+        );
+    }
+
+    // Internal function to prepare fund details
+    function _prepareFundDetails(
+        BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails,
+        uint256 _initialStake,
+        uint256 _extraSusuTokenToStakeFromWallets
+    ) internal view returns (IBasicSusuFund.BasicSusuFundInfo memory) {
+        return
+            IBasicSusuFund.BasicSusuFundInfo({
+                fundValue: getUsdToUsdt(_createFundDetails.fundValue),
+                fundValueInUsd: _createFundDetails.fundValue,
+                referencePrice: susumiPlusToken.price(),
+                initialStake: _initialStake,
+                platformFeePercentage: keyFundParams.platformFeePercentage,
+                tenor: keyFundParams.tenor,
+                vestingDays: keyFundParams.vestingDays,
+                slots: _createFundDetails.numSlots,
+                fundType: fundType,
+                susumiPlusToken: SusumiPlusToken(susumiPlusToken),
+                centralRegistry: CentralRegistry(centralRegistry),
+                fundCreator: msg.sender,
+                uniqueId: _createFundDetails.uniqueId,
+                nftMetadata: _createFundDetails.nftMetadata,
+                donatorExtraTokenFromWallets: _extraSusuTokenToStakeFromWallets,
+                oldBasicSusuFundAddress: _createFundDetails.basicSusuFundAddress
+            });
+    }
+
+    // Internal function to handle NFT metadata and royalties
+    function _handleNftMetadataAndRoyalties(
+        BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails,
+        address newFund
+    ) internal {
         if (
+            address(_createFundDetails.basicSusuFundAddress) != address(0) &&
             bytes(_createFundDetails.basicSusuFundAddress.nftMetadata())
-                .length != 0
+                .length !=
+            0
         ) {
             uint8 _previousFundDistributor = _createFundDetails
                 .basicSusuFundAddress
@@ -211,7 +323,6 @@ contract BasicSusuFundFactory is
 
                 uint8 _id = _createFundDetails.basicSusuFundAddress.nftRank();
                 for (uint8 i = 0; i < _previousFundDistributor; i++) {
-                    //Add previos fund owner
                     BasicSusuFund(newFund).addRoyaltyDistributor(
                         _createFundDetails
                             .basicSusuFundAddress
@@ -220,7 +331,6 @@ contract BasicSusuFundFactory is
                         _previousFundDistributor
                     );
                 }
-                //Add latest owner
                 BasicSusuFund(newFund).addRoyaltyDistributor(
                     msg.sender,
                     _id,
@@ -235,92 +345,60 @@ contract BasicSusuFundFactory is
                     _createFundDetails.basicSusuFundAddress.nftMetadata()
                 );
             }
-            console.log("_previousFundDistributor", _previousFundDistributor);
+
             if (
                 bytes(_createFundDetails.nftMetadata).length != 0 &&
                 (_previousFundDistributor == 0 || _previousFundDistributor == 4)
             ) {
-                uint8 _id = _createFundDetails.nftId;
-                console.log("$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$");
-                require(
-                    susumiNFT.balanceOf(msg.sender, _id) > 0,
-                    "User does't have Nfts"
-                );
-                require(
-                    susumiNFT.isApprovedForAll(msg.sender, address(this)),
-                    "Please approve NFT transfer first"
-                );
-                uint64 userBalances = uint64(
-                    susumiNFT.balanceOf(msg.sender, _id)
-                );
-                susumiNFT.safeTransferFrom(
-                    msg.sender,
-                    newFund,
-                    _id,
-                    userBalances,
-                    "0x"
-                );
-                BasicSusuFund(newFund).addRoyaltyDistributor(
-                    msg.sender,
-                    _id,
-                    0
-                );
-
-                emit NftRoyaltyLevel(
-                    address(0),
-                    address(newFund),
-                    0,
-                    _id,
-                    _createFundDetails.nftMetadata
-                );
+                _transferNftAndAddRoyalty(_createFundDetails, newFund);
             }
+        } else if (bytes(_createFundDetails.nftMetadata).length != 0) {
+            _transferNftAndAddRoyalty(_createFundDetails, newFund);
         }
-        //Donator try to create susu funds
-        if (
-            bytes(_createFundDetails.basicSusuFundAddress.nftMetadata())
-                .length ==
-            0 &&
-            bytes(_createFundDetails.nftMetadata).length != 0
-        ) {
-            uint8 _id = _createFundDetails.nftId;
-            require(
-                susumiNFT.balanceOf(msg.sender, _id) > 0,
-                "User does't have Nfts"
-            );
-            require(
-                susumiNFT.isApprovedForAll(msg.sender, address(this)),
-                "Please approve NFT transfer first"
-            );
-            uint64 userBalances = uint64(susumiNFT.balanceOf(msg.sender, _id));
-            susumiNFT.safeTransferFrom(
-                msg.sender,
-                newFund,
-                _id,
-                userBalances,
-                "0x"
-            );
-            BasicSusuFund(newFund).addRoyaltyDistributor(msg.sender, _id, 0);
+    }
 
-            emit NftRoyaltyLevel(
-                address(0),
-                address(newFund),
-                0,
-                _id,
-                _createFundDetails.nftMetadata
-            );
-        }
-        centralRegistry.whitelistContract(fundType, address(newFund));
+    // Internal function to transfer NFT and add royalty
+    function _transferNftAndAddRoyalty(
+        BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails,
+        address newFund
+    ) internal {
+        uint8 _id = _createFundDetails.nftId;
+        require(
+            susumiNFT.balanceOf(msg.sender, _id) > 0,
+            "User doesn't have NFTs"
+        );
+        require(
+            susumiNFT.isApprovedForAll(msg.sender, address(this)),
+            "Please approve NFT transfer first"
+        );
 
-        latestFundCreated[msg.sender] = address(newFund);
-        //SUSU+ Token will transfer in new fund contract;
-        if (_extraSusuTokenToStakeFromWallets != 0)
-            TransferHelper.safeTransferFrom(
-                address(susumiPlusToken),
-                msg.sender,
-                address(newFund),
-                _extraSusuTokenToStakeFromWallets
-            );
+        uint64 userBalances = uint64(susumiNFT.balanceOf(msg.sender, _id));
+        susumiNFT.safeTransferFrom(
+            msg.sender,
+            newFund,
+            _id,
+            userBalances,
+            "0x"
+        );
 
+        BasicSusuFund(newFund).addRoyaltyDistributor(msg.sender, _id, 0);
+
+        emit NftRoyaltyLevel(
+            address(0),
+            address(newFund),
+            0,
+            _id,
+            _createFundDetails.nftMetadata
+        );
+    }
+
+    // Internal function to emit fund creation events
+    function _emitFundCreationEvents(
+        address newFund,
+        BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails,
+        IBasicSusuFund.BasicSusuFundInfo memory details,
+        uint256 _totalStake
+    ) internal {
         emit FundCreated(
             address(newFund),
             BasicSusuFund(_createFundDetails.basicSusuFundAddress),
@@ -337,123 +415,7 @@ contract BasicSusuFundFactory is
         emit CreatorStake(
             msg.sender,
             address(this),
-            _totalSusuTokenStakeInFund,
-            _createFundDetails.fundValue / _createFundDetails.numSlots,
-            (_createFundDetails.fundValue -
-                (_createFundDetails.numSlots - 1) *
-                (_createFundDetails.fundValue / _createFundDetails.numSlots)),
-            getUsdToUsdt(_createFundDetails.fundValue) /
-                _createFundDetails.numSlots,
-            (getUsdToUsdt(_createFundDetails.fundValue) -
-                (_createFundDetails.numSlots - 1) *
-                (getUsdToUsdt(_createFundDetails.fundValue) /
-                    _createFundDetails.numSlots)),
-            _createFundDetails.numSlots,
-            uint64(block.timestamp),
-            _createFundDetails.uniqueId
-        );
-    }
-
-    function createSusuFund(
-        BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails
-    ) external nonReentrant returns (address newFund) {
-        uint8 _id = _createFundDetails.nftId;
-        address _fundCreator = msg.sender;
-        uint256 _initialStake;
-
-        checkValidationToCreateSusuFund(
-            _createFundDetails.fundValue,
-            _createFundDetails.numSlots
-        );
-        // Calculate the Initial Stake
-
-        _initialStake = getStakeAmountToCreateFund(
-            _createFundDetails.fundValue,
-            _createFundDetails.numSlots,
-            keyFundParams.susuValueMultiplier
-        );
-
-        checkAllowanceAndBalance(_initialStake);
-
-        IBasicSusuFund.BasicSusuFundInfo memory details;
-        details.fundValue = getUsdToUsdt(_createFundDetails.fundValue);
-        details.fundValueInUsd = _createFundDetails.fundValue;
-        details.referencePrice = susumiPlusToken.price();
-        details.initialStake = _initialStake;
-
-        details.platformFeePercentage = keyFundParams.platformFeePercentage;
-        details.tenor = keyFundParams.tenor;
-        details.vestingDays = keyFundParams.vestingDays;
-        details.slots = _createFundDetails.numSlots;
-        details.fundType = fundType;
-        details.susumiPlusToken = SusumiPlusToken(susumiPlusToken);
-        details.centralRegistry = CentralRegistry(centralRegistry);
-        details.fundCreator = _fundCreator;
-        details.uniqueId = _createFundDetails.uniqueId;
-        details.nftMetadata = _createFundDetails.nftMetadata;
-
-        newFund = Clones.clone(masterBasicSusuFund);
-        IBasicSusuFund(newFund).initialize(address(USDT), details);
-
-        if (bytes(_createFundDetails.nftMetadata).length != 0) {
-            require(
-                susumiNFT.balanceOf(_fundCreator, _id) > 0,
-                "User does't have Nfts"
-            );
-            require(
-                susumiNFT.isApprovedForAll(msg.sender, address(this)),
-                "Please approve NFT transfer first"
-            );
-            uint64 userBalances = uint64(
-                susumiNFT.balanceOf(_fundCreator, _id)
-            );
-
-            susumiNFT.safeTransferFrom(
-                _fundCreator,
-                address(newFund),
-                _id,
-                userBalances,
-                "0x"
-            );
-            BasicSusuFund(newFund).addRoyaltyDistributor(_fundCreator, _id, 0);
-
-            emit NftRoyaltyLevel(
-                address(_createFundDetails.basicSusuFundAddress),
-                address(newFund),
-                0,
-                _id,
-                _createFundDetails.nftMetadata
-            );
-        }
-
-        centralRegistry.whitelistContract(fundType, address(newFund));
-
-        latestFundCreated[_fundCreator] = address(newFund);
-        //SUSU+ Token will transfer in new fund contract;
-        TransferHelper.safeTransferFrom(
-            address(susumiPlusToken),
-            _fundCreator,
-            address(newFund),
-            _initialStake
-        );
-
-        emit FundCreated(
-            address(newFund),
-            _createFundDetails.basicSusuFundAddress,
-            _fundCreator,
-            _createFundDetails.fundValue,
-            uint64(susumiPlusToken.price()),
-            uint64(block.timestamp + details.tenor),
-            details.vestingDays,
-            fundType,
-            _createFundDetails.nftMetadata,
-            _createFundDetails.uniqueId
-        );
-
-        emit CreatorStake(
-            _fundCreator,
-            address(this),
-            _initialStake,
+            _totalStake,
             _createFundDetails.fundValue / _createFundDetails.numSlots,
             (_createFundDetails.fundValue -
                 (_createFundDetails.numSlots - 1) *
@@ -533,8 +495,7 @@ contract BasicSusuFundFactory is
         _stakeAmount =
             ((_slotValue * _usdtToUsd) * 10 ** susumiPlusToken.decimals()) /
             (10 ** USDT.decimals() * susumiPlusToken.price());
-        console.log("_stakeAmount ---------> ", _stakeAmount);
-        console.log("susumi price ", susumiPlusToken.price());
+
         if (_stakeAmount < _susuTokenAllocated)
             return ((_susuTokenAllocated - _stakeAmount), _stakeAmount, 0);
         else if (_stakeAmount == _susuTokenAllocated)
@@ -558,6 +519,13 @@ contract BasicSusuFundFactory is
                 "You can not create new fund till fund has been terminated or matured."
             );
         }
+
+        console.log("_fundValue", _fundValue);
+        console.log(
+            "keyFundParams.minFundValue,keyFundParams.maxFundValue",
+            keyFundParams.minFundValue,
+            keyFundParams.maxFundValue
+        );
         require(
             _fundValue >= keyFundParams.minFundValue &&
                 _fundValue <= keyFundParams.maxFundValue,
@@ -613,7 +581,8 @@ contract BasicSusuFundFactory is
     }
 
     function getUsdToUsdt(uint256 _usdAmount) public view returns (uint256) {
-        uint256 usdtToUsdPrice = oracleUsdtToUsdPrice();
+        // uint256 usdtToUsdPrice = oracleUsdtToUsdPrice();
+        uint256 usdtToUsdPrice = 100000000;
 
         return (_usdAmount * 10 ** USDT.decimals()) / usdtToUsdPrice;
     }
@@ -878,7 +847,13 @@ contract BasicSusuFundFactory is
             "Only whitelisted fund contract has access"
         );
 
-        emit DonorClaimSusuToken(_fundAddrss, _donor, _claimAmount, _fundId);
+        emit DonorClaimSusuToken(
+            _fundAddrss,
+            _donor,
+            _claimAmount,
+            uint64(block.timestamp),
+            _fundId
+        );
     }
 
     function handlePlatformFees(
@@ -1033,5 +1008,18 @@ contract BasicSusuFundFactory is
 
     function isOwner(address account) public view returns (bool) {
         return hasRole(DEFAULT_ADMIN_ROLE, account);
+    }
+
+    function platformFeesDistributionAddress()
+        external
+        view
+        returns (
+            address _investorPanel,
+            address _operationsWallet,
+            address _gasTankWallet,
+            address _reserveWallet
+        )
+    {
+        return (investorPanel, operationsWallet, gasTankWallet, reserveWallet);
     }
 }

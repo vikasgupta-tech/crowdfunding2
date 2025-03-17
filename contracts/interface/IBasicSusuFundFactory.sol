@@ -129,6 +129,7 @@ interface IBasicSusuFundFactory {
         address indexed fundAddress,
         address indexed donor,
         uint256 claimAmount,
+        uint64 claimTime,
         bytes fundId
     );
 

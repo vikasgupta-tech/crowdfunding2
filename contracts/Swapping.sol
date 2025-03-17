@@ -65,6 +65,7 @@ contract Swapping is Ownable, ISwapping, ReentrancyGuard {
         uint256 _balance = (basicSusuFundFactory.susumiPlusToken()).balanceOf(
             address(this)
         );
+        console.log("_balance",_balance);
         TransferHelper.safeTransfer(
             address(susumiPlusToken),
             _reciverAddress,

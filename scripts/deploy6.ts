@@ -158,8 +158,8 @@ async function main() {
   // );
   // console.log("approval done");
 
-  await investorProxyContract.stake(convertWithDecimal(1000, 10 ** 18), 2);
-    console.log("stake done")
+  // await investorProxyContract.stake(convertWithDecimal(1000, 10 ** 18), 2);
+  //   console.log("stake done")
   //Lets stake susu+ token in investor panel contract
 
   await sleep(5000);

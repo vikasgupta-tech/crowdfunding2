@@ -14,25 +14,35 @@ import "./interface/ISusumiPlusToken.sol";
 import "hardhat/console.sol";
 
 contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
+    // Define roles for access control
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
+
+    // Token supply and price related variables
     uint256 public MAX_TOKEN;
     uint256 public PERPETUAL_FUND_USDT_VALUE;
-    uint256 public price;
+    uint256 public perpetualPrice;
     bool public isPriceUpdate;
+    // External contract interfaces
     ITOKEN20 public USDT;
     CentralRegistry public centralRegistry;
     BasicSusuFund basicSusuFund;
     OracleWrapper public USDTOOracle =
         OracleWrapper(0xEca2605f0BCF2BA5966372C99837b1F182d3D620);
+    OracleWrapper public SusumiOracle;
+    // Token allocation variables
     uint256 public perpetualFundRemainingTokens;
-    address public MARKETINGFUND = 0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
+    address public constant MARKETINGFUND =
+        0x8b5dfefd095eF2109b2989407165D92EcFAF9553;
     address public SWAPPINGFUND;
-    address public LIQUIDITYFUND = 0xCBCB6c34ddA3771638E8469E21957056f6971268;
-    address public TEAM_INVESTORFUND =
+    address public constant LIQUIDITYFUND =
+        0xCBCB6c34ddA3771638E8469E21957056f6971268;
+    address public constant TEAM_INVESTORFUND =
         0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
-    address public RESERVEFUND = 0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
+    address public constant RESERVEFUND =
+        0x26c68DDeDE5d1b31a4fc4eB7daaA965f1C93B36d;
 
+    // Constructor to initialize the contract
     constructor(
         address _USDT,
         address _centralRegistry,
@@ -41,7 +51,7 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
         centralRegistry = CentralRegistry(_centralRegistry);
         uint256 decimalFactors = (10 ** decimals());
         MAX_TOKEN = 1_000_000_000_000 * decimalFactors;
-        price = 100000; //0.001$
+        perpetualPrice = 100000; //0.001$
         SWAPPINGFUND = _swapping;
         USDT = ITOKEN20(_USDT);
         perpetualFundRemainingTokens = ((95 * MAX_TOKEN) / 100);
@@ -75,7 +85,7 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
         _mint(msg.sender, 1000000 * 10 ** 18);
         _mint(msg.sender, team_investorFundRemainingTokens);
     }
-
+    // Function to mint new tokens
     function mint(
         address _recipient,
         uint256 _amount,
@@ -107,31 +117,42 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
 
         updateReferencePrice();
     }
-
+    // Internal function to update the reference price
     function updateReferencePrice() internal {
         uint256 remainingTokens = perpetualFundRemainingTokens;
         // uint256 _usdtToUsd = USDTOOracle.latestAnswer();
         uint256 _usdtToUsd = 10 ** 8; // for testing
 
-        price =
+        perpetualPrice =
             (PERPETUAL_FUND_USDT_VALUE * _usdtToUsd * (10 ** decimals())) /
             (remainingTokens * (10 ** USDT.decimals()));
         // price = 100000;
-        emit ReferencePriceUpdated(price);
+        emit ReferencePriceUpdated(perpetualPrice);
     }
+    // Function to burn tokens
     function burn(uint256 _amount) external {
         _burn(msg.sender, _amount);
         perpetualFundRemainingTokens -= _amount;
         updateReferencePrice();
     }
-
-    function setPrice(uint256 _price) external onlyOwner {
+    // Function to set the price manually (only callable by the owner)
+    function setPrice(uint256 _perpetualPrice) external onlyOwner {
         require(!isPriceUpdate, "Only one time price will update");
-        price = _price;
+        perpetualPrice = _perpetualPrice;
         isPriceUpdate = true;
     }
 
+    // Override the decimals function to return 18
     function decimals() public pure override returns (uint8) {
         return 18;
+    }
+
+    function SetSusumiOracleAddress(address _SusumiOracle) external onlyOwner {
+        SusumiOracle = OracleWrapper(_SusumiOracle);
+    }
+    function price() external view returns (uint256) {
+        if (address(SusumiOracle) != address(0))
+            return SusumiOracle.latestAnswer();
+        else return perpetualPrice;
     }
 }

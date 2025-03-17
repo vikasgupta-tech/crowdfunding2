@@ -74,7 +74,7 @@ async function main() {
   );
   let contract1 = await centralRegistry.waitForDeployment();
   await sleep(5000);
-  let blockNumber1 = await(
+  let blockNumber1 = await (
     await contract1.deploymentTransaction()
   )?.blockNumber;
   console.log("centralRegistry Contract:", await centralRegistry.getAddress());
@@ -83,7 +83,7 @@ async function main() {
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
   // investor = await new InvestorPanel__factory(owner).deploy();
   investor = await new InvestorPanel__factory(owner).attach(
-    "0x48926c62fe2b1E5b2E12447719CBD63d93450f51"
+    "0x82bA0CF26b7331f93cEB13EfcAC7e73528593ca9"
   );
   console.log("Investor", await investor.getAddress());
 
@@ -94,11 +94,11 @@ async function main() {
   //   await swap.getAddress()
   // );
   susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-    "0xD0BA941B857a9Eb1D4fB30e9526b60798672f379"
+    "0x34c2fa91ff59368A8895B9BeB9F5d25838e02099"
   );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
-  let blockNumber2 = await(
+  let blockNumber2 = await (
     await contract2.deploymentTransaction()
   )?.blockNumber;
   console.log("susumiPlusToken Contract:", await susumiPlusToken.getAddress());
@@ -108,31 +108,31 @@ async function main() {
 
   // proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-    "0x48926c62fe2b1E5b2E12447719CBD63d93450f51"
+    "0x5902De37E44Fd599611c1EcF18e76D70be536A91"
   );
   let investProxy = await proxy.waitForDeployment();
   await sleep(5000);
-  let investorProxyContractNumber = await(
+  let investorProxyContractNumber = await (
     await proxy.deploymentTransaction()
   )?.blockNumber;
   console.log("proxy contract deployed ", await investProxy.getAddress());
   console.log("proxy contract blocknumber", investProxy?.toString());
   await sleep(5000);
 
-  //   //   //Upgrade investor contract
+  // //   //Upgrade investor contract
 
-  //   await sleep(5000);
-  //   const InitializeData =
-  //     new InvestorPanel__factory().interface.encodeFunctionData("initialize", [
-  //       await usdt.getAddress(), //Usdt address
-  //       await centralRegistry.getAddress(), //central registery adddress
-  //       await owner.getAddress(),
-  //     ]);
-  //   await sleep(5000);
-  //   // console.log("InitializeData1", InitializeData);
-  //   await proxy.upgradeToAndCall(await investor.getAddress(), InitializeData);
+  // await sleep(5000);
+  // const InitializeData =
+  //   new InvestorPanel__factory().interface.encodeFunctionData("initialize", [
+  //     await usdt.getAddress(), //Usdt address
+  //     await centralRegistry.getAddress(), //central registery adddress
+  //     await owner.getAddress(),
+  //   ]);
+  // await sleep(5000);
+  // // console.log("InitializeData1", InitializeData);
+  // await proxy.upgradeToAndCall(await investor.getAddress(), InitializeData);
 
-  //   console.log("upgrade done in investor proxy");
+  // console.log("upgrade done in investor proxy");
   // await proxy.upgradeTo(await investor.getAddress());
   // console.log("done");
 
@@ -147,19 +147,19 @@ async function main() {
   console.log("investor blocknumber");
 
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0xE24110a791380b26Dd25470Cf8f3DD6dF640405E"
+    "0xc295bFc64bE2A4ab24F1bBeE08B5A78b2457f081"
   );
 
-  //   await investorProxyContract.setFacotryContract(
-  //     await basicSusuFundFactory.getAddress()
-  //   );
-  //   console.log("set factory contract");
+  await investorProxyContract.setFacotryContract(
+    await basicSusuFundFactory.getAddress()
+  );
+  console.log("set factory contract in investor panel contract");
 
-  //   await basicSusuFundFactory
-  //     .connect(owner)
-  //     .updateInvestorPanelWalletAddress(await investorProxyContract.getAddress());
+  await basicSusuFundFactory
+    .connect(owner)
+    .updateInvestorPanelWalletAddress(await investorProxyContract.getAddress());
 
-  //   console.log("update in investor address in facotry");
+  console.log("set investor panel contract in factory contract");
 
   //Lets provide allownences to the investor contract
 
@@ -175,29 +175,29 @@ async function main() {
 
   // console.log("set factory contract in investor contract");
 
-  await susumiPlusToken
-    .connect(owner)
-    .approve(
-      await basicSusuFundFactory.getAddress(),
-      convertWithDecimal(1000000000000, 10 ** 18)
-  );
-    
-    console.log("Approval done")
-  const fundDetails = {
-    fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
-    numSlots: 1,
-    nftId: 1,
-    nftMetadata:
-      "https://plum-ready-anteater-147.mypinata.cloud/ipfs/bafybeicerw4kbj3wzzdfjweg4iy5cvbmyltwbg7skitxkqofxhsaz5jkkq/1.json",
-    uniqueId: "0x67bc0fff2af703a538af7125", //ethers.utils.formatBytes32String("unique-id-123"),
-    basicSusuFundAddress: zeroAddress,
-  };
-  const fundDetailsParams: any = setCreationDetails(fundDetails);
+  // await susumiPlusToken
+  //   .connect(owner)
+  //   .approve(
+  //     await basicSusuFundFactory.getAddress(),
+  //     convertWithDecimal(1000000000000, 10 ** 18)
+  //   );
 
-  await basicSusuFundFactory.connect(owner).createSusuFund(fundDetailsParams);
+  // console.log("Approval done");
+  // const fundDetails = {
+  //   fundValue: convertWithDecimal(120, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+  //   numSlots: 1,
+  //   nftId: 1,
+  //   nftMetadata:
+  //     "https://plum-ready-anteater-147.mypinata.cloud/ipfs/bafybeicerw4kbj3wzzdfjweg4iy5cvbmyltwbg7skitxkqofxhsaz5jkkq/1.json",
+  //   uniqueId: "0x67bc0fff2af703a538af7125", //ethers.utils.formatBytes32String("unique-id-123"),
+  //   basicSusuFundAddress: zeroAddress,
+  // };
+  // const fundDetailsParams: any = setCreationDetails(fundDetails);
 
-  console.log("Funds created");
-  // // await sleep(5000);
+  // await basicSusuFundFactory.connect(owner).createSusuFund(fundDetailsParams);
+
+  // console.log("Funds created");
+  // // // await sleep(5000);
 
   await sleep(5000);
 

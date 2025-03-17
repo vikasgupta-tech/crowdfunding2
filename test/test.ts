@@ -259,6 +259,8 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
   );
   // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
   const fundDetailsParams2: any = setCreationDetails(fundDetails2);
+
+  console.log("fundDetailsParams2",fundDetailsParams2);
   // Create the fund
 
   let tx = await basicSusuFundFactory.createSusuFund(fundDetailsParams2);
@@ -276,6 +278,8 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
   console.log("slot values", await susu1.slotValue());
   console.log("last slot value", await susu1.lastSlotValue());
 });
+
+
 
 describe("Lets write test cases of create susufund", async () => {
   it("Lets add factory contract ", async () => {

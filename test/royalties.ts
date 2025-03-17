@@ -214,6 +214,99 @@ beforeEach(async () => {
 });
 
 describe("Lets write test cases of create susufund-------->", async () => {
+  describe("Lets create simple funds for QA testing", async () => {
+    it("Lets write test cases of create funds", async () => {
+      await centralRegistry
+        .connect(owner)
+        .registerFactoryContract(1, await proxy1Facotry2.getAddress());
+
+      await susumiNft.mint(await owner.getAddress(), 1, 1);
+
+      await susumiNft.setApprovalForAll(
+        await proxy1Facotry2.getAddress(),
+        true
+      );
+
+      const newParams = {
+        signer: user1.getAddress(),
+        minFundValue: convertWithDecimal(12, 10 ** 8), //ethers.utils.parseUnits("20", 6),
+        maxFundValue: convertWithDecimal(2500, 10 ** 8), //ethers.utils.parseUnits("1000", 6),
+        minSlots: 1,
+        maxSlots: 12,
+        tenor: 600, // 1 minutes
+        vestingDays: 3600, // 30 days
+        susuValueMultiplier: 1,
+        platformFeePercentage: 830, // 5%
+        isNftRequired: true,
+        isEnable: true,
+      };
+      //For fixing fund values and slot you have to do fund values 4 and slots 1
+      const fundDetails = {
+        fundValue: convertWithDecimal(2500, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+        numSlots: 1,
+        nftId: 1,
+        nftMetadata:
+          "https://plum-ready-anteater-147.mypinata.cloud/ipfs/bafybeicerw4kbj3wzzdfjweg4iy5cvbmyltwbg7skitxkqofxhsaz5jkkq/1.json",
+        uniqueId: "0x67c995c5858d895730009bb0", //ethers.utils.formatBytes32String("unique-id-123"),
+        basicSusuFundAddress: "0x0000000000000000000000000000000000000000",
+      };
+      // Approve SUSU+ tokens for the fund creation
+      const initialStake = await proxy1Facotry2.getStakeAmountToCreateFund(
+        fundDetails.fundValue,
+        fundDetails.numSlots,
+        newParams.susuValueMultiplier
+      );
+
+      //Lets update newParams
+      // await basicSusuFundFactory2.setKeyFundParmas(newParams);
+      await proxy1Facotry2.setKeyFundParmas(newParams);
+      expect(await proxy1Facotry2.isOwner(await owner.getAddress())).to.be.eql(
+        true
+      );
+      //Lets transfer ownership and and try to set key funds params
+      await proxy1Facotry2.transferOwnership(await user1.getAddress());
+      expect(await proxy1Facotry2.isOwner(await user1.getAddress())).to.be.eql(
+        true
+      );
+
+      await proxy1Facotry2
+        .connect(user1)
+        .transferOwnership(await owner.getAddress());
+      expect(await proxy1Facotry2.isOwner(await owner.getAddress())).to.be.eql(
+        true
+      );
+
+      await proxy1Facotry2.setSigner(await owner.getAddress());
+      // //Again owner try to update then its reverted
+      // await expect(proxy1Facotry2.setKeyFundParmas(newParams)).to.be.reverted;
+
+      //Lets set values of keyFunds params
+      await proxy1Facotry2.connect(owner).setKeyFundParmas(newParams);
+
+      await susumiPlusToken.approve(
+        await proxy1Facotry2.getAddress(),
+        initialStake
+      );
+
+      const fundDetailsParams: any = setCreationDetails(fundDetails);
+
+      // Create the fund
+      let tx = await proxy1Facotry2.createSusuFund(fundDetailsParams);
+
+      //  let receipt: any = await tx.wait();
+
+      //  // console.log("receipt :>> ", receipt.logs);
+
+      //  // console.log("Reciepent event ", receipt);
+      //  let transaction = receipt.logs?.filter((x: any) => {
+      //    // console.log("x :>> ", x.eventName);
+      //    return x.eventName === "FundCreated";
+      //  });
+
+      //  // console.log("transaction:::: :>> ", transaction);
+      //  let event = transaction[0].args;
+    });
+  });
   describe("Lets write test cases of donator to create susu fund with attached nft metadata", async () => {
     beforeEach(async () => {
       await centralRegistry
@@ -252,7 +345,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
         nftId: 1,
         nftMetadata: "ipfs://QmSampleImageHash",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
-        basicSusuFundAddress: await basicSusuFund.getAddress(),
+        basicSusuFundAddress: "0x0000000000000000000000000000000000000000",
       };
       // Approve SUSU+ tokens for the fund creation
       const initialStake = await proxy1Facotry2.getStakeAmountToCreateFund(
@@ -1645,10 +1738,6 @@ describe("Lets write test cases of create susufund-------->", async () => {
 
       //Now user3 will claim
       await susu7.connect(user5).creatorClaimUSDT(signature6);
-      
-
-
-
 
       //All royalties amount will  be goes on operation wallets
 
@@ -2039,7 +2128,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
       //If user does'nt have nfts and try to to create ssu funds with metadara then its revertted
       await expect(
         proxy1Facotry2.connect(user1).donatorCreateSusuFund(fundDetailsParams1)
-      ).to.be.revertedWith("User does't have Nfts");
+      ).to.be.revertedWith("User doesn't have NFTs");
       await susumiNft.mint(await user1.getAddress(), 1, 1);
       let user1Balances = susumiNft.balanceOf(await user1.getAddress(), 1);
 
@@ -2737,7 +2826,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
       //If user does'nt have nfts and try to to create ssu funds with metadara then its revertted
       await expect(
         proxy1Facotry2.connect(user1).donatorCreateSusuFund(fundDetailsParams1)
-      ).to.be.revertedWith("User does't have Nfts");
+      ).to.be.revertedWith("User doesn't have NFTs");
       await susumiNft.mint(await user1.getAddress(), 1, 1);
       let user1Balances = susumiNft.balanceOf(await user1.getAddress(), 1);
 
