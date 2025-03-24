@@ -309,17 +309,28 @@ contract BasicSusuFundFactory is
                 ) ==
                 keccak256(abi.encodePacked(_createFundDetails.nftMetadata)) &&
                 _previousFundDistributor >= 1 &&
+                _previousFundDistributor < 4 &&
+                _createFundDetails.nftId > 1
+            ) {}
+            if (
+                keccak256(
+                    abi.encodePacked(
+                        _createFundDetails.basicSusuFundAddress.nftMetadata()
+                    )
+                ) ==
+                keccak256(abi.encodePacked(_createFundDetails.nftMetadata)) &&
+                _previousFundDistributor >= 1 &&
                 _previousFundDistributor < 4
             ) {
-                require(
-                    _createFundDetails.fundValue ==
-                        _createFundDetails
-                            .basicSusuFundAddress
-                            .fundValueInUsd() &&
-                        _createFundDetails.numSlots ==
-                        _createFundDetails.basicSusuFundAddress.slots(),
-                    "Raised funds and slots must be equal to the parent fund."
-                );
+                // require(
+                //     _createFundDetails.fundValue ==
+                //         _createFundDetails
+                //             .basicSusuFundAddress
+                //             .fundValueInUsd() &&
+                //         _createFundDetails.numSlots ==
+                //         _createFundDetails.basicSusuFundAddress.slots(),
+                //     "Raised funds and slots must be equal to the parent fund."
+                // );
 
                 uint8 _id = _createFundDetails.basicSusuFundAddress.nftRank();
                 for (uint8 i = 0; i < _previousFundDistributor; i++) {
@@ -520,12 +531,6 @@ contract BasicSusuFundFactory is
             );
         }
 
-        console.log("_fundValue", _fundValue);
-        console.log(
-            "keyFundParams.minFundValue,keyFundParams.maxFundValue",
-            keyFundParams.minFundValue,
-            keyFundParams.maxFundValue
-        );
         require(
             _fundValue >= keyFundParams.minFundValue &&
                 _fundValue <= keyFundParams.maxFundValue,

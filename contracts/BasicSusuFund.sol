@@ -304,12 +304,12 @@ contract BasicSusuFund is
         }
 
         uint256 operationsAmount;
-
+        //Level --1
         if (totalDistributer == 2) {
             uint256 distributorAmount;
             uint16 _royalityPercentage = basicSusuFundFactory
                 .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 0);
+                .nftRankLevelPercentage(nftRank, totalDistributer, 0); //Parent percentage
             distributorAmount =
                 (_nftRoyaltyAmount * _royalityPercentage) /
                 10000;
@@ -319,46 +319,82 @@ contract BasicSusuFund is
                 royaltiesDistributors[0],
                 distributorAmount
             );
-        } else if (totalDistributer == 3) {
-            uint256 distributorAmount;
-            uint16 _royalityPercentage = basicSusuFundFactory
-                .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 0);
-            distributorAmount =
-                (_nftRoyaltyAmount * _royalityPercentage) /
-                10000;
-            operationsAmount = _nftRoyaltyAmount - distributorAmount;
-            TransferHelper.safeTransfer(
-                address(USDT),
-                royaltiesDistributors[1],
-                distributorAmount
-            );
-        } else if (totalDistributer == 4) {
+        }
+        //Level -2
+        else if (totalDistributer == 3) {
+            uint256 distributorAmount1;
+            uint256 distributorAmount2;
             uint16 _royalityPercentage1 = basicSusuFundFactory
                 .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 0);
-
+                .nftRankLevelPercentage(nftRank, totalDistributer, 0); //Parent percentage
             uint16 _royalityPercentage2 = basicSusuFundFactory
                 .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 1);
-            uint256 distributorAmount1 = (_nftRoyaltyAmount *
-                _royalityPercentage1) / 10000;
-            uint256 distributorAmount2 = (_nftRoyaltyAmount *
-                _royalityPercentage2) / 10000;
+                .nftRankLevelPercentage(nftRank, totalDistributer, 1);  // C-1 percentage
+            distributorAmount1 =
+                (_nftRoyaltyAmount * _royalityPercentage1) /
+                10000;
+            distributorAmount2 =
+                (_nftRoyaltyAmount * _royalityPercentage2) /
+                10000;
             operationsAmount =
                 _nftRoyaltyAmount -
                 distributorAmount1 -
                 distributorAmount2;
+            if (distributorAmount1 != 0) {
+                TransferHelper.safeTransfer(
+                    address(USDT),
+                    royaltiesDistributors[0],
+                    distributorAmount1
+                );
+            }
+            TransferHelper.safeTransfer(
+                address(USDT),
+                royaltiesDistributors[1],
+                distributorAmount2
+            );
+        }
+        //Level-3
+        else if (totalDistributer == 4) {
+            uint16 _royalityPercentage1 = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(nftRank, totalDistributer, 0);  // P- percentage
+
+            uint16 _royalityPercentage2 = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(nftRank, totalDistributer, 1); // C1 -percentage
+
+            uint16 _royalityPercentage3 = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(nftRank, totalDistributer, 2); // C2- percentage
+            uint256 distributorAmount1 = (_nftRoyaltyAmount *
+                _royalityPercentage1) / 10000;
+            uint256 distributorAmount2 = (_nftRoyaltyAmount *
+                _royalityPercentage2) / 10000;
+            uint256 distributorAmount3 = (_nftRoyaltyAmount *
+                _royalityPercentage3) / 10000;
+            operationsAmount =
+                _nftRoyaltyAmount -
+                distributorAmount1 -
+                distributorAmount2 -
+                distributorAmount3;
+
+            if (distributorAmount1 != 0) {
+                TransferHelper.safeTransfer(
+                    address(USDT),
+                    royaltiesDistributors[0],
+                    distributorAmount1
+                );
+            }
 
             TransferHelper.safeTransfer(
                 address(USDT),
                 royaltiesDistributors[1],
-                distributorAmount1
+                distributorAmount2
             );
             TransferHelper.safeTransfer(
                 address(USDT),
                 royaltiesDistributors[2],
-                distributorAmount2
+                distributorAmount3
             );
         }
 

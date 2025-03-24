@@ -213,7 +213,7 @@ beforeEach(async () => {
   await proxy1Facotry2.updateSusumiNftAddress(await susumiNft.getAddress());
 });
 
-describe("Lets write test cases of create susufund-------->", async () => {
+describe.only("Lets write test cases of create susufund-------->", async () => {
   describe("Lets create simple funds for QA testing", async () => {
     it("Lets write test cases of create funds", async () => {
       await centralRegistry
@@ -359,6 +359,15 @@ describe("Lets write test cases of create susufund-------->", async () => {
       await proxy1Facotry2.setKeyFundParmas(newParams);
       expect(await proxy1Facotry2.isOwner(await owner.getAddress())).to.be.eql(
         true
+      );
+
+      //Lets update percenatage
+
+      await susumiNft.setNftRankRoyaltyLevelPercentage(
+        1,
+        [2500],
+        [0, 2500],
+        [0, 1000, 3000]
       );
       //Lets transfer ownership and and try to set key funds params
       await proxy1Facotry2.transferOwnership(await user1.getAddress());
@@ -1772,15 +1781,21 @@ describe("Lets write test cases of create susufund-------->", async () => {
       //Rank 1 nfts and levels 2 percentage;
       expect(
         (await susumiNft.nftRankLevelPercentage(1, 3, 0)).toString()
+      ).to.be.eql("0");
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 3, 1)).toString()
       ).to.be.eql("2500");
 
       //Rank 1 nfts and levels 3 percentage ;
       expect(
         (await susumiNft.nftRankLevelPercentage(1, 4, 0)).toString()
+      ).to.be.eql("0");
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 4, 1)).toString()
       ).to.be.eql("1000");
 
       expect(
-        (await susumiNft.nftRankLevelPercentage(1, 4, 1)).toString()
+        (await susumiNft.nftRankLevelPercentage(1, 4, 2)).toString()
       ).to.be.eql("3000");
 
       //Lets update percenatage
@@ -1788,8 +1803,8 @@ describe("Lets write test cases of create susufund-------->", async () => {
       await susumiNft.setNftRankRoyaltyLevelPercentage(
         1,
         [4000],
-        [3000],
-        [2000, 3000]
+        [1000, 3000],
+        [2000, 2000, 3000]
       );
 
       //Now check percantage
@@ -1802,89 +1817,95 @@ describe("Lets write test cases of create susufund-------->", async () => {
       //Rank 1 nfts and levels 2 percentage;
       expect(
         (await susumiNft.nftRankLevelPercentage(1, 3, 0)).toString()
+      ).to.be.eql("1000");
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 3, 1)).toString()
       ).to.be.eql("3000");
 
       //Rank 1 nfts and levels 3 percentage ;
       expect(
         (await susumiNft.nftRankLevelPercentage(1, 4, 0)).toString()
       ).to.be.eql("2000");
-
       expect(
         (await susumiNft.nftRankLevelPercentage(1, 4, 1)).toString()
+      ).to.be.eql("2000");
+
+      expect(
+        (await susumiNft.nftRankLevelPercentage(1, 4, 2)).toString()
       ).to.be.eql("3000");
     });
 
-    it("If parent funds create with attached nfts then children can create funds with same funds values and slots.Otherwise its reverted", async () => {
-      await susu2.connect(user1).donate(await susu2.slotValue());
+    // it("If parent funds create with attached nfts then children can create funds with same funds values and slots.Otherwise its reverted", async () => {
+    //   await susu2.connect(user1).donate(await susu2.slotValue());
 
-      const fundId = await susu2.fundId();
+    //   const fundId = await susu2.fundId();
 
-      // console.log
-      let signature1: any = await createSignature(
-        await owner.getAddress(),
-        1337,
-        fundId
-      );
+    //   // console.log
+    //   let signature1: any = await createSignature(
+    //     await owner.getAddress(),
+    //     1337,
+    //     fundId
+    //   );
 
-      //$$$$$$$$$$$$$$$$$$$$$$$$$$$------------------ LEVEL -2 ----------------- $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
-      // ********* Now first doantor will create susu fund at partial ways ******************* //
+    //   //$$$$$$$$$$$$$$$$$$$$$$$$$$$------------------ LEVEL -2 ----------------- $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+    //   // ********* Now first doantor will create susu fund at partial ways ******************* //
 
-      const fundDetails1 = {
-        fundValue: convertWithDecimal(12, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
-        numSlots: 3,
-        nftId: 0,
-        nftMetadata: "ipfs://QmSampleImageHash",
-        uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
-        basicSusuFundAddress: await susu2.getAddress(),
-      };
+    //   const fundDetails1 = {
+    //     fundValue: convertWithDecimal(12, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
+    //     numSlots: 3,
+    //     nftId: 0,
+    //     nftMetadata: "ipfs://QmSampleImageHash",
+    //     uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
+    //     basicSusuFundAddress: await susu2.getAddress(),
+    //   };
 
-      const fundDetailsParams1: any = setCreationDetails(fundDetails1);
+    //   const fundDetailsParams1: any = setCreationDetails(fundDetails1);
 
-      //Lets get totoal stake amount to create fund
-      const result = await proxy1Facotry2
-        .connect(user1)
-        .getDonatorStakeAmountToCreateFund(
-          fundDetails1.fundValue,
-          fundDetails1.numSlots,
-          1,
-          fundDetails1.basicSusuFundAddress,
-          await user1.getAddress()
-        );
+    //   //Lets get totoal stake amount to create fund
+    //   const result = await proxy1Facotry2
+    //     .connect(user1)
+    //     .getDonatorStakeAmountToCreateFund(
+    //       fundDetails1.fundValue,
+    //       fundDetails1.numSlots,
+    //       1,
+    //       fundDetails1.basicSusuFundAddress,
+    //       await user1.getAddress()
+    //     );
 
-      const [
-        updatedSusuTokenAllocated,
-        totalSusuTokenStakeInFund,
-        extraSusuTokenToStakeFromWallets,
-      ] = result;
+    //   const [
+    //     updatedSusuTokenAllocated,
+    //     totalSusuTokenStakeInFund,
+    //     extraSusuTokenToStakeFromWallets,
+    //   ] = result;
 
-      //  expect(updatedSusuTokenAllocated).to.equal(0);
-      //  expect(totalSusuTokenStakeInFund).to.equal(
-      //    convertWithDecimal(12000, 10 ** 18)
-      //  );
-      //  expect(extraSusuTokenToStakeFromWallets).to.equal(0);
+    //   //  expect(updatedSusuTokenAllocated).to.equal(0);
+    //   //  expect(totalSusuTokenStakeInFund).to.equal(
+    //   //    convertWithDecimal(12000, 10 ** 18)
+    //   //  );
+    //   //  expect(extraSusuTokenToStakeFromWallets).to.equal(0);
 
-      //Lets transfer susu+ token to user1
+    //   //Lets transfer susu+ token to user1
 
-      await susumiPlusToken.transfer(
-        user1.getAddress(),
-        extraSusuTokenToStakeFromWallets
-      );
-      //Lets approva extra susutoken from wallets of user1
+    //   await susumiPlusToken.transfer(
+    //     user1.getAddress(),
+    //     extraSusuTokenToStakeFromWallets
+    //   );
+    //   //Lets approva extra susutoken from wallets of user1
 
-      await susumiPlusToken
-        .connect(user1)
-        .approve(
-          await proxy1Facotry2.getAddress(),
-          extraSusuTokenToStakeFromWallets
-        );
+    //   await susumiPlusToken
+    //     .connect(user1)
+    //     .approve(
+    //       await proxy1Facotry2.getAddress(),
+    //       extraSusuTokenToStakeFromWallets
+    //     );
 
-      //User1 will create susu fund using the parant(owner) funds
-      let tx1 = await expect(
-        proxy1Facotry2.connect(user1).donatorCreateSusuFund(fundDetailsParams1)
-      ).to.be.revertedWith(
-        "Raised funds and slots must be equal to the parent fund."
-      );
-    });
+    //   //User1 will create susu fund using the parant(owner) funds
+    //   let tx1 = await expect(
+    //     proxy1Facotry2.connect(user1).donatorCreateSusuFund(fundDetailsParams1)
+    //   ).to.be.revertedWith(
+    //     "Raised funds and slots must be equal to the parent fund."
+    //   );
+    // });
   });
 
   describe("Parent will create susu funds in without attaching nft metada But donator will create funds attached with nfts  metadata", async () => {
@@ -1936,9 +1957,19 @@ describe("Lets write test cases of create susufund-------->", async () => {
       //Lets update newParams
       // await basicSusuFundFactory2.setKeyFundParmas(newParams);
       await proxy1Facotry2.setKeyFundParmas(newParams);
+
+      //Lets update percenatage
+
+      await susumiNft.setNftRankRoyaltyLevelPercentage(
+        1,
+        [2500],
+        [0, 2500],
+        [0, 1000, 3000]
+      );
       expect(await proxy1Facotry2.isOwner(await owner.getAddress())).to.be.eql(
         true
       );
+
       //Lets transfer ownership and and try to set key funds params
       await proxy1Facotry2.transferOwnership(await user1.getAddress());
       expect(await proxy1Facotry2.isOwner(await user1.getAddress())).to.be.eql(

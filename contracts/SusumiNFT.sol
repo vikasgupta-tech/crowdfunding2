@@ -46,9 +46,9 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable, ISusumiNFT {
             false // Not auctionable initially
         );
 
-        nftRankLevelPercentage[1][2] = [2500]; //Level-1 (P)
-        nftRankLevelPercentage[1][3] = [2500]; //Level -2 (C1)
-        nftRankLevelPercentage[1][4] = [1000, 3000]; // Level -3(C1,C2)
+        nftRankLevelPercentage[1][2] = [2500]; //Level-1 (P-25%)
+        nftRankLevelPercentage[1][3] = [0]; //Level -2 (P-0% ,C1-25%)
+        nftRankLevelPercentage[1][4] = [0]; // Level -3(P-0% ,C1-10%,C2-30%)
     }
 
     function _update(

@@ -100,10 +100,10 @@ async function main() {
   console.log("centralRegistry blocknumber", blockNumber1?.toString());
 
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  investor = await new InvestorPanel__factory(owner).deploy();
-  // investor = await new InvestorPanel__factory(owner).attach(
-  //   "0x6f07aCE511184BD28FbA6e69f417812a2d385d7d"
-  // );
+  // investor = await new InvestorPanel__factory(owner).deploy();
+  investor = await new InvestorPanel__factory(owner).attach(
+    "0x4DC565B3296B520f1c50d0B0C0A82b7C20e762B4"
+  );
   let contract4 = await investor.deploymentTransaction();
 
   // let blockNumber4 = await(
@@ -118,7 +118,7 @@ async function main() {
 
   proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   // proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-  //   "0xA71E9dC0Dd8DeF88E59624625f335656eB9B6E3D"
+  //   "0x5B988241294811119E1276351f2F1A8aDB8cC62d"
   // );
   let investProxy = await proxy2.waitForDeployment();
   await sleep(5000);
@@ -171,7 +171,7 @@ async function main() {
 
   //*****************Deploy basicsusufund contract ****************************
   basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-    "0xEf790A9E35EA308EFe4C72c0E3E4ed3BAf9d544D"
+    "0xc659E52289760f5cfB9666f0DA8f87C2CB459960"
   );
   // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();
@@ -181,7 +181,7 @@ async function main() {
   //Deploy proxy contract of facotry contract
   proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   // proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-  //   "0x16bAA5BE04C5cb713C7b05B7A4C1549c461f51EA"
+  //   "0x494038b9E16DaD0eB745D8a698AEFa32d778f609"
   // );
   let proxyContract = await proxy.waitForDeployment();
   await sleep(5000);
@@ -193,7 +193,7 @@ async function main() {
   await sleep(5000);
   // //Deploy BASICSUSUFUND FACTORY CONTRACT
   // basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-  //   "0x3381330BD16084D2EdF5D4B5E54913538a5b6194"
+  //   "0xc90759d3FCd8Fd90263f876acd62bE60303f57E6"
   // );
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(
     owner
@@ -347,7 +347,7 @@ async function main() {
     constructorArguments: [],
 
     //Path of your main contract.
-    contract: "contracts/investroPanel2.sol:InvestorPanel",
+    contract: "contracts/InvestorPanel.sol:InvestorPanel",
   });
   console.log("Investor Panel contract verify");
   console.log("Investor Panel contract verify");
