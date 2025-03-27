@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.0;
+pragma solidity ^0.8.24;
 import "@chainlink/contracts/src/v0.8/automation/AutomationCompatible.sol";
 import "./interface/IERC20.sol";
 import "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardUpgradeable.sol";
@@ -291,7 +291,7 @@ contract InvestorPanel is
             _amount
         );
 
-        emit Unstaked(msg.sender, _amount, uStake.totalStaked, totalLockToken);
+        emit Unstaked(msg.sender, uStake.totalStaked, _amount, totalLockToken);
     }
 
     function calculateEligibleUnstakeAmount(
@@ -489,12 +489,11 @@ contract InvestorPanel is
         return (stakingCyclesMapping[currentCycle]);
     }
 
-     function getTotalLockTokenAndDistributionInUsd()
+    function getTotalLockTokenAndDistributionInUsd()
         external
         view
         returns (uint256 lockTokenInUsd, uint256 totalRewardsDistributedInUsd)
     {
-       
         lockTokenInUsd = ((totalLockToken *
             basicSusuFundFactory.getSusumiTokenPrice()) /
             (10 ** basicSusuFundFactory.susumiPlusToken().decimals()));

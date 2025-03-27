@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.21;
+pragma solidity =0.8.24;
 
 // import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 // import "@openzeppelin/contracts/access/Ownable.sol";
@@ -33,6 +33,7 @@ contract BasicSusuFund is
     using BasicSusuFundLib for BasicSusuFundLib.BasicSusuFundInfo;
     using BasicSusuFundLib for BasicSusuFundLib.VestingSchedule;
     using BasicSusuFundLib for BasicSusuFundLib.donor;
+    using BasicSusuFundLib for BasicSusuFundLib.fundRankAndLevel;
     SusumiPlusToken public susumiPlusToken;
     CentralRegistry public centralRegistry;
     InvestorPanel public investor;
@@ -40,7 +41,6 @@ contract BasicSusuFund is
 
     ITOKEN20 public USDT;
     address public fundCreator;
-    address[] public royaltiesDistributors;
     uint256 public fundValue;
     uint256 public fundValueInUsd;
     uint256 public totalReceivedDonations;
@@ -61,9 +61,9 @@ contract BasicSusuFund is
     uint32 public donatorCount;
     uint8 public fundType;
     uint8 public nftRank;
-    uint8 public totalDistributer;
     string public nftMetadata;
     bytes public fundId;
+    bytes[] public nftFunds;
     bool public fundMatured;
     bool public fundTerminated;
     bool isInitalized;
@@ -73,6 +73,8 @@ contract BasicSusuFund is
     mapping(bytes => bool) public isDonatorClaimSususToken;
     mapping(address => BasicSusuFund) public isFundCreatedByDonator;
     mapping(bytes => bool) public isCreatorClaimUSDTMapping;
+    mapping(bytes => BasicSusuFundLib.fundRankAndLevel)
+        public fundRankAndLevelMapping;
 
     constructor() Ownable(msg.sender) {}
     function initialize(
@@ -108,6 +110,7 @@ contract BasicSusuFund is
         isFundCreatedByDonator[address(this)] = BasicSusuFund(
             _BasicSusuFundInfo.oldBasicSusuFundAddress
         );
+        nftRank = _BasicSusuFundInfo.nftRank;
         Ownable(fundCreator);
     }
 
@@ -204,9 +207,17 @@ contract BasicSusuFund is
             platformFeePercentage) / 10000;
         uint256 _fundCreatorAmount = USDT.balanceOf(address(this)) - _fees;
 
+        console.log("_fundCreatorAmount", _fundCreatorAmount);
+        console.log("_fees", _fees);
+        console.log("contract usdt balances", USDT.balanceOf(address(this)));
+
         // Distribution of fees on multiple address
         distributePlatformFees(_fees);
         // Transfer USDT amount to fund creator after deducting fees
+        console.log(
+            "contract usdt balances------2",
+            USDT.balanceOf(address(this))
+        );
         TransferHelper.safeTransfer(
             address(USDT),
             fundCreator,
@@ -214,14 +225,16 @@ contract BasicSusuFund is
         );
 
         isCreatorClaimUSDT = true;
-
-        if (bytes(nftMetadata).length != 0 && totalDistributer == 1) {
+        console.log("nftMetadata-------->", nftMetadata);
+        if (bytes(nftMetadata).length != 0) {
             uint64 contractNftBalances = uint64(
                 basicSusuFundFactory.susumiNFT().balanceOf(
                     address(this),
                     nftRank
                 )
             );
+
+            console.log("contractNftBalances", contractNftBalances);
             basicSusuFundFactory.susumiNFT().safeTransferFrom(
                 address(this),
                 msg.sender,
@@ -247,6 +260,19 @@ contract BasicSusuFund is
         uint256 _gasTankAmount = (_amount * 50) / 10000; //0.5%
         uint256 _reserveAmount = (_amount * 1000) / 10000; //10%
         uint256 _nftRoyaltyAmount = (_amount * 2200) / 10000; //22%
+        console.log("_amount", _amount);
+        console.log(
+            "_investorPanelAmount _operationAmount ",
+            _investorPanelAmount,
+            _operationAmount
+        );
+
+        console.log(
+            " _gasTankAmount _reserveAmount _nftRoyaltyAmount",
+            _gasTankAmount,
+            _reserveAmount,
+            _nftRoyaltyAmount
+        );
 
         USDT.approve(
             basicSusuFundFactory.investorPanel(),
@@ -291,120 +317,44 @@ contract BasicSusuFund is
     }
 
     function distributeNftRoyalty(uint256 _nftRoyaltyAmount) internal {
-        if (
-            bytes(nftMetadata).length == 0 ||
-            totalDistributer <= 1 ||
-            totalDistributer > 4
-        ) {
+        console.log("funds length $$$$$$$$$$$$$$$", nftFunds.length);
+        uint256 _amount = _nftRoyaltyAmount;
+        for (uint8 i = 0; i < nftFunds.length; i++) {
+            BasicSusuFundLib.fundRankAndLevel
+                storage fundRAndL = fundRankAndLevelMapping[nftFunds[i]];
+
+            uint16 _royaltyPercentage = basicSusuFundFactory
+                .susumiNFT()
+                .nftRankLevelPercentage(fundRAndL.rank, fundRAndL.level); //Parent percentage
+            uint256 _royaltyAmount = (_nftRoyaltyAmount * _royaltyPercentage) /
+                10000;
+
+            console.log("_royaltyAmount", _royaltyAmount);
+            console.log(
+                "fundRAndL",
+                fundRAndL.fundOwner,
+                fundRAndL.level,
+                fundRAndL.rank
+            );
+            _amount -= _royaltyAmount;
+            if (_royaltyAmount > 0)
+                TransferHelper.safeTransfer(
+                    address(USDT),
+                    fundRAndL.fundOwner,
+                    _royaltyAmount
+                );
+        }
+        console.log("_nftRoyaltyAmount", _nftRoyaltyAmount);
+        //reaming transfer to the operation wallets
+        if (_amount > 0) {
             TransferHelper.safeTransfer(
                 address(USDT),
                 basicSusuFundFactory.operationsWallet(),
-                _nftRoyaltyAmount
+                _amount
             );
         }
-
-        uint256 operationsAmount;
-        //Level --1
-        if (totalDistributer == 2) {
-            uint256 distributorAmount;
-            uint16 _royalityPercentage = basicSusuFundFactory
-                .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 0); //Parent percentage
-            distributorAmount =
-                (_nftRoyaltyAmount * _royalityPercentage) /
-                10000;
-            operationsAmount = _nftRoyaltyAmount - distributorAmount;
-            TransferHelper.safeTransfer(
-                address(USDT),
-                royaltiesDistributors[0],
-                distributorAmount
-            );
-        }
-        //Level -2
-        else if (totalDistributer == 3) {
-            uint256 distributorAmount1;
-            uint256 distributorAmount2;
-            uint16 _royalityPercentage1 = basicSusuFundFactory
-                .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 0); //Parent percentage
-            uint16 _royalityPercentage2 = basicSusuFundFactory
-                .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 1);  // C-1 percentage
-            distributorAmount1 =
-                (_nftRoyaltyAmount * _royalityPercentage1) /
-                10000;
-            distributorAmount2 =
-                (_nftRoyaltyAmount * _royalityPercentage2) /
-                10000;
-            operationsAmount =
-                _nftRoyaltyAmount -
-                distributorAmount1 -
-                distributorAmount2;
-            if (distributorAmount1 != 0) {
-                TransferHelper.safeTransfer(
-                    address(USDT),
-                    royaltiesDistributors[0],
-                    distributorAmount1
-                );
-            }
-            TransferHelper.safeTransfer(
-                address(USDT),
-                royaltiesDistributors[1],
-                distributorAmount2
-            );
-        }
-        //Level-3
-        else if (totalDistributer == 4) {
-            uint16 _royalityPercentage1 = basicSusuFundFactory
-                .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 0);  // P- percentage
-
-            uint16 _royalityPercentage2 = basicSusuFundFactory
-                .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 1); // C1 -percentage
-
-            uint16 _royalityPercentage3 = basicSusuFundFactory
-                .susumiNFT()
-                .nftRankLevelPercentage(nftRank, totalDistributer, 2); // C2- percentage
-            uint256 distributorAmount1 = (_nftRoyaltyAmount *
-                _royalityPercentage1) / 10000;
-            uint256 distributorAmount2 = (_nftRoyaltyAmount *
-                _royalityPercentage2) / 10000;
-            uint256 distributorAmount3 = (_nftRoyaltyAmount *
-                _royalityPercentage3) / 10000;
-            operationsAmount =
-                _nftRoyaltyAmount -
-                distributorAmount1 -
-                distributorAmount2 -
-                distributorAmount3;
-
-            if (distributorAmount1 != 0) {
-                TransferHelper.safeTransfer(
-                    address(USDT),
-                    royaltiesDistributors[0],
-                    distributorAmount1
-                );
-            }
-
-            TransferHelper.safeTransfer(
-                address(USDT),
-                royaltiesDistributors[1],
-                distributorAmount2
-            );
-            TransferHelper.safeTransfer(
-                address(USDT),
-                royaltiesDistributors[2],
-                distributorAmount3
-            );
-        }
-
-        if (operationsAmount > 0)
-            TransferHelper.safeTransfer(
-                address(USDT),
-                basicSusuFundFactory.operationsWallet(),
-                operationsAmount
-            );
     }
+
     function donatorWithdrawUSDT() external nonReentrant {
         address _donor = msg.sender;
         uint256 _expirationTime = startTime + tenor;
@@ -565,7 +515,7 @@ contract BasicSusuFund is
             );
         }
 
-        if (bytes(nftMetadata).length != 0 && totalDistributer == 1) {
+        if (bytes(nftMetadata).length != 0) {
             uint64 contractNftBalances = uint64(
                 basicSusuFundFactory.susumiNFT().balanceOf(
                     address(this),
@@ -712,20 +662,21 @@ contract BasicSusuFund is
         );
     }
 
-    function addRoyaltyDistributor(
-        address _distributor,
-        uint8 _nftRank,
-        uint8 _previousTotalDistributor
+    function addNftFundRankAndLevel(
+        address _fundOwner,
+        uint8 _rank,
+        uint8 _level,
+        bytes memory _fund
     ) external {
-        require(
-            msg.sender == address(basicSusuFundFactory),
-            "Only basicSusu fund factroy contract has access."
-        );
-        if (royaltiesDistributors.length == 0) {
-            totalDistributer = _previousTotalDistributor + 1;
-            nftRank = _nftRank;
-        }
-        royaltiesDistributors.push(_distributor);
+        BasicSusuFundLib.fundRankAndLevel
+            storage fundRAndL = fundRankAndLevelMapping[_fund];
+        fundRAndL.fundOwner = _fundOwner;
+        fundRAndL.rank = _rank;
+        fundRAndL.level = _level;
+    }
+
+    function addNftFunds(bytes memory _nftFund) external {
+        nftFunds.push(_nftFund);
     }
 
     function BurnRewardToken() external nonReentrant {
@@ -753,6 +704,10 @@ contract BasicSusuFund is
             fundType,
             fundId
         );
+    }
+
+    function getTotalNftsFund() external view returns (uint256) {
+        return nftFunds.length;
     }
 
     // Correct implementation with matching data locations these function is used for to stake nft in new funds

@@ -100,10 +100,10 @@ async function main() {
   console.log("centralRegistry blocknumber", blockNumber1?.toString());
 
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  // investor = await new InvestorPanel__factory(owner).deploy();
-  investor = await new InvestorPanel__factory(owner).attach(
-    "0x4DC565B3296B520f1c50d0B0C0A82b7C20e762B4"
-  );
+  investor = await new InvestorPanel__factory(owner).deploy();
+  // investor = await new InvestorPanel__factory(owner).attach(
+  //   "0x4DC565B3296B520f1c50d0B0C0A82b7C20e762B4"
+  // );
   let contract4 = await investor.deploymentTransaction();
 
   // let blockNumber4 = await(
@@ -171,7 +171,7 @@ async function main() {
 
   //*****************Deploy basicsusufund contract ****************************
   basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-    "0xc659E52289760f5cfB9666f0DA8f87C2CB459960"
+    "0xD85ec211896B266dF1a14aD042A89d9e13Ad0162"
   );
   // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();
@@ -188,8 +188,14 @@ async function main() {
   let proxyContractNumber = await (
     await proxyContract.deploymentTransaction()
   )?.blockNumber;
-  console.log("proxy contract deployed ", await proxy.getAddress());
-  console.log("proxy contract blocknumber", proxyContractNumber?.toString());
+  console.log(
+    "basicSusuFundFactory proxy contract deployed ",
+    await proxy.getAddress()
+  );
+  console.log(
+    "basicSusuFundFactory proxy contract blocknumber",
+    proxyContractNumber?.toString()
+  );
   await sleep(5000);
   // //Deploy BASICSUSUFUND FACTORY CONTRACT
   // basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(

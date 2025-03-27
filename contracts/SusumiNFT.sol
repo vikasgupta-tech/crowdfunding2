@@ -32,7 +32,7 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable, ISusumiNFT {
     mapping(uint256 => uint256) public auctionEndTime;
     mapping(uint256 => uint256) public highestBid;
     mapping(uint256 => address) public highestBidder;
-    mapping(uint8 => mapping(uint8 => uint16[])) public nftRankLevelPercentage;
+    mapping(uint8 => mapping(uint8 => uint16)) public nftRankLevelPercentage;
     string public baseUri;
 
     constructor(string memory _baseUri) ERC1155(_baseUri) Ownable(msg.sender) {
@@ -46,9 +46,9 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable, ISusumiNFT {
             false // Not auctionable initially
         );
 
-        nftRankLevelPercentage[1][2] = [2500]; //Level-1 (P-25%)
-        nftRankLevelPercentage[1][3] = [0]; //Level -2 (P-0% ,C1-25%)
-        nftRankLevelPercentage[1][4] = [0]; // Level -3(P-0% ,C1-10%,C2-30%)
+        nftRankLevelPercentage[1][2] = 2500; //Level-1 (P-25%)
+        nftRankLevelPercentage[1][3] = 0; //Level -2 (P-0%)
+        nftRankLevelPercentage[1][4] = 0; // Level -3(P-0%)
     }
 
     function _update(
@@ -139,28 +139,19 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable, ISusumiNFT {
 
     function setNftRankRoyaltyLevelPercentage(
         uint8 _nftRank,
-        uint16[] memory _level1Percentage,
-        uint16[] memory _level2Percentage,
-        uint16[] memory _level3Percentage
+        uint16 _level1Percentage,
+        uint16 _level2Percentage,
+        uint16 _level3Percentage
     ) public onlyOwner {
         require(_nftRank > 0 && _nftRank <= 16, "Invalid NFT rank");
 
         // Validate percentage values are within acceptable range
-        for (uint i = 0; i < _level1Percentage.length; i++) {
-            uint16 _l1Percentage;
-            _l1Percentage += _level1Percentage[i];
-            require(_l1Percentage <= 10000, "Percentage must be <= 10000");
-        }
-        for (uint i = 0; i < _level2Percentage.length; i++) {
-            uint16 _l2Percentage;
-            _l2Percentage += _level2Percentage[i];
-            require(_l2Percentage <= 10000, "Percentage must be <= 10000");
-        }
-        for (uint i = 0; i < _level3Percentage.length; i++) {
-            uint16 _l3Percentage;
-            _l3Percentage += _level3Percentage[i];
-            require(_l3Percentage <= 10000, "Percentage must be <= 10000");
-        }
+        require(
+            _level1Percentage <= 10000 &&
+                _level2Percentage <= 10000 &&
+                _level3Percentage <= 10000,
+            "Percentage must be <= 10000"
+        );
 
         nftRankLevelPercentage[_nftRank][2] = _level1Percentage;
         nftRankLevelPercentage[_nftRank][3] = _level2Percentage;

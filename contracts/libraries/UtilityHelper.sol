@@ -1,5 +1,5 @@
  // SPDX-License-Identifier: MIT
-pragma solidity =0.8.21;
+pragma solidity =0.8.24;
 
 library UtilityHelper{
 function prefixed(bytes32 hash) internal pure returns (bytes32) {

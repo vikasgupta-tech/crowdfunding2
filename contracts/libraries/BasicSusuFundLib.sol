@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity =0.8.21;
+pragma solidity =0.8.24;
 import "../CentralRegistry.sol";
 import "../SusumiPlusToken.sol";
 import "../InvestorPanel.sol";
@@ -35,4 +35,11 @@ library BasicSusuFundLib{
        uint256 susuTokenAllocated;
        bool isDonated;
     }
+
+    struct fundRankAndLevel {
+        address fundOwner;
+        uint8 rank;
+        uint8 level;
+    }
+       
 }

@@ -566,6 +566,8 @@ describe("Investor Cylce panel Test", async () => {
             await investorProxy.calculateEligibleUnstakeAmount(
               await user1.getAddress()
             );
+          
+          console.log("getTotalLockTokenAndDistributionInUsd", (await investorProxy.getTotalLockTokenAndDistributionInUsd()));
 
           console.log("Before keepepers eleibleAmount", eleibleAmount);
           await time.increase(FIRST_CYCLE_DELAY);
