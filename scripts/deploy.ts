@@ -171,7 +171,7 @@ async function main() {
 
   //*****************Deploy basicsusufund contract ****************************
   basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-    "0xD85ec211896B266dF1a14aD042A89d9e13Ad0162"
+    "0xA2C5FdBbF0c7Cab7995f9eE86b18Baf7d2B1879A"
   );
   // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();
@@ -262,7 +262,7 @@ async function main() {
   console.log("set factory contract in investor contract");
 
   await proxyFactory.updateSusumiNftAddress(
-    "0x7f7d818367f8Bd6182EA1fEEcEE610a8dC892316"
+    "0xD18aBcE09c4A9Bdc958fC63E64d14D19Ee7A38be"
   );
 
   console.log("Set nft contract in portfolio contract");

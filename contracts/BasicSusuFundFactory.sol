@@ -173,132 +173,8 @@ contract BasicSusuFundFactory is
             (_totalSusuTokenStakeInFund - _extraSusuTokenToStakeFromWallets)
         );
 
-        
-
-        //If user create with no attached nfts
-        if (
-            _createFundDetails.nftId == 0 &&
-            _createFundDetails.basicSusuFundAddress.getTotalNftsFund() > 0
-        ) {
-            for (
-                uint8 i = 0;
-                i < _createFundDetails.basicSusuFundAddress.getTotalNftsFund();
-                i++
-            ) {
-                bytes memory _nftFund = _createFundDetails
-                    .basicSusuFundAddress
-                    .nftFunds(i);
-                (
-                    address _fundOwner,
-                    uint8 _rank,
-                    uint8 _level
-                ) = _createFundDetails
-                        .basicSusuFundAddress
-                        .fundRankAndLevelMapping(_nftFund);
-                if (_level < 4) {
-                    BasicSusuFund(newFund).addNftFundRankAndLevel(
-                        _fundOwner,
-                        _rank,
-                        ++_level,
-                        _nftFund
-                    );
-                    BasicSusuFund(newFund).addNftFunds(_nftFund);
-                }
-            }
-        }
-        //Donator try to create susu funds but previous funds already attached nfts
-        if (
-            _createFundDetails.nftId > 0 &&
-            _createFundDetails.nftId <= 16 &&
-            _createFundDetails.basicSusuFundAddress.getTotalNftsFund() > 0
-        ) {
-            uint8 _id = _createFundDetails.nftId;
-            require(
-                susumiNFT.balanceOf(msg.sender, _id) > 0,
-                "User doesn't have NFTs"
-            );
-            require(
-                susumiNFT.isApprovedForAll(msg.sender, address(this)),
-                "Please approve NFT transfer first"
-            );
-            uint64 userBalances = uint64(susumiNFT.balanceOf(msg.sender, _id));
-            susumiNFT.safeTransferFrom(
-                msg.sender,
-                newFund,
-                _id,
-                userBalances,
-                "0x"
-            );
-            for (
-                uint8 i = 0;
-                i < _createFundDetails.basicSusuFundAddress.getTotalNftsFund();
-                i++
-            ) {
-                bytes memory _nftFund = _createFundDetails
-                    .basicSusuFundAddress
-                    .nftFunds(i);
-                (
-                    address _fundOwner,
-                    uint8 _rank,
-                    uint8 _level
-                ) = _createFundDetails
-                        .basicSusuFundAddress
-                        .fundRankAndLevelMapping(_nftFund);
-                if (_level < 4) {
-                    BasicSusuFund(newFund).addNftFundRankAndLevel(
-                        _fundOwner,
-                        _rank,
-                        ++_level,
-                        _nftFund
-                    );
-                    BasicSusuFund(newFund).addNftFunds(_nftFund);
-                }
-            }
-
-            BasicSusuFund(newFund).addNftFundRankAndLevel(
-                msg.sender,
-                _createFundDetails.nftId,
-                1,
-                _createFundDetails.uniqueId
-            );
-            BasicSusuFund(newFund).addNftFunds(_createFundDetails.uniqueId);
-        }
-
-        //If donator create funnds with fresh attacehed nfts
-        if (
-            _createFundDetails.nftId > 0 &&
-            _createFundDetails.nftId <= 16 &&
-            _createFundDetails.basicSusuFundAddress.getTotalNftsFund() == 0
-        ) {
-            address _fundCreator = msg.sender;
-            uint8 _id = _createFundDetails.nftId;
-            require(
-                susumiNFT.balanceOf(_fundCreator, _id) > 0,
-                "User doesn't have NFTs"
-            );
-            uint64 userBalances = uint64(
-                susumiNFT.balanceOf(_fundCreator, _id)
-            );
-            require(
-                susumiNFT.isApprovedForAll(msg.sender, address(this)),
-                "Please approve NFT transfer first"
-            );
-
-            susumiNFT.safeTransferFrom(
-                _fundCreator,
-                address(newFund),
-                _id,
-                userBalances,
-                "0x"
-            );
-            BasicSusuFund(newFund).addNftFundRankAndLevel(
-                _fundCreator,
-                _id,
-                1,
-                _createFundDetails.uniqueId
-            );
-            BasicSusuFund(newFund).addNftFunds(_createFundDetails.uniqueId);
-        }
+        // Handle NFT logic
+        _handleNFTCreation(_createFundDetails, newFund);
         ///////////////////////////////
 
         // Whitelist the new fund
@@ -359,39 +235,15 @@ contract BasicSusuFundFactory is
         newFund = Clones.clone(masterBasicSusuFund);
         IBasicSusuFund(newFund).initialize(address(USDT), details);
 
-        if (_id > 0) {
-            require(
-                susumiNFT.balanceOf(_fundCreator, _id) > 0,
-                "User doesn't have NFTs"
-            );
-            uint64 userBalances = uint64(
-                susumiNFT.balanceOf(_fundCreator, _id)
-            );
-            require(
-                susumiNFT.isApprovedForAll(msg.sender, address(this)),
-                "Please approve NFT transfer first"
-            );
-
-            susumiNFT.safeTransferFrom(
-                _fundCreator,
-                address(newFund),
-                _id,
-                userBalances,
-                "0x"
-            );
-            BasicSusuFund(newFund).addNftFundRankAndLevel(
-                _fundCreator,
-                _id,
-                1,
+        // Handle NFT attachment if specified
+        if (_createFundDetails.nftId > 0) {
+            _attachNFTToFund(
+                msg.sender,
+                _createFundDetails.nftId,
+                newFund,
                 _createFundDetails.uniqueId
             );
-            BasicSusuFund(newFund).addNftFunds(_createFundDetails.uniqueId);
-
-            
         }
-
-        /////////////////////////////////////
-
         // Whitelist the new fund
         centralRegistry.whitelistContract(fundType, address(newFund));
 
@@ -413,6 +265,92 @@ contract BasicSusuFundFactory is
             details,
             _initialStake
         );
+    }
+
+    function _handleNFTCreation(
+        BasicSusuFundFactoryLib.CreateFundDetails memory _details,
+        address newFund
+    ) private {
+        uint8 nftId = _details.nftId;
+        bool hasExistingNFTsFund = _details
+            .basicSusuFundAddress
+            .getTotalNftsFund() > 0;
+        uint8 totalNFTsFund = uint8(
+            hasExistingNFTsFund
+                ? _details.basicSusuFundAddress.getTotalNftsFund()
+                : 0
+        );
+
+        // Case 1: No new NFT but has existing NFTs
+        if (nftId == 0 && hasExistingNFTsFund) {
+            _processExistingNFTs(_details, newFund);
+        }
+        // Case 2: New NFT specified (with or without existing NFTs)
+        else if (nftId > 0 && nftId <= 16) {
+            _attachNFTToFund(msg.sender, nftId, newFund, _details.uniqueId);
+
+            if (hasExistingNFTsFund) {
+                _processExistingNFTs(_details, newFund);
+            }
+        }
+    }
+
+    function _processExistingNFTs(
+        BasicSusuFundFactoryLib.CreateFundDetails memory _details,
+        address newFund
+    ) private {
+        uint8 totalNFTsFund = uint8(
+            _details.basicSusuFundAddress.getTotalNftsFund()
+        );
+        for (uint8 i = 0; i < totalNFTsFund; i++) {
+            bytes memory nftFund = _details.basicSusuFundAddress.nftFunds(i);
+            (address owner, uint8 rank, uint8 level) = _details
+                .basicSusuFundAddress
+                .fundRankAndLevelMapping(nftFund);
+
+            if (level < 4) {
+                BasicSusuFund(newFund).addNftFundRankAndLevel(
+                    owner,
+                    rank,
+                    level + 1,
+                    nftFund
+                );
+                BasicSusuFund(newFund).addNftFunds(nftFund);
+            }
+        }
+    }
+
+    function _attachNFTToFund(
+        address fundCreator,
+        uint8 nftId,
+        address fundAddress,
+        bytes memory uniqueId
+    ) private {
+        require(
+            susumiNFT.balanceOf(fundCreator, nftId) > 0,
+            "User doesn't have NFTs"
+        );
+        require(
+            susumiNFT.isApprovedForAll(fundCreator, address(this)),
+            "Approve NFT transfer first"
+        );
+
+        uint64 balance = uint64(susumiNFT.balanceOf(fundCreator, nftId));
+        susumiNFT.safeTransferFrom(
+            fundCreator,
+            fundAddress,
+            nftId,
+            balance,
+            "0x"
+        );
+
+        BasicSusuFund(fundAddress).addNftFundRankAndLevel(
+            fundCreator,
+            nftId,
+            1,
+            uniqueId
+        );
+        BasicSusuFund(fundAddress).addNftFunds(uniqueId);
     }
 
     // Internal function to prepare fund details

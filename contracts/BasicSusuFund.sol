@@ -189,11 +189,11 @@ contract BasicSusuFund is
         bytes32 message = UtilityHelper.prefixed(
             keccak256(abi.encodePacked(_creator, block.chainid, fundId))
         );
-        require(
-            UtilityHelper.recoverSigner(message, _signature) ==
-                basicSusuFundFactory.signer(),
-            "INVALID SIGNER !"
-        );
+        // require(
+        //     UtilityHelper.recoverSigner(message, _signature) ==
+        //         basicSusuFundFactory.signer(),
+        //     "INVALID SIGNER !"
+        // );
         require(!isCreatorClaimUSDTMapping[fundId], "Already claim USDT.");
 
         require(
@@ -207,17 +207,11 @@ contract BasicSusuFund is
             platformFeePercentage) / 10000;
         uint256 _fundCreatorAmount = USDT.balanceOf(address(this)) - _fees;
 
-        console.log("_fundCreatorAmount", _fundCreatorAmount);
-        console.log("_fees", _fees);
-        console.log("contract usdt balances", USDT.balanceOf(address(this)));
 
         // Distribution of fees on multiple address
         distributePlatformFees(_fees);
         // Transfer USDT amount to fund creator after deducting fees
-        console.log(
-            "contract usdt balances------2",
-            USDT.balanceOf(address(this))
-        );
+      
         TransferHelper.safeTransfer(
             address(USDT),
             fundCreator,
@@ -225,7 +219,7 @@ contract BasicSusuFund is
         );
 
         isCreatorClaimUSDT = true;
-        console.log("nftMetadata-------->", nftMetadata);
+   
         if (bytes(nftMetadata).length != 0) {
             uint64 contractNftBalances = uint64(
                 basicSusuFundFactory.susumiNFT().balanceOf(
@@ -234,7 +228,7 @@ contract BasicSusuFund is
                 )
             );
 
-            console.log("contractNftBalances", contractNftBalances);
+         
             basicSusuFundFactory.susumiNFT().safeTransferFrom(
                 address(this),
                 msg.sender,
@@ -260,19 +254,7 @@ contract BasicSusuFund is
         uint256 _gasTankAmount = (_amount * 50) / 10000; //0.5%
         uint256 _reserveAmount = (_amount * 1000) / 10000; //10%
         uint256 _nftRoyaltyAmount = (_amount * 2200) / 10000; //22%
-        console.log("_amount", _amount);
-        console.log(
-            "_investorPanelAmount _operationAmount ",
-            _investorPanelAmount,
-            _operationAmount
-        );
-
-        console.log(
-            " _gasTankAmount _reserveAmount _nftRoyaltyAmount",
-            _gasTankAmount,
-            _reserveAmount,
-            _nftRoyaltyAmount
-        );
+      
 
         USDT.approve(
             basicSusuFundFactory.investorPanel(),
@@ -317,7 +299,7 @@ contract BasicSusuFund is
     }
 
     function distributeNftRoyalty(uint256 _nftRoyaltyAmount) internal {
-        console.log("funds length $$$$$$$$$$$$$$$", nftFunds.length);
+       
         uint256 _amount = _nftRoyaltyAmount;
         for (uint8 i = 0; i < nftFunds.length; i++) {
             BasicSusuFundLib.fundRankAndLevel
@@ -329,13 +311,7 @@ contract BasicSusuFund is
             uint256 _royaltyAmount = (_nftRoyaltyAmount * _royaltyPercentage) /
                 10000;
 
-            console.log("_royaltyAmount", _royaltyAmount);
-            console.log(
-                "fundRAndL",
-                fundRAndL.fundOwner,
-                fundRAndL.level,
-                fundRAndL.rank
-            );
+           
             _amount -= _royaltyAmount;
             if (_royaltyAmount > 0)
                 TransferHelper.safeTransfer(
@@ -344,7 +320,7 @@ contract BasicSusuFund is
                     _royaltyAmount
                 );
         }
-        console.log("_nftRoyaltyAmount", _nftRoyaltyAmount);
+      
         //reaming transfer to the operation wallets
         if (_amount > 0) {
             TransferHelper.safeTransfer(

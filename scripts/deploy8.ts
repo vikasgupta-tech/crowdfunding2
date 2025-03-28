@@ -122,18 +122,18 @@ async function main() {
   console.log("proxy contract blocknumber", investProxy?.toString());
 
   // //*******************************Deploy NFT contract  *******************/
-  // nft = await new SusumiNFT__factory(owner).deploy(
-  //   "https://plum-ready-anteater-147.mypinata.cloud/ipfs/bafybeicerw4kbj3wzzdfjweg4iy5cvbmyltwbg7skitxkqofxhsaz5jkkq/"
+  nft = await new SusumiNFT__factory(owner).deploy(
+    "https://plum-ready-anteater-147.mypinata.cloud/ipfs/bafybeicerw4kbj3wzzdfjweg4iy5cvbmyltwbg7skitxkqofxhsaz5jkkq/"
+  );
+  // nft = await new SusumiNFT__factory(owner).attach(
+  //   "0x12526EA5635CcfF9542f8C6f8AE3A16f1Efa5F55"
   // );
-  // // nft = await new SusumiNFT__factory(owner).attach(
-  // //   "0x12526EA5635CcfF9542f8C6f8AE3A16f1Efa5F55"
-  // // );
 
-  // console.log("Nft address", await nft.getAddress());
+  console.log("Nft address", await nft.getAddress());
 
-  // //Lets mint nft on wallets address
-  // await nft.mint(await owner.getAddress(), 1, 1);
-  // console.log("mint done");
+  //Lets mint nft on wallets address
+  await nft.mint(await owner.getAddress(), 1, 1);
+  console.log("mint done");
 
   await sleep(5000);
 
@@ -165,26 +165,26 @@ async function main() {
   console.log("investor blocknumber");
 
   basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0xd63BbE53C644FeF2eA25ec337A24Fb6075Bd9a1D"
+    "0x7ae47482864D13FF5aa3939e9d810Ade9Ac4Daa2"
   );
 
-  fund1 = await new BasicSusuFund__factory(owner).attach(
-    "0xb2627bc83416b5A9A47359b5A3974c68e474C4af"
-  );
+  // fund1 = await new BasicSusuFund__factory(owner).attach(
+  //   "0xb2627bc83416b5A9A47359b5A3974c68e474C4af"
+  // );
 
-  await fund1.creatorClaimUSDT(
-    "0xb875ea20ec07a6a9e412a5fc00cf9b2a33d7d0c55b21a7900ce31bcf7658976854bf1222f08fff47edd8061876ab19e7ea91a79307a3c4606bf4d2757e961cbd1b"
-  );
+  // await fund1.creatorClaimUSDT(
+  //   "0xb875ea20ec07a6a9e412a5fc00cf9b2a33d7d0c55b21a7900ce31bcf7658976854bf1222f08fff47edd8061876ab19e7ea91a79307a3c4606bf4d2757e961cbd1b"
+  // );
   //   await investorProxyContract.setFacotryContract(
   //     await basicSusuFundFactory.getAddress()
   //   );
   //   console.log("set factory contract");
 
-  // await basicSusuFundFactory
-  //   .connect(owner)
-  //   .updateSusumiNftAddress(await nft.getAddress());
+  await basicSusuFundFactory
+    .connect(owner)
+    .updateSusumiNftAddress(await nft.getAddress());
 
-  // console.log("update in nft  address in facotry");
+  console.log("update in nft  address in facotry");
 
   //Lets provide allownences to the investor contract
 

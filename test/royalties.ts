@@ -442,7 +442,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
       console.log("factory address", await proxy1Facotry2.getAddress());
       await susumiNft.mint(await owner.getAddress(), 1, 1);
     });
-    it.only("Lets donator will donate and donator will create susu fund-2", async () => {
+    it("Lets donator will donate and donator will create susu fund-2", async () => {
       await susu2.connect(user1).donate(await susu2.slotValue());
 
       const fundId = await susu2.fundId();

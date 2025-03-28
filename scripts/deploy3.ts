@@ -74,142 +74,142 @@ async function main() {
   // swap = await new Swapping__factory(owner).attach(
   //   "0x66e4AF75265422bDB3b272C1a20B7eD8d5B4238C"
   // );
-  swap = await new Swapping__factory(owner).deploy();
-  let swapContract = await swap.waitForDeployment();
-  await sleep(5000);
-  let SwapBlockNumber2 = await (
-    await swapContract.deploymentTransaction()
-  )?.blockNumber;
-  console.log("swaping Contract:", await swap.getAddress());
-  console.log("swapping blocknumber", SwapBlockNumber2?.toString());
+  // swap = await new Swapping__factory(owner).deploy();
+  // let swapContract = await swap.waitForDeployment();
+  // await sleep(5000);
+  // let SwapBlockNumber2 = await (
+  //   await swapContract.deploymentTransaction()
+  // )?.blockNumber;
+  // console.log("swaping Contract:", await swap.getAddress());
+  // console.log("swapping blocknumber", SwapBlockNumber2?.toString());
 
   //*********************Deploy central registory contract ********************
-  // centralRegistry = await new CentralRegistry__factory(owner).deploy();
-  centralRegistry = await new CentralRegistry__factory(owner).attach(
-    "0x21E80d0311B6b35972907Ec884fb1e7d48e401F5"
-  );
-  let contract1 = await centralRegistry.waitForDeployment();
-  await sleep(5000);
-  let blockNumber1 = await (
-    await contract1.deploymentTransaction()
-  )?.blockNumber;
-  console.log("centralRegistry Contract:", await centralRegistry.getAddress());
-  console.log("centralRegistry blocknumber", blockNumber1?.toString());
-
-  // **************************Deploy INVESTOR PANEL CONTRACT ********************8
-  investor = await new InvestorPanel__factory(owner).deploy(
-    usdt.getAddress(),
-    centralRegistry.getAddress()
-  );
-  // investor = await new InvestorPanel__factory(owner).attach(
-  //   "0x36c80DE62d8e64110a7FBA0EA2deF1634b0af098"
+  // // centralRegistry = await new CentralRegistry__factory(owner).deploy();
+  // centralRegistry = await new CentralRegistry__factory(owner).attach(
+  //   "0x21E80d0311B6b35972907Ec884fb1e7d48e401F5"
   // );
-  let contract4 = await investor.deploymentTransaction();
-
-  // let blockNumber4 = await(
-  //   await contract4.deploymentTransaction()
+  // let contract1 = await centralRegistry.waitForDeployment();
+  // await sleep(5000);
+  // let blockNumber1 = await (
+  //   await contract1.deploymentTransaction()
   // )?.blockNumber;
-  console.log("investor Contract:", await investor.getAddress());
-  // console.log("investor blocknumber", blockNumber4?.toString());
+  // console.log("centralRegistry Contract:", await centralRegistry.getAddress());
+  // console.log("centralRegistry blocknumber", blockNumber1?.toString());
 
-  await sleep(5000);
-
-  //********************Deploy SUSUMI PLUS Token ***************************8
-  susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
-    await usdt.getAddress(),
-    await centralRegistry.getAddress(),
-    await swap.getAddress()
-  );
-  // susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-  //   "0xA255706E805d20D5862657D95088d416340d2639"
+  // // **************************Deploy INVESTOR PANEL CONTRACT ********************8
+  // investor = await new InvestorPanel__factory(owner).deploy(
+  //   usdt.getAddress(),
+  //   centralRegistry.getAddress()
   // );
-  let contract2 = await susumiPlusToken.waitForDeployment();
-  await sleep(5000);
-  let blockNumber2 = await (
-    await contract2.deploymentTransaction()
-  )?.blockNumber;
-  console.log("susumiPlusToken Contract:", await susumiPlusToken.getAddress());
-  console.log("susumiPlusToken blocknumber", blockNumber2?.toString());
+  // // investor = await new InvestorPanel__factory(owner).attach(
+  // //   "0x36c80DE62d8e64110a7FBA0EA2deF1634b0af098"
+  // // );
+  // let contract4 = await investor.deploymentTransaction();
+
+  // // let blockNumber4 = await(
+  // //   await contract4.deploymentTransaction()
+  // // )?.blockNumber;
+  // console.log("investor Contract:", await investor.getAddress());
+  // // console.log("investor blocknumber", blockNumber4?.toString());
+
+  // await sleep(5000);
+
+  // //********************Deploy SUSUMI PLUS Token ***************************8
+  // susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
+  //   await usdt.getAddress(),
+  //   await centralRegistry.getAddress(),
+  //   await swap.getAddress()
+  // );
+  // // susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
+  // //   "0xA255706E805d20D5862657D95088d416340d2639"
+  // // );
+  // let contract2 = await susumiPlusToken.waitForDeployment();
+  // await sleep(5000);
+  // let blockNumber2 = await (
+  //   await contract2.deploymentTransaction()
+  // )?.blockNumber;
+  // console.log("susumiPlusToken Contract:", await susumiPlusToken.getAddress());
+  // console.log("susumiPlusToken blocknumber", blockNumber2?.toString());
 
   //*****************Deploy basicsusufund contract ****************************
-  // basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-  //   "0x5c155CBB3d8754099c8446AE7E5c8b2ac5cf8424"
-  // );
-  basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
+  basicSusuFund = await new BasicSusuFund__factory(owner).attach(
+    "0x17A7602505F7FC4c2C5F6EB65Cb9ca4553046721"
+  );
+  // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();
   console.log("basicSusuFund", await basicSusuFund.getAddress());
 
-  //******************Deploy BASICSUSUFUND FACTORY CONTRACT *********************
-  //Deploy proxy contract of facotry contract
-  proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
-  // proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-  //   "0x023862B7d0678E686090e14931927D78867F2564"
+  // //******************Deploy BASICSUSUFUND FACTORY CONTRACT *********************
+  // //Deploy proxy contract of facotry contract
+  // proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+  // // proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
+  // //   "0x023862B7d0678E686090e14931927D78867F2564"
+  // // );
+  // let proxyContract = await proxy.waitForDeployment();
+  // await sleep(5000);
+  // let proxyContractNumber = await (
+  //   await proxyContract.deploymentTransaction()
+  // )?.blockNumber;
+  // console.log("proxy contract deployed ", await proxy.getAddress());
+  // console.log("proxy contract blocknumber", proxyContractNumber?.toString());
+  // await sleep(5000);
+  // // //Deploy BASICSUSUFUND FACTORY CONTRACT
+  // // basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
+  // //   "0xd2F24CA267a0644aa27c9D9ED425611C18F64e5C"
+  // // );
+  // basicSusuFundFactory = await new BasicSusuFundFactory__factory(
+  //   owner
+  // ).deploy();
+  // let contract3 = await basicSusuFundFactory.waitForDeployment();
+  // await sleep(5000);
+  // let blockNumber3 = await (
+  //   await contract3.deploymentTransaction()
+  // )?.blockNumber;
+  // console.log(
+  //   "basicSusuFundFactory Contract:",
+  //   await basicSusuFundFactory.getAddress()
   // );
-  let proxyContract = await proxy.waitForDeployment();
-  await sleep(5000);
-  let proxyContractNumber = await (
-    await proxyContract.deploymentTransaction()
-  )?.blockNumber;
-  console.log("proxy contract deployed ", await proxy.getAddress());
-  console.log("proxy contract blocknumber", proxyContractNumber?.toString());
-  await sleep(5000);
-  // //Deploy BASICSUSUFUND FACTORY CONTRACT
-  // basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-  //   "0xd2F24CA267a0644aa27c9D9ED425611C18F64e5C"
+  // console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
+  // await sleep(5000);
+  // const InitializeData1 =
+  //   new BasicSusuFundFactory__factory().interface.encodeFunctionData(
+  //     "initialize",
+  //     [
+  //       await basicSusuFund.getAddress(),
+  //       await susumiPlusToken.getAddress(),
+  //       await centralRegistry.getAddress(),
+  //       await investor.getAddress(),
+  //       await usdt.getAddress(),
+  //       await owner.getAddress(),
+  //     ]
+  //   );
+  // await sleep(5000);
+  // // console.log("InitializeData1", InitializeData1);
+  // // await proxy.upgradeTo(await basicSusuFundFactory.getAddress());
+  // await proxy.upgradeToAndCall(
+  //   await basicSusuFundFactory.getAddress(),
+  //   InitializeData1
   // );
-  basicSusuFundFactory = await new BasicSusuFundFactory__factory(
-    owner
-  ).deploy();
-  let contract3 = await basicSusuFundFactory.waitForDeployment();
-  await sleep(5000);
-  let blockNumber3 = await (
-    await contract3.deploymentTransaction()
-  )?.blockNumber;
-  console.log(
-    "basicSusuFundFactory Contract:",
-    await basicSusuFundFactory.getAddress()
-  );
-  console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
-  await sleep(5000);
-  const InitializeData1 =
-    new BasicSusuFundFactory__factory().interface.encodeFunctionData(
-      "initialize",
-      [
-        await basicSusuFund.getAddress(),
-        await susumiPlusToken.getAddress(),
-        await centralRegistry.getAddress(),
-        await investor.getAddress(),
-        await usdt.getAddress(),
-        await owner.getAddress(),
-      ]
-    );
-  await sleep(5000);
-  // console.log("InitializeData1", InitializeData1);
-  // await proxy.upgradeTo(await basicSusuFundFactory.getAddress());
-  await proxy.upgradeToAndCall(
-    await basicSusuFundFactory.getAddress(),
-    InitializeData1
-  );
 
-  console.log("upgrade done");
+  // console.log("upgrade done");
 
-  await centralRegistry
-    .connect(owner)
-    .registerFactoryContract(1, await proxy.getAddress());
+  // await centralRegistry
+  //   .connect(owner)
+  //   .registerFactoryContract(1, await proxy.getAddress());
 
-  console.log("register factory");
+  // console.log("register factory");
 
-  await swap.connect(owner).setFacotryContract(await proxy.getAddress());
-  console.log("set factory conntract in swapping contract");
+  // await swap.connect(owner).setFacotryContract(await proxy.getAddress());
+  // console.log("set factory conntract in swapping contract");
 
-  await swap
-    .connect(owner)
-    .setSusumiPlusToken(await susumiPlusToken.getAddress());
-  console.log("Set suusmi plus token in swap");
+  // await swap
+  //   .connect(owner)
+  //   .setSusumiPlusToken(await susumiPlusToken.getAddress());
+  // console.log("Set suusmi plus token in swap");
 
-  await investor.connect(owner).setFacotryContract(await proxy.getAddress());
+  // await investor.connect(owner).setFacotryContract(await proxy.getAddress());
 
-  console.log("set factory contract in investor contract");
+  // console.log("set factory contract in investor contract");
   // const fundDetails = {
   //   fundValue: convertWithDecimal(30, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
   //   numSlots: 3,
@@ -278,46 +278,46 @@ async function main() {
 
   // console.log("SUSUMI PLUS TOKEN VERIFY");
 
-  await hre.run("verify:verify", {
-    //Deployed contract address
-    address: await basicSusuFundFactory.getAddress(),
+  // await hre.run("verify:verify", {
+  //   //Deployed contract address
+  //   address: await basicSusuFundFactory.getAddress(),
 
-    //Pass arguments as string and comma seprated values
-    constructorArguments: [],
+  //   //Pass arguments as string and comma seprated values
+  //   constructorArguments: [],
 
-    //Path of your main contract.
-    contract: "contracts/BasicSusuFundFactory.sol:BasicSusuFundFactory",
-  });
+  //   //Path of your main contract.
+  //   contract: "contracts/BasicSusuFundFactory.sol:BasicSusuFundFactory",
+  // });
 
-  console.log("Basic susuFundfactory contract verify");
+  // console.log("Basic susuFundfactory contract verify");
 
-  await hre.run("verify:verify", {
-    //Deployed contract address
-    address: await proxy.getAddress(),
+  // await hre.run("verify:verify", {
+  //   //Deployed contract address
+  //   address: await proxy.getAddress(),
 
-    //Pass arguments as string and comma seprated values
-    constructorArguments: [],
+  //   //Pass arguments as string and comma seprated values
+  //   constructorArguments: [],
 
-    //Path of your main contract.
-    contract:
-      "contracts/upgradibility/OwnedUpgradeabilityProxy.sol:OwnedUpgradeabilityProxy",
-  });
-  console.log("proxy  contract verify");
+  //   //Path of your main contract.
+  //   contract:
+  //     "contracts/upgradibility/OwnedUpgradeabilityProxy.sol:OwnedUpgradeabilityProxy",
+  // });
+  // console.log("proxy  contract verify");
 
-  await hre.run("verify:verify", {
-    //Deployed contract address
-    address: await investor.getAddress(),
+  // await hre.run("verify:verify", {
+  //   //Deployed contract address
+  //   address: await investor.getAddress(),
 
-    //Pass arguments as string and comma seprated values
-    constructorArguments: [
-      await susumiPlusToken.getAddress(),
-      await usdt.getAddress(),
-    ],
+  //   //Pass arguments as string and comma seprated values
+  //   constructorArguments: [
+  //     await susumiPlusToken.getAddress(),
+  //     await usdt.getAddress(),
+  //   ],
 
-    //Path of your main contract.
-    contract: "contracts/InvestorPanel.sol:InvestorPanel",
-  });
-  console.log("Investor Panel contract verify");
+  //   //Path of your main contract.
+  //   contract: "contracts/InvestorPanel.sol:InvestorPanel",
+  // });
+  // console.log("Investor Panel contract verify");
 
   await hre.run("verify:verify", {
     //Deployed contract address
@@ -331,19 +331,19 @@ async function main() {
   });
   console.log("BasicSusuFund contract verify");
 
-  await hre.run("verify:verify", {
-    //Deployed contract address
-    address: await swap.getAddress(),
+  // await hre.run("verify:verify", {
+  //   //Deployed contract address
+  //   address: await swap.getAddress(),
 
-    //Pass arguments as string and comma seprated values
-    constructorArguments: [],
+  //   //Pass arguments as string and comma seprated values
+  //   constructorArguments: [],
 
-    //Path of your main contract.
-    contract: "contracts/Swapping.sol:Swapping",
-  });
-  console.log("Swapping contract verify");
+  //   //Path of your main contract.
+  //   contract: "contracts/Swapping.sol:Swapping",
+  // });
+  // console.log("Swapping contract verify");
 
-  //Lets add factory in central registry
+  // //Lets add factory in central registry
 }
 
 // ABI Extraction
