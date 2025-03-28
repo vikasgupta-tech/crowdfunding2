@@ -171,19 +171,19 @@ async function main() {
   console.log("susumiPlusToken blocknumber", blockNumber2?.toString());
 
   //*****************Deploy basicsusufund contract ****************************
-  basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-    "0xD85ec211896B266dF1a14aD042A89d9e13Ad0162"
-  );
-  // basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
+  // basicSusuFund = await new BasicSusuFund__factory(owner).attach(
+  //   "0xD85ec211896B266dF1a14aD042A89d9e13Ad0162"
+  // );
+  basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();
   console.log("basicSusuFund", await basicSusuFund.getAddress());
 
   //******************Deploy BASICSUSUFUND FACTORY CONTRACT *********************
   //Deploy proxy contract of facotry contract
-  // proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
-  proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-    "0xd63BbE53C644FeF2eA25ec337A24Fb6075Bd9a1D"
-  );
+  proxy = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
+  // proxy = await new OwnedUpgradeabilityProxy__factory(owner).attach(
+  //   "0xd63BbE53C644FeF2eA25ec337A24Fb6075Bd9a1D"
+  // );
   let proxyContract = await proxy.waitForDeployment();
   await sleep(5000);
   let proxyContractNumber = await (
@@ -199,62 +199,62 @@ async function main() {
   );
   await sleep(5000);
   //Deploy BASICSUSUFUND FACTORY CONTRACT
-  basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
-    "0xf973ec11E93Ce18d5FceA38592162e87F77Ff510"
+  // basicSusuFundFactory = await new BasicSusuFundFactory__factory(owner).attach(
+  //   "0xf973ec11E93Ce18d5FceA38592162e87F77Ff510"
+  // );
+  basicSusuFundFactory = await new BasicSusuFundFactory__factory(
+    owner
+  ).deploy();
+  let contract3 = await basicSusuFundFactory.waitForDeployment();
+  await sleep(5000);
+  let blockNumber3 = await (
+    await contract3.deploymentTransaction()
+  )?.blockNumber;
+  console.log(
+    "basicSusuFundFactory Contract:",
+    await basicSusuFundFactory.getAddress()
   );
-  // basicSusuFundFactory = await new BasicSusuFundFactory__factory(
-  //   owner
-  // ).deploy();
-  // let contract3 = await basicSusuFundFactory.waitForDeployment();
-  // await sleep(5000);
-  // let blockNumber3 = await (
-  //   await contract3.deploymentTransaction()
-  // )?.blockNumber;
-  // console.log(
-  //   "basicSusuFundFactory Contract:",
-  //   await basicSusuFundFactory.getAddress()
-  // );
-  // console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
-  // await sleep(5000);
-  // const InitializeData1 =
-  //   new BasicSusuFundFactory__factory().interface.encodeFunctionData(
-  //     "initialize",
-  //     [
-  //       await basicSusuFund.getAddress(),
-  //       await susumiPlusToken.getAddress(),
-  //       await centralRegistry.getAddress(),
-  //       await investorProxyContract.getAddress(),
-  //       await usdt.getAddress(),
-  //       await owner.getAddress(),
-  //     ]
-  //   );
-  // await sleep(5000);
-  // // await proxy.upgradeTo(await basicSusuFundFactory.getAddress());
-  // // console.log("upgrade");
-  // await proxy.upgradeToAndCall(
-  //   await basicSusuFundFactory.getAddress(),
-  //   InitializeData1
-  // );
+  console.log("basicSusuFundFactory blocknumber", blockNumber3?.toString());
+  await sleep(5000);
+  const InitializeData1 =
+    new BasicSusuFundFactory__factory().interface.encodeFunctionData(
+      "initialize",
+      [
+        await basicSusuFund.getAddress(),
+        await susumiPlusToken.getAddress(),
+        await centralRegistry.getAddress(),
+        await investorProxyContract.getAddress(),
+        await usdt.getAddress(),
+        await owner.getAddress(),
+      ]
+    );
+  await sleep(5000);
+  // await proxy.upgradeTo(await basicSusuFundFactory.getAddress());
+  // console.log("upgrade");
+  await proxy.upgradeToAndCall(
+    await basicSusuFundFactory.getAddress(),
+    InitializeData1
+  );
 
-  // console.log("upgrade done");
+  console.log("upgrade done");
 
   proxyFactory = await new BasicSusuFundFactory__factory(owner).attach(
     await proxy.getAddress()
   );
 
   await centralRegistry
-  //   .connect(owner)
-  //   .registerFactoryContract(1, await proxy.getAddress());
+    .connect(owner)
+    .registerFactoryContract(1, await proxy.getAddress());
 
-  // console.log("register factory");
+  console.log("register factory");
 
-  // await swap.connect(owner).setFacotryContract(await proxy.getAddress());
-  // console.log("set factory conntract in swapping contract");
+  await swap.connect(owner).setFacotryContract(await proxy.getAddress());
+  console.log("set factory conntract in swapping contract");
 
-  // await swap
-  //   .connect(owner)
-  //   .setSusumiPlusToken(await susumiPlusToken.getAddress());
-  // console.log("Set suusmi plus token in swap");
+  await swap
+    .connect(owner)
+    .setSusumiPlusToken(await susumiPlusToken.getAddress());
+  console.log("Set suusmi plus token in swap");
 
   await investorProxyContract
     .connect(owner)

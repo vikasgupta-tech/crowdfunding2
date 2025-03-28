@@ -29,14 +29,6 @@ interface IBasicSusuFundFactory {
         bytes uniqueId
     );
 
-    event NftRoyaltyLevel(
-        address parentfunds,
-        address childFunds,
-        uint8 level,
-        uint8 nftId,
-        string metadata
-
-    );
 
     event CreatorStake(
         address creator,

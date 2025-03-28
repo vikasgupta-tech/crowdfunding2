@@ -387,13 +387,7 @@ contract BasicSusuFundFactory is
             );
             BasicSusuFund(newFund).addNftFunds(_createFundDetails.uniqueId);
 
-            // emit NftRoyaltyLevel(
-            //     address(_createFundDetails.basicSusuFundAddress),
-            //     address(newFund),
-            //     0,
-            //     _id,
-            //     _createFundDetails.nftMetadata
-            // );
+            
         }
 
         /////////////////////////////////////
