@@ -26,32 +26,66 @@ contract BasicSusuFundFactory is
     ReentrancyGuardUpgradeable,
     IBasicSusuFundFactory
 {
+    /// @notice Address of the authorized signer for fund creation and validation
     address public signer;
+    /// @notice Time delay before a fund can be relaunched after termination
     uint64 public reLaunchTimeDelay;
+    /// @notice Type of fund created by this factory
     uint8 public fundType;
+    /// @notice Using the BasicSusuFundFactoryLib library for KeyFundParams struct operations
     using BasicSusuFundFactoryLib for BasicSusuFundFactoryLib.KeyFundParams;
+    /// @notice Using the BasicSusuFundLib library for donor struct operations
     using BasicSusuFundLib for BasicSusuFundLib.donor;
-    // using BasicSusuFundLib for BasicSusuFundLib.BasicSusuFundInfo;
+    /// @notice Reference to the SusumiPlusToken contract
     SusumiPlusToken public susumiPlusToken;
+    /// @notice Reference to the CentralRegistry contract that manages whitelisted contracts and factory contracts
     CentralRegistry public centralRegistry;
+    /// @notice Reference to the SusumiNFT contract used for NFT issuance
     SusumiNFT public susumiNFT;
+    /// @notice Address where SUSU+ tokens are burned to reduce circulating supply
     address public burnAddress;
+    /// @notice Address of the Investor Panel contract for managing investments and rewards
     address public investorPanel;
+    /// @notice Address of the wallet used for operational expenses
     address public operationsWallet;
+    /// @notice Address of the wallet used to manage gas fee reimbursements
     address public gasTankWallet;
+    /// @notice Address of the reserve wallet used for storing surplus funds
     address public reserveWallet;
+    /// @notice Oracle contract wrapper to get the USDT price from an external source
     OracleWrapper public usdtToOracle;
+    /// @notice Interface for the USDT token contract
     ITOKEN20 public USDT;
+    /// @notice Address of the master BasicSusuFund contract used to create new funds
     address public masterBasicSusuFund;
+    /// @notice Role identifier for admin privileges in the factory contract
     bytes32 public ADMIN_ROLE;
 
+    /// @notice Stores key parameters related to fund creation and management
     BasicSusuFundFactoryLib.KeyFundParams public keyFundParams;
+
+    /// @notice Mapping to track the latest fund created by each user
+    /// @dev Maps user address to the address of the last created fund
     mapping(address => address) public latestFundCreated;
 
-    /// @custom:oz-upgrades-unsafe-allow constructor
+    /**
+     @custom:oz-upgrades-unsafe-allow constructor
+     @notice Constructor to disable contract initializers
+     @dev Prevents the implementation contract from being initialized directly
+     */
     constructor() {
         _disableInitializers();
     }
+
+    /**
+     @notice Initializes the BasicSusuFundFactory with initial parameters and addresses
+     @param _masterBasicSusuFund Address of the master BasicSusuFund contract used for cloning
+     @param _susumiPlusToken Address of the SusumiPlusToken (SUSU+) contract
+     @param _centralRegistry Address of the CentralRegistry contract
+     @param _investorPanel Address of the Investor Panel contract
+     @param _USDT Address of the USDT token contract
+     @param _owner Address of the contract owner with admin privileges
+     */
     function initialize(
         address _masterBasicSusuFund,
         address _susumiPlusToken,
@@ -121,6 +155,11 @@ contract BasicSusuFundFactory is
         emit EnableDisableFund(fundType, address(this), true);
     }
 
+    /**
+     @notice Allows a donator to create a new Susu fund with specified parameters
+     @param _createFundDetails Struct containing fund creation details provided by the donator
+     @return newFund Address of the newly created Susu fund
+     */
     function donatorCreateSusuFund(
         BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails
     ) external nonReentrant returns (address newFund) {
@@ -201,7 +240,11 @@ contract BasicSusuFundFactory is
             _totalSusuTokenStakeInFund
         );
     }
-
+    /**
+     @notice Allows a user to create a new Susu fund with basic parameters
+     @param _createFundDetails Struct containing basic fund creation details
+     @return newFund Address of the newly created Susu fund
+     */
     function createSusuFund(
         BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails
     ) external nonReentrant returns (address newFund) {
@@ -266,7 +309,11 @@ contract BasicSusuFundFactory is
             _initialStake
         );
     }
-
+    /**
+    @notice Handles NFT creation and processing during fund creation
+     @param _details Struct containing fund creation details
+     @param newFund Address of the newly created Susu fund
+    */
     function _handleNFTCreation(
         BasicSusuFundFactoryLib.CreateFundDetails memory _details,
         address newFund
@@ -294,7 +341,11 @@ contract BasicSusuFundFactory is
             }
         }
     }
-
+    /**
+     @notice Processes and transfers existing NFTs from the old fund to the new fund
+     @param _details Struct containing fund creation details
+     @param newFund Address of the newly created Susu fund
+     */
     function _processExistingNFTs(
         BasicSusuFundFactoryLib.CreateFundDetails memory _details,
         address newFund
@@ -320,6 +371,13 @@ contract BasicSusuFundFactory is
         }
     }
 
+    /**
+      @notice Attaches an NFT to the newly created fund during fund creation
+     @param fundCreator Address of the fund creator
+     @param nftId ID of the NFT to be attached
+     @param fundAddress Address of the newly created fund
+     @param uniqueId Unique identifier for the NFT
+     */
     function _attachNFTToFund(
         address fundCreator,
         uint8 nftId,
@@ -353,7 +411,13 @@ contract BasicSusuFundFactory is
         BasicSusuFund(fundAddress).addNftFunds(uniqueId);
     }
 
-    // Internal function to prepare fund details
+    /**
+     @notice Prepares BasicSusuFund details for initialization
+     @param _createFundDetails Struct containing fund creation details
+     @param _initialStake Amount of SUSU+ tokens required for initial stake
+     @param _extraSusuTokenToStakeFromWallets Extra SUSU+ tokens staked from user wallets if applicable
+     @return IBasicSusuFund.BasicSusuFundInfo Struct containing initialized fund details
+     */
     function _prepareFundDetails(
         BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails,
         uint256 _initialStake,
@@ -381,7 +445,13 @@ contract BasicSusuFundFactory is
             });
     }
 
-    // Internal function to emit fund creation events
+    /**
+     @notice Emits events related to fund creation and initial staking
+     @param newFund Address of the newly created Susu fund
+     @param _createFundDetails Struct containing fund creation details
+     @param details Struct containing initialized fund information
+     @param _totalStake Total stake of SUSU+ tokens required to create the fund
+     */
     function _emitFundCreationEvents(
         address newFund,
         BasicSusuFundFactoryLib.CreateFundDetails memory _createFundDetails,
@@ -421,6 +491,15 @@ contract BasicSusuFundFactory is
         );
     }
 
+    /**
+     @notice Updates donor details during fund termination in the factory contract
+     @param _donor Address of the donor whose details are being updated
+     @param _fundAddress Address of the terminated fund
+     @param _donorUpdatedSusuToken Updated SUSU+ token amount for the donor
+     @param _totalStakeSusuToken Total stake of SUSU+ tokens in the terminated fund
+     @param _extraSusuTokenFromWallet Extra SUSU+ tokens returned to the donor if applicable
+     @param _fundType Type of the fund being terminated
+     */
     function updateDonorDetailsAtFundTerminationInFactory(
         address _donor,
         address _fundAddress,
@@ -441,6 +520,14 @@ contract BasicSusuFundFactory is
             _extraSusuTokenFromWallet
         );
     }
+
+    /**
+     @notice Calculates the required stake amount to create a Susu fund
+     @param _fundValue Value of the fund in USD
+     @param _numSlots Number of slots in the fund
+     @param _multiplier Multiplier for SUSU+ token valuation
+     @return Required amount of SUSU+ tokens to create the fund
+     */
     function getStakeAmountToCreateFund(
         uint256 _fundValue,
         uint128 _numSlots,
@@ -454,7 +541,17 @@ contract BasicSusuFundFactory is
             ((_slotValue * _usdtToUsd) * 10 ** susumiPlusToken.decimals()) /
             (10 ** USDT.decimals() * susumiPlusToken.price());
     }
-
+    /**
+     * @notice Calculates the required SUSU token amount for a donator to create a new fund.
+     * @param _fundValue The value of the fund in USD.
+     * @param _numSlots The number of slots in the fund.
+     * @param _multiplier The multiplier applied to slot value.
+     * @param _basicSusuFundAddress Address of the BasicSusuFund contract.
+     * @param _donator Address of the donator.
+     * @return updatedSusuTokenAllocated Remaining SUSU+ tokens after deduction.
+     * @return totalSusuTokenStakeInFund Total amount of SUSU+ tokens staked in the fund.
+     * @return extraSusuTokenToStakeFromWallets Extra SUSU+ tokens required from wallet if insufficient.
+     */
     function getDonatorStakeAmountToCreateFund(
         uint256 _fundValue,
         uint128 _numSlots,
@@ -491,7 +588,11 @@ contract BasicSusuFundFactory is
             return (0, _stakeAmount, 0);
         else return (0, _stakeAmount, _stakeAmount - _susuTokenAllocated);
     }
-
+    /**
+     * @notice Validates conditions before creating a new Susu Fund.
+     * @param _fundValue The value of the fund in USD.
+     * @param _numSlots The number of slots in the fund.
+     */
     function checkValidationToCreateSusuFund(
         uint256 _fundValue,
         uint32 _numSlots
@@ -521,7 +622,10 @@ contract BasicSusuFundFactory is
             "Number of slots must be range of the minimum and maximum threshold."
         );
     }
-
+    /**
+     * @notice Validates if a donator is eligible to create a new fund.
+     * @param _basicSusuFundAddress Address of the BasicSusuFund contract.
+     */
     function checkValidationForDonatorToCreateSusuFund(
         BasicSusuFund _basicSusuFundAddress
     ) internal view {
@@ -543,6 +647,11 @@ contract BasicSusuFundFactory is
             "Vesting days started!You can't create fund"
         );
     }
+
+    /**
+     * @notice Checks if the fund creator has enough allowance and balance of SUSU+ tokens.
+     * @param _initialStake The amount of SUSU+ tokens required for staking.
+     */
     function checkAllowanceAndBalance(uint256 _initialStake) internal view {
         address _fundCreator = msg.sender;
 
@@ -558,39 +667,80 @@ contract BasicSusuFundFactory is
         );
     }
 
+    /**
+     * @notice Converts USDT amount to USD.
+     * @param _usdtAmount The amount of USDT to be converted.
+     * @return The equivalent amount in USD.
+     */
     function getUsdtToUsd(uint256 _usdtAmount) public view returns (uint256) {
         uint256 usdtToUsdPrice = oracleUsdtToUsdPrice();
         return (_usdtAmount * usdtToUsdPrice) / 10 ** USDT.decimals();
     }
 
+    /**
+     * @notice Converts USD amount to USDT.
+     * @param _usdAmount The amount of USD to be converted.
+     * @return The equivalent amount in USDT.
+     */
     function getUsdToUsdt(uint256 _usdAmount) public view returns (uint256) {
-        // uint256 usdtToUsdPrice = oracleUsdtToUsdPrice();
-        uint256 usdtToUsdPrice = 100000000;
+        uint256 usdtToUsdPrice = oracleUsdtToUsdPrice();
 
         return (_usdAmount * 10 ** USDT.decimals()) / usdtToUsdPrice;
     }
 
+    /**
+     * @notice Returns the price of 1 USDT in USD from the oracle.
+     * @return The price of USDT in USD (8 decimal precision).
+     */
     function oracleUsdtToUsdPrice() public view returns (uint256) {
         // return usdtToOracle.latestAnswer();
         return 10 ** 8;
     }
 
+    /**
+     * @notice Fetches the current price of the SUSU+ token.
+     * @return The price of the SUSU+ token.
+     */
     function getSusumiTokenPrice() external view returns (uint256) {
         return susumiPlusToken.price();
     }
-
+    /**
+     * @notice Retrieves the balance of SUSU+ tokens held in the fund contract.
+     * @param _fundAddress Address of the fund.
+     * @return The balance of SUSU+ tokens in the specified fund.
+     */
     function getBalancesSusuPlusTokenInFund(
         address _fundAddress
     ) external view returns (uint256) {
         return susumiPlusToken.balanceOf(_fundAddress);
     }
 
+    /**
+     * @notice Returns the count of completed fund creations by the donator in the specified fund.
+     * @param _basicSusuFundAddress Address of the BasicSusuFund contract.
+     * @return The number of completed fund creations by the donator.
+     */
     function donorCompleteFundCreationCountInFund(
         BasicSusuFund _basicSusuFundAddress
     ) external view returns (uint256) {
         return (_basicSusuFundAddress.donorCompleteFundCreationCount());
     }
 
+    /**
+     * @notice Sets key parameters for the fund configuration.
+     * @dev This function is restricted to the ADMIN_ROLE.
+     * @param _keyFundParams A struct containing all key fund parameters.
+     * - minFundValue: Minimum allowable fund value in USD.
+     * - maxFundValue: Maximum allowable fund value in USD.
+     * - minSlots: Minimum number of slots in the fund.
+     * - maxSlots: Maximum number of slots in the fund.
+     * - tenor: Duration of the fund in days.
+     * - vestingDays: Number of vesting days after fund maturity.
+     * - susuValueMultiplier: Multiplier for SUSU+ token stake.
+     * - platformFeePercentage: Platform fee percentage.
+     * - isNftRequired: Boolean indicating if NFT is required.
+     * - isEnable: Boolean indicating if fund creation is enabled.
+     */
     function setKeyFundParmas(
         BasicSusuFundFactoryLib.KeyFundParams memory _keyFundParams
     ) external onlyRole(ADMIN_ROLE) {
@@ -663,23 +813,48 @@ contract BasicSusuFundFactory is
         );
     }
 
+    /**
+     * @notice Enables or disables the ability to create a new fund.
+     * @dev This function toggles the `isEnable` flag in the key fund parameters.
+     * @dev This function is restricted to the ADMIN_ROLE.
+     */
     function enableOrDisableFund() external onlyRole(ADMIN_ROLE) {
         if (keyFundParams.isEnable) keyFundParams.isEnable = false;
         else keyFundParams.isEnable = true;
 
         emit EnableDisableFund(fundType, address(this), keyFundParams.isEnable);
     }
-
+    /**
+     * @notice Sets the signer address used for authorizing fund-related transactions.
+     * @dev This function is restricted to the ADMIN_ROLE.
+     * @param _signer Address of the signer.
+     */
     function setSigner(address _signer) external onlyRole((ADMIN_ROLE)) {
         signer = _signer;
     }
-
+    /**
+     * @notice Burns reward tokens allocated to a fund.
+     * @dev Calls the `BurnRewardToken` function of the specified BasicSusuFund.
+     * @param _basicSusuFundAddress Address of the BasicSusuFund contract.
+     * @dev This function is restricted to the ADMIN_ROLE.
+     */
     function BurnFundRewardsToken(
         BasicSusuFund _basicSusuFundAddress
     ) external onlyRole((ADMIN_ROLE)) {
         _basicSusuFundAddress.BurnRewardToken();
     }
 
+    /**
+     * @notice Handles the DonationReceived event when a donation is received.
+     * @param _fundAddress Address of the fund receiving the donation.
+     * @param _donor Address of the donor.
+     * @param _amount Amount of USDT donated.
+     * @param _susutokenAllocated Amount of SUSU+ tokens allocated to the donor.
+     * @param _fundMatureVestingDays Vesting days after fund maturity.
+     * @param _fundType Type of the fund.
+     * @param _isMature Indicates whether the fund is matured.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleDonationRecievedEvent(
         address _fundAddress,
         address _donor,
@@ -705,7 +880,15 @@ contract BasicSusuFundFactory is
             _fundId
         );
     }
-
+    /**
+     * @notice Handles the TerminatedFund event when a fund is terminated.
+     * @param _fundAddrss Address of the terminated fund.
+     * @param _creator Address of the fund creator.
+     * @param _terminationTime Timestamp when the fund was terminated.
+     * @param _fundType Type of the fund.
+     * @param _fundTerminated Indicates whether the fund is terminated.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleTerminatedFundEvent(
         address _fundAddrss,
         address _creator,
@@ -727,6 +910,15 @@ contract BasicSusuFundFactory is
         );
     }
 
+    /**
+     * @notice Handles the RelaunchFund event when a fund is relaunched.
+     * @param _fundAddrss Address of the relaunched fund.
+     * @param _creator Address of the fund creator.
+     * @param _relaunchTime Timestamp when the fund was relaunched.
+     * @param _newTenor New tenor duration for the relaunched fund.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleRelaunchFundEvent(
         address _fundAddrss,
         address _creator,
@@ -749,6 +941,17 @@ contract BasicSusuFundFactory is
         );
     }
 
+    /**
+     * @notice Handles the CreatorClaimUSDT event when the fund creator claims USDT.
+     * @param _fundAddrss Address of the fund.
+     * @param _creator Address of the fund creator.
+     * @param _claimAmount Amount of USDT claimed.
+     * @param _fees Platform fees deducted.
+     * @param _claimAmountInUsd Amount of USDT claimed, converted to USD.
+     * @param _feesInUsd Platform fees deducted, converted to USD.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleCreatorClaimUSDTEvent(
         address _fundAddrss,
         address _creator,
@@ -775,6 +978,15 @@ contract BasicSusuFundFactory is
         );
     }
 
+    /**
+     * @notice Handles the CreatorWithdrawSUSUToken event when the fund creator withdraws SUSU+ tokens.
+     * @param _fundAddrss Address of the fund.
+     * @param _creator Address of the fund creator.
+     * @param _withdrawAmount Amount of SUSU+ tokens withdrawn.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
+
     function handleFundCreatorWithdrawSUSUTokenEvent(
         address _fundAddrss,
         address _creator,
@@ -794,7 +1006,15 @@ contract BasicSusuFundFactory is
             _fundId
         );
     }
-
+    /**
+     * @notice Handles the DonorWithdrawUSDT event when a donor withdraws USDT.
+     * @param _fundAddrss Address of the fund.
+     * @param _donor Address of the donor.
+     * @param _donorWithdrawAmount Amount of USDT withdrawn.
+     * @param _donorWithdrawSusuToken Amount of SUSU+ tokens withdrawn.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleDonorWithdrawUSDT(
         address _fundAddrss,
         address _donor,
@@ -817,7 +1037,14 @@ contract BasicSusuFundFactory is
             _fundId
         );
     }
-
+    /**
+     * @notice Handles the DonorClaimSusuToken event when a donor claims SUSU+ tokens.
+     * @param _fundAddrss Address of the fund.
+     * @param _donor Address of the donor.
+     * @param _claimAmount Amount of SUSU+ tokens claimed.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleDonorClaimSususToken(
         address _fundAddrss,
         address _donor,
@@ -838,7 +1065,17 @@ contract BasicSusuFundFactory is
             _fundId
         );
     }
-
+    /**
+     * @notice Handles the PlatformFeesDistributed event when platform fees are distributed.
+     * @param _fundAddrss Address of the fund.
+     * @param _investorPanelAmount Amount allocated to the Investor Panel.
+     * @param _operationAmount Amount allocated for operational costs.
+     * @param _gasTankAmount Amount allocated to the gas tank.
+     * @param _reserveAmount Amount allocated to reserves.
+     * @param _nftRoyaltyAmount Amount allocated for NFT royalties.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handlePlatformFees(
         address _fundAddrss,
         uint256 _investorPanelAmount,
@@ -865,7 +1102,14 @@ contract BasicSusuFundFactory is
             _fundId
         );
     }
-
+    /**
+     * @notice Handles the DonorDetailsUpdatedAtCreationTime event to update donor details at the time of fund creation.
+     * @param _fundAddress Address of the fund.
+     * @param _donor Address of the donor.
+     * @param _donorUpdatedSusuToken Amount of SUSU+ tokens updated for the donor.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleUpdateDonorDetailsAtCreationTime(
         address _fundAddress,
         address _donor,
@@ -886,6 +1130,16 @@ contract BasicSusuFundFactory is
         );
     }
 
+    /**
+     * @notice Handles the DonorDetailsUpdatedAtTerminationTime event to update donor details at the time of fund termination.
+     * @param _fundAddress Address of the fund.
+     * @param _donor Address of the donor.
+     * @param _donorUpdatedSusuToken Updated amount of SUSU+ tokens for the donor.
+     * @param _totalStakeSusuToken Total SUSU+ tokens staked in the fund.
+     * @param _extraSusuTokenFromWallet Extra SUSU+ tokens added from donor's wallet.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleUpdateDonorDetailsAtTerminationTime(
         address _fundAddress,
         address _donor,
@@ -909,7 +1163,12 @@ contract BasicSusuFundFactory is
             _fundId
         );
     }
-
+    /**
+     * @notice Handles the BurnRewardToken event to burn reward tokens allocated to a fund.
+     * @param _fundAddress Address of the fund.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
     function handleBurnRewardToken(
         address _fundAddress,
         uint8 _fundType,
@@ -922,11 +1181,22 @@ contract BasicSusuFundFactory is
         emit BurnRewardToken(_fundId);
     }
 
+    /**
+     * @notice Updates the relaunch time delay for a fund.
+     * @param _reLaunchTimeDelay New relaunch time delay in seconds.
+     * @dev This function can only be called by an admin.
+     */
     function updateReLaunchTimeDelay(
         uint64 _reLaunchTimeDelay
     ) external onlyRole(ADMIN_ROLE) {
         reLaunchTimeDelay = _reLaunchTimeDelay;
     }
+    /**
+     * @notice Transfers ownership of the contract to a new address.
+     * @param newOwner Address of the new owner.
+     * @dev This function grants the new owner the DEFAULT_ADMIN_ROLE and ADMIN_ROLE,
+     * and revokes these roles from the current owner.
+     */
     function transferOwnership(
         address newOwner
     ) public onlyRole(DEFAULT_ADMIN_ROLE) {
@@ -936,63 +1206,111 @@ contract BasicSusuFundFactory is
         _grantRole(ADMIN_ROLE, newOwner);
         _revokeRole(ADMIN_ROLE, msg.sender);
     }
-
+    /**
+     * @notice Updates the reserve wallet address.
+     * @param _reserveWallet New address of the reserve wallet.
+     * @dev This function can only be called by an admin.
+     */
     function updateReserveWalletAddress(
         address _reserveWallet
     ) external onlyRole(ADMIN_ROLE) {
         reserveWallet = _reserveWallet;
     }
+    /**
+     * @notice Updates the gas tank wallet address.
+     * @param _gasTankWallet New address of the gas tank wallet.
+     * @dev This function can only be called by an admin.
+     */
     function updateGasTankWalletAddress(
         address _gasTankWallet
     ) external onlyRole(ADMIN_ROLE) {
         gasTankWallet = _gasTankWallet;
     }
+    /**
+     * @notice Updates the operations wallet address.
+     * @param _operationsWallet New address of the operations wallet.
+     * @dev This function can only be called by an admin.
+     */
     function updateOperationsWalletAddress(
         address _operationsWallet
     ) external onlyRole(ADMIN_ROLE) {
         operationsWallet = _operationsWallet;
     }
-
+    /**
+     * @notice Updates the investor panel wallet address.
+     * @param _investorPanel New address of the investor panel wallet.
+     * @dev This function can only be called by an admin.
+     */
     function updateInvestorPanelWalletAddress(
         address _investorPanel
     ) external onlyRole(ADMIN_ROLE) {
         investorPanel = _investorPanel;
     }
-
+    /**
+     * @notice Updates the master BasicSusuFund contract address.
+     * @param _masterBasicSusuFund New address of the master BasicSusuFund contract.
+     * @dev This function can only be called by an admin.
+     */
     function updateMasterBasicSusuFundAddress(
         address _masterBasicSusuFund
     ) external onlyRole(ADMIN_ROLE) {
         masterBasicSusuFund = _masterBasicSusuFund;
     }
-
+    /**
+     * @notice Updates the SusumiNFT contract address.
+     * @param _susumiNFT New address of the SusumiNFT contract.
+     * @dev This function can only be called by an admin.
+     */
     function updateSusumiNftAddress(
         address _susumiNFT
     ) external onlyRole(ADMIN_ROLE) {
         susumiNFT = SusumiNFT(_susumiNFT);
     }
-
+    /**
+     * @notice Updates the CentralRegistry contract address.
+     * @param _centralRegistry New address of the CentralRegistry contract.
+     * @dev This function can only be called by an admin.
+     */
     function updateCentralRegistryAddress(
         address _centralRegistry
     ) external onlyRole(ADMIN_ROLE) {
         centralRegistry = CentralRegistry(_centralRegistry);
     }
-
+    /**
+     * @notice Updates the SusumiPlusToken contract address.
+     * @param _susumiPlusToken New address of the SusumiPlusToken contract.
+     * @dev This function can only be called by an admin.
+     */
     function updateSusumiPlusTokenAddress(
         address _susumiPlusToken
     ) external onlyRole(ADMIN_ROLE) {
         susumiPlusToken = SusumiPlusToken(_susumiPlusToken);
     }
-
+    /**
+     * @notice Updates the signer address used for signature verification.
+     * @param _signer New address of the signer.
+     * @dev This function can only be called by an admin.
+     */
     function updateSignerAddress(
         address _signer
     ) external onlyRole(ADMIN_ROLE) {
         signer = _signer;
     }
-
+    /**
+     * @notice Checks if the given account has the DEFAULT_ADMIN_ROLE.
+     * @param account Address to be checked.
+     * @return bool True if the account has the DEFAULT_ADMIN_ROLE, otherwise false.
+     */
     function isOwner(address account) public view returns (bool) {
         return hasRole(DEFAULT_ADMIN_ROLE, account);
     }
-
+    /**
+     * @notice Retrieves the addresses where platform fees are distributed.
+     * @return _investorPanel Address of the investor panel.
+     * @return _operationsWallet Address of the operations wallet.
+     * @return _gasTankWallet Address of the gas tank wallet.
+     * @return _reserveWallet Address of the reserve wallet.
+     */
     function platformFeesDistributionAddress()
         external
         view

@@ -30,53 +30,123 @@ contract BasicSusuFund is
     IBasicSusuFund,
     ReentrancyGuard
 {
+    /**
+     * @title BasicSusuFund
+     * @notice Implements a decentralized susu fund with donor management, vesting, fund creation, and claiming mechanisms.
+     * @dev This contract inherits ERC1155Holder, Ownable, IBasicSusuFund, and ReentrancyGuard to manage and secure the fund.
+     */
     using BasicSusuFundLib for BasicSusuFundLib.BasicSusuFundInfo;
     using BasicSusuFundLib for BasicSusuFundLib.VestingSchedule;
     using BasicSusuFundLib for BasicSusuFundLib.donor;
     using BasicSusuFundLib for BasicSusuFundLib.fundRankAndLevel;
+
+    // @notice Reference to the SusumiPlusToken contract
     SusumiPlusToken public susumiPlusToken;
+
+    // @notice Reference to the CentralRegistry contract for managing whitelisted contracts
     CentralRegistry public centralRegistry;
+
+    // @notice Reference to the InvestorPanel contract
     InvestorPanel public investor;
+
+    // @notice Reference to the BasicSusuFundFactory contract
     BasicSusuFundFactory public basicSusuFundFactory;
 
+    // @notice Reference to the USDT ERC20 contract
     ITOKEN20 public USDT;
+    // @notice Address of the fund creator
     address public fundCreator;
+    // @notice Value of the fund in USDT
     uint256 public fundValue;
+    // @notice Value of the fund in USD
     uint256 public fundValueInUsd;
+    // @notice Total donations received in USDT
     uint256 public totalReceivedDonations;
-
+    // @notice Reference price of the SUSU+ token during the fund creation
     uint256 public referencePrice;
+    // @notice Initial stake amount in SUSU+ tokens
     uint256 public initialStake;
+    // @notice Additional SUSU+ tokens required from the donor's wallet
     uint256 public donatorExtraSusuTokenFromWallets;
+    // @notice Value of each slot in USDT
     uint256 public slotValue;
+    // @notice Last recorded slot value
     uint256 public lastSlotValue;
+    // @notice Duration of the fund in days
     uint128 public tenor;
+    // @notice Platform fee percentage applied to the fund
     uint128 public platformFeePercentage;
+    // @notice Number of slots available in the fund
     uint128 public slots;
+    // @notice Number of completed fund creations by donors
     uint64 public donorCompleteFundCreationCount;
+    // @notice Delay for relaunching the fund after termination
     uint64 relaunchTimeDelay;
+    // @notice Fund start timestamp
     uint32 public startTime;
+    // @notice Number of vesting days for the fund
     uint32 vestingDays;
+    // @notice Maturity period of the fund in vesting days
     uint32 public fundMatureVestingDays;
+    // @notice Count of donors participating in the fund
     uint32 public donatorCount;
+
+    // @notice Type of fund (Basic, Enterprise, Community, etc.)
     uint8 public fundType;
+
+    // @notice NFT rank associated with the fund
     uint8 public nftRank;
+
+    // @notice Metadata associated with the NFT of the fund
     string public nftMetadata;
+
+    // @notice Unique identifier of the fund
     bytes public fundId;
+
+    // @notice Array to store NFT funds associated with the fund
     bytes[] public nftFunds;
+
+    // @notice Flag to indicate whether the fund has matured
     bool public fundMatured;
+
+    // @notice Flag to indicate whether the fund has been terminated
     bool public fundTerminated;
+
+    // @notice Flag to ensure the fund is initialized only once
     bool isInitalized;
+
+    // @notice Flag to track if the creator has withdrawn SUSU+ tokens
     bool public isCreatorWithdrawSusuToken;
+
+    // @notice Flag to track if the creator has claimed USDT
     bool public isCreatorClaimUSDT;
+
+    // @notice Mapping to check if an address is a donor and store donor details
     mapping(address => BasicSusuFundLib.donor) public isDonator;
+
+    // @notice Mapping to check if a donor has claimed SUSU+ tokens for a specific fund
     mapping(bytes => bool) public isDonatorClaimSususToken;
+
+    // @notice Mapping to check if a fund is created by a donor
     mapping(address => BasicSusuFund) public isFundCreatedByDonator;
+
+    // @notice Mapping to check if the creator has claimed USDT for a specific fund
     mapping(bytes => bool) public isCreatorClaimUSDTMapping;
+
+    // @notice Mapping to store the rank and level associated with a fund
     mapping(bytes => BasicSusuFundLib.fundRankAndLevel)
         public fundRankAndLevelMapping;
 
+    /**
+     * @dev Constructor to initialize the contract with the fund creator's address.
+     */
     constructor() Ownable(msg.sender) {}
+
+    /**
+     * @dev Initializes the Basic Susu Fund with the required parameters.
+     * @param _USDT Address of the USDT contract.
+     * @param _BasicSusuFundInfo Struct containing details for initializing the fund.
+     */
     function initialize(
         address _USDT,
         BasicSusuFundInfo memory _BasicSusuFundInfo
@@ -113,7 +183,10 @@ contract BasicSusuFund is
         nftRank = _BasicSusuFundInfo.nftRank;
         Ownable(fundCreator);
     }
-
+    /**
+     * @dev Allows donors to contribute to the Susu fund.
+     * @param _amount The amount of USDT to donate.
+     */
     function donate(uint256 _amount) external nonReentrant {
         address _donor = msg.sender;
         require(_donor != fundCreator, "Fund creator can't donate these fund");
@@ -183,17 +256,20 @@ contract BasicSusuFund is
             fundId
         );
     }
-
+    /**
+     * @dev Allows the fund creator to claim USDT after the fund matures.
+     * @param _signature A signature to validate the claim request.
+     */
     function creatorClaimUSDT(bytes memory _signature) external nonReentrant {
         address _creator = msg.sender;
         bytes32 message = UtilityHelper.prefixed(
             keccak256(abi.encodePacked(_creator, block.chainid, fundId))
         );
-        // require(
-        //     UtilityHelper.recoverSigner(message, _signature) ==
-        //         basicSusuFundFactory.signer(),
-        //     "INVALID SIGNER !"
-        // );
+        require(
+            UtilityHelper.recoverSigner(message, _signature) ==
+                basicSusuFundFactory.signer(),
+            "INVALID SIGNER !"
+        );
         require(!isCreatorClaimUSDTMapping[fundId], "Already claim USDT.");
 
         require(
@@ -207,11 +283,10 @@ contract BasicSusuFund is
             platformFeePercentage) / 10000;
         uint256 _fundCreatorAmount = USDT.balanceOf(address(this)) - _fees;
 
-
         // Distribution of fees on multiple address
         distributePlatformFees(_fees);
         // Transfer USDT amount to fund creator after deducting fees
-      
+
         TransferHelper.safeTransfer(
             address(USDT),
             fundCreator,
@@ -219,7 +294,7 @@ contract BasicSusuFund is
         );
 
         isCreatorClaimUSDT = true;
-   
+
         if (bytes(nftMetadata).length != 0) {
             uint64 contractNftBalances = uint64(
                 basicSusuFundFactory.susumiNFT().balanceOf(
@@ -228,7 +303,6 @@ contract BasicSusuFund is
                 )
             );
 
-         
             basicSusuFundFactory.susumiNFT().safeTransferFrom(
                 address(this),
                 msg.sender,
@@ -248,13 +322,16 @@ contract BasicSusuFund is
             fundId
         );
     }
+    /**
+     * @dev Distributes platform fees to various wallets.
+     * @param _amount Total fee amount to be distributed.
+     */
     function distributePlatformFees(uint256 _amount) internal {
         uint256 _investorPanelAmount = (_amount * 4000) / 10000; //40 %
         uint256 _operationAmount = (_amount * 2750) / 10000; //27.5%
         uint256 _gasTankAmount = (_amount * 50) / 10000; //0.5%
         uint256 _reserveAmount = (_amount * 1000) / 10000; //10%
         uint256 _nftRoyaltyAmount = (_amount * 2200) / 10000; //22%
-      
 
         USDT.approve(
             basicSusuFundFactory.investorPanel(),
@@ -297,9 +374,15 @@ contract BasicSusuFund is
             fundId
         );
     }
-
+    /**
+     * @dev Distributes NFT royalties based on the rank and level of associated NFT funds.
+     * @param _nftRoyaltyAmount Total amount allocated for NFT royalty distribution.
+     *
+     * - Iterates through `nftFunds` and calculates royalty based on rank and level.
+     * - Transfers royalties to respective fund owners.
+     * - Any remaining amount is transferred to the Operations Wallet.
+     */
     function distributeNftRoyalty(uint256 _nftRoyaltyAmount) internal {
-       
         uint256 _amount = _nftRoyaltyAmount;
         for (uint8 i = 0; i < nftFunds.length; i++) {
             BasicSusuFundLib.fundRankAndLevel
@@ -311,7 +394,6 @@ contract BasicSusuFund is
             uint256 _royaltyAmount = (_nftRoyaltyAmount * _royaltyPercentage) /
                 10000;
 
-           
             _amount -= _royaltyAmount;
             if (_royaltyAmount > 0)
                 TransferHelper.safeTransfer(
@@ -320,7 +402,7 @@ contract BasicSusuFund is
                     _royaltyAmount
                 );
         }
-      
+
         //reaming transfer to the operation wallets
         if (_amount > 0) {
             TransferHelper.safeTransfer(
@@ -330,7 +412,15 @@ contract BasicSusuFund is
             );
         }
     }
-
+    /**
+     * @dev Allows donors to withdraw their USDT after the fund expires but before maturity.
+     *
+     * - Checks if the caller is a valid donor.
+     * - Ensures the fund has expired but not matured.
+     * - Validates that the contract has enough USDT balance to facilitate the withdrawal.
+     * - Transfers the donation amount back to the donor and reduces total received donations.
+     * - Calls `handleDonorWithdrawUSDT` to record the withdrawal details.
+     */
     function donatorWithdrawUSDT() external nonReentrant {
         address _donor = msg.sender;
         uint256 _expirationTime = startTime + tenor;
@@ -367,7 +457,19 @@ contract BasicSusuFund is
         );
         delete isDonator[_donor];
     }
-
+    /**
+     * @dev Allows a donor to claim allocated SUSU+ tokens after the vesting period.
+     * @param _amount Amount of SUSU+ tokens to be claimed.
+     * @param _transactionId Unique transaction identifier to prevent double claims.
+     * @param _signature Signature to verify the authenticity of the claim.
+     *
+     * - Ensures the caller is a valid donor.
+     * - Ensures the vesting period has passed before claiming.
+     * - Prevents double claims by checking `isDonatorClaimSususToken`.
+     * - Verifies the signature to ensure the claim is valid.
+     * - Transfers the claimed SUSU+ tokens to the donor.
+     * - Calls `handleDonorClaimSususToken` to log the claim event.
+     */
     function donatoClaimSUSUToken(
         uint256 _amount,
         bytes memory _transactionId,
@@ -423,7 +525,16 @@ contract BasicSusuFund is
             fundId
         );
     }
-
+    /**
+     * @dev Allows the fund creator to terminate the fund after expiration but before maturity.
+     *
+     * - Checks if the caller is the fund creator.
+     * - Ensures the fund is not already terminated or matured.
+     * - Ensures the fund has expired before allowing termination.
+     * - Handles special cases if the fund was created by a donator.
+     * - Transfers unclaimed SUSU+ tokens and NFTs to the appropriate wallets.
+     * - Logs termination and withdrawal events for tracking.
+     */
     function terminateFund() external nonReentrant {
         address _user = msg.sender;
         uint64 _expirationTime = uint64(startTime + tenor);
@@ -528,7 +639,14 @@ contract BasicSusuFund is
         initialStake = 0;
         isCreatorWithdrawSusuToken = true;
     }
-
+    /**
+     * @dev Allows the fund creator to relaunch the fund after expiration and a 24-hour cooldown period.
+     *
+     * - Ensures the caller is the fund creator.
+     * - Ensures the fund is not matured or terminated.
+     * - Ensures the relaunch occurs after a 24-hour delay following fund expiration.
+     * - Resets the start time and logs the relaunch event.
+     */
     function reLaunchFund() external nonReentrant {
         address _user = msg.sender;
         uint64 _expirationTime = uint64(startTime + tenor);
@@ -563,6 +681,17 @@ contract BasicSusuFund is
         );
     }
 
+    /**
+     * @dev Updates donor details when a new fund is created.
+     * @param _donor Address of the donor.
+     * @param _donorUpdatedSusuToken Updated SUSU+ token allocation for the donor.
+     *
+     * - Only the BasicSusuFundFactory contract can call this function.
+     * - Marks the donor as inactive if their allocated tokens are zero.
+     * - Increments the `donorCompleteFundCreationCount` for completed fund creations.
+     * - Calls `handleUpdateDonorDetailsAtCreationTime` to log the event.
+     */
+
     function updateDonorDetailsAtFundCreationTime(
         address _donor,
         uint256 _donorUpdatedSusuToken
@@ -591,7 +720,18 @@ contract BasicSusuFund is
             fundId
         );
     }
-
+    /**
+     * @dev Updates donor details when the fund is terminated.
+     * @param _donor Address of the donor.
+     * @param _donorUpdatedSusuToken Updated SUSU+ token allocation for the donor.
+     * @param _totalStakeSusuToken Total staked SUSU+ tokens.
+     * @param _extraSusuTokenFromWallet Additional SUSU+ tokens from the wallet.
+     *
+     * - Only the BasicSusuFundFactory contract can call this function.
+     * - Updates or adds SUSU+ token allocation for the donor.
+     * - Updates donor state to active if new allocation is assigned.
+     * - Calls `handleUpdateDonorDetailsAtTerminationTime` to log the event.
+     */
     function updateDonorDetailsAtFundTerminated(
         address _donor,
         uint256 _donorUpdatedSusuToken,
@@ -622,7 +762,14 @@ contract BasicSusuFund is
             fundId
         );
     }
-
+    /**
+     * @dev Transfers SUSU+ tokens from one fund to another.
+     * @param _newFund Address of the target fund.
+     * @param _susuAmount Amount of SUSU+ tokens to transfer.
+     *
+     * - Only the BasicSusuFundFactory contract can call this function.
+     * - Transfers SUSU+ tokens from the current fund to the target fund.
+     */
     function transferSusuTokenFromFundToFund(
         address _newFund,
         uint256 _susuAmount
@@ -637,7 +784,15 @@ contract BasicSusuFund is
             _susuAmount
         );
     }
-
+    /**
+     * @dev Adds NFT fund rank and level details.
+     * @param _fundOwner Address of the fund owner.
+     * @param _rank Rank of the NFT.
+     * @param _level Level of the NFT.
+     * @param _fund Unique identifier for the fund.
+     *
+     * - Updates the rank and level information for a specific NFT fund.
+     */
     function addNftFundRankAndLevel(
         address _fundOwner,
         uint8 _rank,
@@ -650,11 +805,21 @@ contract BasicSusuFund is
         fundRAndL.rank = _rank;
         fundRAndL.level = _level;
     }
-
+    /**
+     * @dev Adds a new NFT fund to the list of NFT funds.
+     * @param _nftFund Unique identifier for the NFT fund.
+     */
     function addNftFunds(bytes memory _nftFund) external {
         nftFunds.push(_nftFund);
     }
-
+    /**
+     * @dev Burns all remaining reward tokens after the vesting period is over.
+     *
+     * - Only the BasicSusuFundFactory contract can call this function.
+     * - Ensures that the vesting period has passed before burning tokens.
+     * - Ensures that all donors have completed fund creation.
+     * - Burns the remaining SUSU+ tokens and resets the initial stake.
+     */
     function BurnRewardToken() external nonReentrant {
         uint256 _contractBalnces = susumiPlusToken.balanceOf(address(this));
         require(_contractBalnces > 0, "Contract does't have enough balances.");
@@ -681,12 +846,18 @@ contract BasicSusuFund is
             fundId
         );
     }
-
+    /**
+     * @dev Returns the total number of NFT funds associated with this contract.
+     * @return Total count of NFT funds.
+     */
     function getTotalNftsFund() external view returns (uint256) {
         return nftFunds.length;
     }
 
-    // Correct implementation with matching data locations these function is used for to stake nft in new funds
+    /**
+     * @dev Handles the receipt of a single ERC-1155 token.
+     * @return Selector to confirm successful transfer.
+     */
     function onERC1155Received(
         address operator,
         address from,
@@ -696,7 +867,10 @@ contract BasicSusuFund is
     ) public virtual override returns (bytes4) {
         return this.onERC1155Received.selector;
     }
-
+    /**
+     * @dev Handles the receipt of a batch of ERC-1155 tokens.
+     * @return Selector to confirm successful batch transfer.
+     */
     function onERC1155BatchReceived(
         address operator,
         address from,
@@ -707,7 +881,11 @@ contract BasicSusuFund is
         return this.onERC1155BatchReceived.selector;
     }
 
-    // Optional: Override supportsInterface if needed
+    /**
+     * @dev Checks if the contract supports a given interface.
+     * @param interfaceId The interface identifier to check.
+     * @return True if the interface is supported, false otherwise.
+     */
     function supportsInterface(
         bytes4 interfaceId
     ) public view virtual override returns (bool) {
