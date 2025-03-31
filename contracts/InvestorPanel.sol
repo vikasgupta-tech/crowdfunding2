@@ -647,6 +647,10 @@ contract InvestorPanel is
     function setFacotryContract(
         BasicSusuFundFactory _basicSusuFundFactory
     ) external onlyRole(ADMIN_ROLE) {
+        require(
+            address(_basicSusuFundFactory) != address(0),
+            "Invalid address: zero address"
+        );
         basicSusuFundFactory = BasicSusuFundFactory(_basicSusuFundFactory);
     }
     /**

@@ -541,7 +541,7 @@ describe("Investor Cylce panel Test", async () => {
         //   // const cycle3Amount = await getAmountForCycle(3);
         //   // expect(cycle3Amount).to.equal(ethers.utils.parseEther("200"));
         // });
-        it("Lets user will stake susu token in multpile times", async () => {
+        it("Lets user will stake susu token in multiple times", async () => {
           // Setup initial stakes
 
           await susumiPlusToken.transfer(

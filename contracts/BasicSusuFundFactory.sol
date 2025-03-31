@@ -1214,6 +1214,7 @@ contract BasicSusuFundFactory is
     function updateReserveWalletAddress(
         address _reserveWallet
     ) external onlyRole(ADMIN_ROLE) {
+         require(_reserveWallet != address(0), "Invalid address: zero address");
         reserveWallet = _reserveWallet;
     }
     /**
@@ -1224,6 +1225,7 @@ contract BasicSusuFundFactory is
     function updateGasTankWalletAddress(
         address _gasTankWallet
     ) external onlyRole(ADMIN_ROLE) {
+        require(_gasTankWallet != address(0), "Invalid address: zero address");
         gasTankWallet = _gasTankWallet;
     }
     /**
@@ -1234,6 +1236,7 @@ contract BasicSusuFundFactory is
     function updateOperationsWalletAddress(
         address _operationsWallet
     ) external onlyRole(ADMIN_ROLE) {
+        require(_operationsWallet != address(0), "Invalid address: zero address");
         operationsWallet = _operationsWallet;
     }
     /**
@@ -1244,6 +1247,7 @@ contract BasicSusuFundFactory is
     function updateInvestorPanelWalletAddress(
         address _investorPanel
     ) external onlyRole(ADMIN_ROLE) {
+        require(_investorPanel != address(0), "Invalid address: zero address");
         investorPanel = _investorPanel;
     }
     /**
@@ -1254,6 +1258,7 @@ contract BasicSusuFundFactory is
     function updateMasterBasicSusuFundAddress(
         address _masterBasicSusuFund
     ) external onlyRole(ADMIN_ROLE) {
+        require(_masterBasicSusuFund != address(0), "Invalid address: zero address");
         masterBasicSusuFund = _masterBasicSusuFund;
     }
     /**
@@ -1264,6 +1269,7 @@ contract BasicSusuFundFactory is
     function updateSusumiNftAddress(
         address _susumiNFT
     ) external onlyRole(ADMIN_ROLE) {
+        require(_susumiNFT != address(0), "Invalid address: zero address");
         susumiNFT = SusumiNFT(_susumiNFT);
     }
     /**
@@ -1274,6 +1280,7 @@ contract BasicSusuFundFactory is
     function updateCentralRegistryAddress(
         address _centralRegistry
     ) external onlyRole(ADMIN_ROLE) {
+        require(_centralRegistry != address(0), "Invalid address: zero address");
         centralRegistry = CentralRegistry(_centralRegistry);
     }
     /**
@@ -1284,6 +1291,7 @@ contract BasicSusuFundFactory is
     function updateSusumiPlusTokenAddress(
         address _susumiPlusToken
     ) external onlyRole(ADMIN_ROLE) {
+        require(_susumiPlusToken != address(0), "Invalid address: zero address");
         susumiPlusToken = SusumiPlusToken(_susumiPlusToken);
     }
     /**
@@ -1294,6 +1302,7 @@ contract BasicSusuFundFactory is
     function updateSignerAddress(
         address _signer
     ) external onlyRole(ADMIN_ROLE) {
+        require(_signer != address(0), "Invalid address: zero address");
         signer = _signer;
     }
     /**

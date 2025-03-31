@@ -8,6 +8,11 @@ pragma solidity =0.8.24;
 import "@openzeppelin/contracts/token/ERC1155/utils/ERC1155Holder.sol";
 import "@openzeppelin/contracts/token/ERC1155/IERC1155Receiver.sol";
 
+import "./interface/IBasicSusuFund.sol";
+import {UtilityHelper} from "./libraries/UtilityHelper.sol";
+import "./libraries/BasicSusuFundLib.sol";
+import "./libraries/TransferHelper.sol";
+import "./libraries/UtilityHelper.sol";
 import "./BasicSusuFundFactory.sol";
 
 import "./SusumiPlusToken.sol";
@@ -16,11 +21,6 @@ import "./CentralRegistry.sol";
 import "./InvestorPanel.sol";
 
 import "./SusumiNFT.sol";
-import "./libraries/BasicSusuFundLib.sol";
-import "./libraries/TransferHelper.sol";
-import "./libraries/UtilityHelper.sol";
-import {UtilityHelper} from "./libraries/UtilityHelper.sol";
-import "./interface/IBasicSusuFund.sol";
 
 import "hardhat/console.sol";
 
@@ -708,10 +708,6 @@ contract BasicSusuFund is
             donor.isDonated = false;
         }
 
-        // if (donorCompleteFundCreationCount == donatorCount) {
-        //     susumiPlusToken.burn(initialStake);
-        //     initialStake = 0;
-        // }
         basicSusuFundFactory.handleUpdateDonorDetailsAtCreationTime(
             address(this),
             _donor,
