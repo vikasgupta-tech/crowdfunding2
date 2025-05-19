@@ -74,10 +74,10 @@ async function main() {
   // await sleep(5000);
 
   //***************Deploy swappping contract ***************************** */
-  swap = await new Swapping__factory(owner).attach(
-    "0x00bAbE2DE55B85300D60e4308E2dbbb1c8DFcA31"
-  );
-  // swap = await new Swapping__factory(owner).deploy();
+  // swap = await new Swapping__factory(owner).attach(
+  //   "0x00bAbE2DE55B85300D60e4308E2dbbb1c8DFcA31"
+  // );
+  swap = await new Swapping__factory(owner).deploy();
   let swapContract = await swap.waitForDeployment();
   await sleep(5000);
   let SwapBlockNumber2 = await (
@@ -102,7 +102,7 @@ async function main() {
   // **************************Deploy INVESTOR PANEL CONTRACT ********************8
   investor = await new InvestorPanel__factory(owner).deploy();
   // investor = await new InvestorPanel__factory(owner).attach(
-  //   "0x4DC565B3296B520f1c50d0B0C0A82b7C20e762B4"
+  //   "0xB5d5E3a2EdFA4c4eAf7f103F940012DfDf4C4780"
   // );
   let contract4 = await investor.deploymentTransaction();
 
@@ -118,7 +118,7 @@ async function main() {
 
   proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).deploy();
   // proxy2 = await new OwnedUpgradeabilityProxy__factory(owner).attach(
-  //   "0x5B988241294811119E1276351f2F1A8aDB8cC62d"
+  //   "0x96dB071AB5e6a0031a1b77b190f58FF83e750B3c"
   // );
   let investProxy = await proxy2.waitForDeployment();
   await sleep(5000);
@@ -153,14 +153,14 @@ async function main() {
   );
 
   //********************Deploy SUSUMI PLUS Token ***************************8
-  susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
-    await usdt.getAddress(),
-    await centralRegistry.getAddress(),
-    await swap.getAddress()
-  );
-  // susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
-  //   "0x34c2fa91ff59368A8895B9BeB9F5d25838e02099"
+  // susumiPlusToken = await new SusumiPlusToken__factory(owner).deploy(
+  //   await usdt.getAddress(),
+  //   await centralRegistry.getAddress(),
+  //   await swap.getAddress()
   // );
+  susumiPlusToken = await new SusumiPlusToken__factory(owner).attach(
+    "0x3A77dF36D90f98e76d7fc244810bdbfA49EE0850"
+  );
   let contract2 = await susumiPlusToken.waitForDeployment();
   await sleep(5000);
   let blockNumber2 = await (
@@ -171,7 +171,7 @@ async function main() {
 
   //*****************Deploy basicsusufund contract ****************************
   // basicSusuFund = await new BasicSusuFund__factory(owner).attach(
-  //   "0xA2C5FdBbF0c7Cab7995f9eE86b18Baf7d2B1879A"
+  //   "0x4E5DD83C9810A44437fFD83f7422e40c065018C6"
   // );
   basicSusuFund = await new BasicSusuFund__factory(owner).deploy();
   let contract5 = await basicSusuFund.waitForDeployment();

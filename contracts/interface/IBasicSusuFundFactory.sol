@@ -29,7 +29,6 @@ interface IBasicSusuFundFactory {
         bytes uniqueId
     );
 
-
     event CreatorStake(
         address creator,
         address fundTypeFactoryAddress,
@@ -141,5 +140,17 @@ interface IBasicSusuFundFactory {
         bytes fundId
     );
 
-    event BurnRewardToken(bytes fundId);
+    event BurnRewardToken(bytes fundId, uint256 burnAmount);
+
+    event NftHolderReceivedRoyalty(
+        address indexed nftHolder,
+        uint256 royaltyAmount,
+        bytes fundId
+    );
+
+    event OperationWalletReceivedRoyalty(
+        address indexed operation,
+        uint256 royaltyAmount,
+        bytes fundId
+    );
 }

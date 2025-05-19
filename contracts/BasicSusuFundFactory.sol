@@ -635,16 +635,16 @@ contract BasicSusuFundFactory is
             bool _isDonated
         ) = _basicSusuFundAddress.isDonator(msg.sender);
         require(
+            block.timestamp <= _basicSusuFundAddress.fundMatureVestingDays(),
+            "Vesting days started!You can't create fund"
+        );
+        require(
             _isDonated,
             "You are not donator of these fund !You can't create fund"
         );
         require(
             _basicSusuFundAddress.fundMatured(),
             "Fund is not mature!You can't create fund"
-        );
-        require(
-            block.timestamp <= _basicSusuFundAddress.fundMatureVestingDays(),
-            "Vesting days started!You can't create fund"
         );
     }
 
@@ -1095,8 +1095,8 @@ contract BasicSusuFundFactory is
             _fundAddrss,
             _investorPanelAmount,
             _operationAmount,
-            _gasTankAmount,
             _reserveAmount,
+            _gasTankAmount,
             _nftRoyaltyAmount,
             _fundType,
             _fundId
@@ -1126,6 +1126,60 @@ contract BasicSusuFundFactory is
             _fundAddress,
             _donor,
             _donorUpdatedSusuToken,
+            _fundId
+        );
+    }
+
+    /**
+     * @notice Handles the event for recording NFT holder royalty distribution.
+     * @dev Ensures that only whitelisted fund contracts can emit this event.
+     * @param _fundAddress Address of the fund contract.
+     * @param _nftHolder Address of the NFT holder receiving royalties.
+     * @param _royaltyAmount Amount of royalty received.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
+
+    function handleNftHolderReceivedRoyalty(
+        address _fundAddress,
+        address _nftHolder,
+        uint256 _royaltyAmount,
+        uint8 _fundType,
+        bytes memory _fundId
+    ) external {
+        require(
+            centralRegistry.whitelistedContracts(_fundType, _fundAddress),
+            "Only whitelisted fund contract has access"
+        );
+
+        emit NftHolderReceivedRoyalty(_nftHolder, _royaltyAmount, _fundId);
+    }
+
+    /**
+     * @notice Handles the event for recording royalty distribution to the operation wallet.
+     * @dev Ensures that only whitelisted fund contracts can emit this event.
+     * @param _fundAddress Address of the fund contract.
+     * @param _operation Address of the operation wallet receiving royalties.
+     * @param _royaltyAmount Amount of royalty received.
+     * @param _fundType Type of the fund.
+     * @param _fundId Unique identifier for the fund.
+     */
+
+    function handleOperationWalletReceivedRoyalty(
+        address _fundAddress,
+        address _operation,
+        uint256 _royaltyAmount,
+        uint8 _fundType,
+        bytes memory _fundId
+    ) external {
+        require(
+            centralRegistry.whitelistedContracts(_fundType, _fundAddress),
+            "Only whitelisted fund contract has access"
+        );
+
+        emit OperationWalletReceivedRoyalty(
+            _operation,
+            _royaltyAmount,
             _fundId
         );
     }
@@ -1171,6 +1225,7 @@ contract BasicSusuFundFactory is
      */
     function handleBurnRewardToken(
         address _fundAddress,
+        uint256 _burnAmount,
         uint8 _fundType,
         bytes memory _fundId
     ) external {
@@ -1178,7 +1233,7 @@ contract BasicSusuFundFactory is
             centralRegistry.whitelistedContracts(_fundType, _fundAddress),
             "Only whitelisted fund contract has access"
         );
-        emit BurnRewardToken(_fundId);
+        emit BurnRewardToken(_fundId, _burnAmount);
     }
 
     /**
@@ -1214,7 +1269,7 @@ contract BasicSusuFundFactory is
     function updateReserveWalletAddress(
         address _reserveWallet
     ) external onlyRole(ADMIN_ROLE) {
-         require(_reserveWallet != address(0), "Invalid address: zero address");
+        require(_reserveWallet != address(0), "Invalid address: zero address");
         reserveWallet = _reserveWallet;
     }
     /**
@@ -1236,7 +1291,10 @@ contract BasicSusuFundFactory is
     function updateOperationsWalletAddress(
         address _operationsWallet
     ) external onlyRole(ADMIN_ROLE) {
-        require(_operationsWallet != address(0), "Invalid address: zero address");
+        require(
+            _operationsWallet != address(0),
+            "Invalid address: zero address"
+        );
         operationsWallet = _operationsWallet;
     }
     /**
@@ -1258,7 +1316,10 @@ contract BasicSusuFundFactory is
     function updateMasterBasicSusuFundAddress(
         address _masterBasicSusuFund
     ) external onlyRole(ADMIN_ROLE) {
-        require(_masterBasicSusuFund != address(0), "Invalid address: zero address");
+        require(
+            _masterBasicSusuFund != address(0),
+            "Invalid address: zero address"
+        );
         masterBasicSusuFund = _masterBasicSusuFund;
     }
     /**
@@ -1280,7 +1341,10 @@ contract BasicSusuFundFactory is
     function updateCentralRegistryAddress(
         address _centralRegistry
     ) external onlyRole(ADMIN_ROLE) {
-        require(_centralRegistry != address(0), "Invalid address: zero address");
+        require(
+            _centralRegistry != address(0),
+            "Invalid address: zero address"
+        );
         centralRegistry = CentralRegistry(_centralRegistry);
     }
     /**
@@ -1291,7 +1355,10 @@ contract BasicSusuFundFactory is
     function updateSusumiPlusTokenAddress(
         address _susumiPlusToken
     ) external onlyRole(ADMIN_ROLE) {
-        require(_susumiPlusToken != address(0), "Invalid address: zero address");
+        require(
+            _susumiPlusToken != address(0),
+            "Invalid address: zero address"
+        );
         susumiPlusToken = SusumiPlusToken(_susumiPlusToken);
     }
     /**

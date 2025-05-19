@@ -37,7 +37,7 @@ export default {
       accounts: [process.env.PRIVATE_KEY],
     },
     polygonAmoy: {
-      url: "https://polygon-amoy.drpc.org",
+      url: "https://cosmopolitan-blue-borough.matic-amoy.quiknode.pro/de541b950e38644b194d1ba0cde364c0543ea613/",
       chainId: 80002,
       accounts: [process.env.PRIVATE_KEY],
     },
@@ -104,17 +104,17 @@ export default {
 
   etherscan: {
     apiKey: {
-      // goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      goerli: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      sepolia: process.env.ETHERSCAN_API_FOR_ETHEREUM,
       bscTestnet: process.env.ETHERSCAN_API_FOR_BSC,
       polygonAmoy: process.env.POLYGON_API,
-      // avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // EthereumMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // PolygonMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // AvalancheMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
-      // FantomMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM
+      avalanche: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      fantom: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      BinanceMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      EthereumMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      PolygonMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      AvalancheMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM,
+      FantomMainnet: process.env.ETHERSCAN_API_FOR_ETHEREUM
     },
     customChains: [
       {

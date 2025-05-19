@@ -260,7 +260,7 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
   // await susumiPlusToken.mint(admin.address, initialStake); // Mint enough SUSU+ tokens
   const fundDetailsParams2: any = setCreationDetails(fundDetails2);
 
-  console.log("fundDetailsParams2",fundDetailsParams2);
+  console.log("fundDetailsParams2", fundDetailsParams2);
   // Create the fund
 
   let tx = await basicSusuFundFactory.createSusuFund(fundDetailsParams2);
@@ -278,8 +278,6 @@ it("Lets check if fund values is prime and no of slot is prime then check", asyn
   console.log("slot values", await susu1.slotValue());
   console.log("last slot value", await susu1.lastSlotValue());
 });
-
-
 
 describe("Lets write test cases of create susufund", async () => {
   it("Lets add factory contract ", async () => {
@@ -1062,7 +1060,7 @@ describe("Lets write test cases of create susufund", async () => {
 
           await expect(
             susu1.connect(user6).donate(await susu1.slotValue())
-          ).to.be.revertedWith("Fund has been terminated !You can't donate");
+          ).to.be.revertedWith("Fund has been expired! Lets wait for relaunch");
         });
 
         it("if fund has been terminated then fund creator can create susu fund", async () => {
@@ -1383,7 +1381,7 @@ describe("Lets write test cases of create susufund", async () => {
       const fundDetails3 = {
         fundValue: convertWithDecimal(20, 10 ** 8), //ethers.utils.parseUnits("100", 6), // 100 USDT
         numSlots: 12,
-        nftId:0,
+        nftId: 0,
         nftMetadata: "",
         uniqueId: "0x", //ethers.utils.formatBytes32String("unique-id-123"),
         basicSusuFundAddress: zeroAddress,

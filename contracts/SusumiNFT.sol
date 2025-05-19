@@ -63,7 +63,7 @@ contract SusumiNFT is ERC1155, ERC1155Supply, Ownable, ISusumiNFT {
     mapping(uint256 => address) public highestBidder;
     /**
     @notice Mapping to store rank-level royalty percentages
- @dev Maps rank type and level to the royalty percentage (in basis points)
+ @dev Maps rank type and level to the royalty percentage (in basis points) 
     **/
     mapping(uint8 => mapping(uint8 => uint16)) public nftRankLevelPercentage;
     // @notice Base URI for metadata associated with the ranks

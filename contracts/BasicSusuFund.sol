@@ -189,8 +189,11 @@ contract BasicSusuFund is
      */
     function donate(uint256 _amount) external nonReentrant {
         address _donor = msg.sender;
+        if (startTime + tenor <= block.timestamp)
+            revert("Fund has been expired! Lets wait for relaunch");
         require(_donor != fundCreator, "Fund creator can't donate these fund");
         require(!fundTerminated, "Fund has been terminated !You can't donate");
+
         /**Balances Check */
         require(
             USDT.balanceOf(_donor) >= _amount,
@@ -235,9 +238,6 @@ contract BasicSusuFund is
                 BasicSusuFund(address(this))
             );
         }
-
-        if (startTime + tenor <= block.timestamp)
-            revert("Fund has been expired! Lets wait for relaunch");
 
         TransferHelper.safeTransferFrom(
             address(USDT),
@@ -395,12 +395,20 @@ contract BasicSusuFund is
                 10000;
 
             _amount -= _royaltyAmount;
-            if (_royaltyAmount > 0)
+            if (_royaltyAmount > 0) {
                 TransferHelper.safeTransfer(
                     address(USDT),
                     fundRAndL.fundOwner,
                     _royaltyAmount
                 );
+                basicSusuFundFactory.handleNftHolderReceivedRoyalty(
+                    address(this),
+                    fundRAndL.fundOwner,
+                    _royaltyAmount,
+                    fundType,
+                    fundId
+                );
+            }
         }
 
         //reaming transfer to the operation wallets
@@ -409,6 +417,13 @@ contract BasicSusuFund is
                 address(USDT),
                 basicSusuFundFactory.operationsWallet(),
                 _amount
+            );
+            basicSusuFundFactory.handleOperationWalletReceivedRoyalty(
+                address(this),
+                basicSusuFundFactory.operationsWallet(),
+                _amount,
+                fundType,
+                fundId
             );
         }
     }
@@ -838,6 +853,7 @@ contract BasicSusuFund is
 
         basicSusuFundFactory.handleBurnRewardToken(
             address(this),
+            _contractBalnces,
             fundType,
             fundId
         );
