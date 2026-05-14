@@ -371,7 +371,7 @@ describe("Basic susu fund factory contract Test", async () => {
       await expect(
         factory.createSusuFund(fundDetailsParams2)
       ).to.be.revertedWith(
-        "You can not create new fund till fund has been terminated or matured."
+        "You can not create new fund till fund has been terminated or matured"
       );
     });
 
@@ -403,7 +403,7 @@ describe("Basic susu fund factory contract Test", async () => {
       await expect(
         factory.createSusuFund(fundDetailsParams3)
       ).to.be.revertedWith(
-        "You can not create new fund till fund has been terminated or matured."
+        "You can not create new fund till fund has been terminated or matured"
       );
     });
 
@@ -433,7 +433,7 @@ describe("Basic susu fund factory contract Test", async () => {
       await expect(
         factory.createSusuFund(fundDetailsParams3)
       ).to.be.revertedWith(
-        "Fund value must be the range of minimum  and maximum threshold."
+        "Fund value must be the range of minimum  and maximum threshold"
       );
     });
 

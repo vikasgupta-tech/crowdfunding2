@@ -197,12 +197,12 @@ contract BasicSusuFund is
         /**Balances Check */
         require(
             USDT.balanceOf(_donor) >= _amount,
-            "User doesn't has enough balances."
+            "User doesn't has enough balances"
         );
         /** Allowance Check */
         require(
             USDT.allowance(_donor, address(this)) >= _amount,
-            "Allowance provided is low."
+            "Allowance provided is low"
         );
         if (donatorCount == (slots - 1)) {
             require(
@@ -270,11 +270,11 @@ contract BasicSusuFund is
                 basicSusuFundFactory.signer(),
             "INVALID SIGNER !"
         );
-        require(!isCreatorClaimUSDTMapping[fundId], "Already claim USDT.");
+        require(!isCreatorClaimUSDTMapping[fundId], "Already claim USDT");
 
         require(
             fundCreator == _creator,
-            "Only fund creator has access to claim USDT."
+            "Only fund creator has access to claim USDT"
         );
         require(!isCreatorClaimUSDT, "Creator already claim USDT");
         require(fundMatured, "Fund is not matured, can't claim USDT");
@@ -557,11 +557,11 @@ contract BasicSusuFund is
             _user == fundCreator,
             "Only fund creator has been access to terminate fund"
         );
-        require(!fundTerminated, "Fund already terminated.");
+        require(!fundTerminated, "Fund already terminated");
         require(!fundMatured, "Fund is mature !You can't terminate fund");
         require(
             _expirationTime <= block.timestamp,
-            "Fund is active !You can't terminate fund."
+            "Fund is active !You can't terminate fund"
         );
         BasicSusuFund donatorFund = isFundCreatedByDonator[address(this)];
 
@@ -676,7 +676,7 @@ contract BasicSusuFund is
         );
         require(
             block.timestamp >= _expirationTime,
-            "Fund is active !You can't relaunch."
+            "Fund is active !You can't relaunch"
         );
 
         require(
@@ -713,7 +713,7 @@ contract BasicSusuFund is
     ) external nonReentrant {
         require(
             msg.sender == address(basicSusuFundFactory),
-            "Only basicSusu fund factroy contract has access."
+            "Only basicSusu fund factroy contract has access"
         );
         BasicSusuFundLib.donor storage donor = isDonator[_donor];
 
@@ -753,7 +753,7 @@ contract BasicSusuFund is
 
         require(
             msg.sender == address(basicSusuFundFactory),
-            "Only basicSusu fund factroy contract has access."
+            "Only basicSusu fund factroy contract has access"
         );
         BasicSusuFundLib.donor storage donor = isDonator[_donor];
 
@@ -787,7 +787,7 @@ contract BasicSusuFund is
     ) external nonReentrant {
         require(
             msg.sender == address(basicSusuFundFactory),
-            "Only basicSusu fund factroy contract has access."
+            "Only basicSusu fund factroy contract has access"
         );
         TransferHelper.safeTransfer(
             address(susumiPlusToken),
@@ -833,19 +833,19 @@ contract BasicSusuFund is
      */
     function BurnRewardToken() external nonReentrant {
         uint256 _contractBalnces = susumiPlusToken.balanceOf(address(this));
-        require(_contractBalnces > 0, "Contract does't have enough balances.");
+        require(_contractBalnces > 0, "Contract does't have enough balances");
         require(
             msg.sender == address(basicSusuFundFactory),
-            "Error: Only the BasicSusuFundFactory contract can call this function."
+            "Error: Only the BasicSusuFundFactory contract can call this function"
         );
 
         require(
             block.timestamp >= fundMatureVestingDays,
-            "Error: Tokens cannot be burned during the fund's vesting period."
+            "Error: Tokens cannot be burned during the fund's vesting period"
         );
         require(
             donorCompleteFundCreationCount == slots,
-            "Error: All donors must complete fund creation before burning tokens."
+            "Error: All donors must complete fund creation before burning tokens"
         );
         susumiPlusToken.burn(_contractBalnces);
 

@@ -58,6 +58,13 @@ interface IBasicSusuFundFactory {
         bool isMature,
         bytes fundId
     );
+
+    event NFTRoyaltyIdAndMetadata(
+        address fundAddress,
+        uint8 nftId,
+        string metadata,
+        bytes fundId
+    );
     event RewardTokensRequested(address indexed recipient, uint256 amount);
     event RewardTokensDistributed(address indexed recipient, uint256 amount);
     event InitialStakeClaimed(address indexed recipient, uint256 amount);

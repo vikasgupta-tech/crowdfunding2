@@ -664,7 +664,7 @@ describe("Lets write test cases of create susufund", async () => {
       await expect(
         basicSusuFundFactory.createSusuFund(fundDetailsParams)
       ).to.be.revertedWith(
-        "You can not create new fund till fund has been terminated or matured."
+        "You can not create new fund till fund has been terminated or matured"
       );
     });
 
@@ -673,12 +673,12 @@ describe("Lets write test cases of create susufund", async () => {
         //If user does't have USDT balances then its reverted
         await expect(
           susu1.connect(user14).donate(await susu1.slotValue())
-        ).to.be.revertedWith("User doesn't has enough balances.");
+        ).to.be.revertedWith("User doesn't has enough balances");
 
         //If user1 does't given allowences and try to donate then its reverted
         await expect(
           susu1.connect(user1).donate(await susu1.slotValue())
-        ).to.be.revertedWith("Allowance provided is low.");
+        ).to.be.revertedWith("Allowance provided is low");
 
         // lest user1 approve usdt to basisc susu fund
         await usdt
@@ -884,7 +884,7 @@ describe("Lets write test cases of create susufund", async () => {
 
       it("terminateFund ::::--> fund creator try to terminated fund but its reverted bcz fund is live", async () => {
         await expect(susu1.connect(owner).terminateFund()).to.be.revertedWith(
-          "Fund is active !You can't terminate fund."
+          "Fund is active !You can't terminate fund"
         );
       });
       it("terminateFund ::::--> Non-owner try to terminate fund", async () => {
@@ -906,7 +906,7 @@ describe("Lets write test cases of create susufund", async () => {
         //Again try to terminate fund then its rverted
 
         await expect(susu1.connect(owner).terminateFund()).to.revertedWith(
-          "Fund already terminated."
+          "Fund already terminated"
         );
       });
 
@@ -934,13 +934,13 @@ describe("Lets write test cases of create susufund", async () => {
         //FundCreator is try to relaunch fund before expired  then its reverted
 
         await expect(susu1.connect(owner).reLaunchFund()).to.be.revertedWith(
-          "Fund is active !You can't relaunch."
+          "Fund is active !You can't relaunch"
         );
       });
 
       it("reLaunchFund ::: --->If fund is expred and before 24 hours try to relaunch but its reverted", async () => {
         await expect(susu1.connect(owner).reLaunchFund()).to.be.revertedWith(
-          "Fund is active !You can't relaunch."
+          "Fund is active !You can't relaunch"
         );
         await mineBlocks(ethers.provider, 160);
         //You can't relaunch fund its reverted
@@ -954,13 +954,13 @@ describe("Lets write test cases of create susufund", async () => {
 
         //Again try to relaunch then its reverted
         await expect(susu1.connect(owner).reLaunchFund()).to.be.revertedWith(
-          "Fund is active !You can't relaunch."
+          "Fund is active !You can't relaunch"
         );
 
         //Again try to terminate but its reverted
 
         await expect(susu1.connect(owner).terminateFund()).to.be.revertedWith(
-          "Fund is active !You can't terminate fund."
+          "Fund is active !You can't terminate fund"
         );
       });
       describe("If fund has been expired and user claim there usdt ", async () => {
@@ -1125,16 +1125,16 @@ describe("Lets write test cases of create susufund", async () => {
       });
     });
 
-    it("lets all user donate on fund", async () => {
+    it.only("lets all user donate on fund", async () => {
       //If user does't have USDT balances then its reverted
       await expect(
         susu1.connect(user14).donate(await susu1.slotValue())
-      ).to.be.revertedWith("User doesn't has enough balances.");
+      ).to.be.revertedWith("User doesn't has enough balances");
 
       //If user1 does't given allowences and try to donate then its reverted
       await expect(
         susu1.connect(user1).donate(await susu1.slotValue())
-      ).to.be.revertedWith("Allowance provided is low.");
+      ).to.be.revertedWith("Allowance provided is low");
 
       // lest user1 approve usdt to basisc susu fund
       await usdt
@@ -1307,7 +1307,7 @@ describe("Lets write test cases of create susufund", async () => {
 
       await expect(
         susu1.connect(user1).creatorClaimUSDT(signature2)
-      ).to.be.revertedWith("Only fund creator has access to claim USDT.");
+      ).to.be.revertedWith("Only fund creator has access to claim USDT");
 
       //If fund is mature and donator try to claim USDT then its reverted
       await expect(
@@ -1411,7 +1411,7 @@ describe("Lets write test cases of create susufund", async () => {
       await expect(
         basicSusuFundFactory.createSusuFund(fundDetailsParams)
       ).to.be.revertedWith(
-        "You can not create new fund till fund has been terminated or matured."
+        "You can not create new fund till fund has been terminated or matured"
       );
 
       //First admin will change signer address

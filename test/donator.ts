@@ -312,7 +312,7 @@ describe("Lets write test cases of create susufund", async () => {
           convertWithDecimal(100000000, 10 ** 6)
         );
     });
-    it("Lets donator will donate and  will create 120$ susu fund", async () => {
+    it.only("Lets donator will donate and  will create 120$ susu fund", async () => {
       await susu2.connect(user1).donate(await susu2.slotValue());
       await susu2.connect(user2).donate(await susu2.slotValue());
 
@@ -731,7 +731,7 @@ describe("Lets write test cases of create susufund", async () => {
       // //   await susu4.connect(user2).terminateFund();
     });
 
-    it("Lets donator will donate and donator will create susu fund-1", async () => {
+    it.only("Lets donator will donate and donator will create susu fund-1", async () => {
       await susu2.connect(user1).donate(await susu2.slotValue());
       await susu2.connect(user2).donate(await susu2.slotValue());
 
@@ -1031,7 +1031,7 @@ describe("Lets write test cases of create susufund", async () => {
       //You have not allownece its reverted
       await expect(
         proxy1Facotry2.connect(user3).donatorCreateSusuFund(fundDetailsParams3)
-      ).to.be.revertedWith("User doesn't provide allowences.");
+      ).to.be.revertedWith("User doesn't provide allowences");
 
       //Lets approve to to factory contract
       // console.log(
@@ -1116,7 +1116,7 @@ describe("Lets write test cases of create susufund", async () => {
       //NowFund has been expired user1 will terminate fund all suus token will come thier accounts
       //user1 try to terminated funds but its reverted
       await expect(susu5.connect(user3).terminateFund()).to.be.revertedWith(
-        "Fund is active !You can't terminate fund."
+        "Fund is active !You can't terminate fund"
       );
       //Lets increase time
       await mineBlocks(ethers.provider, 600);

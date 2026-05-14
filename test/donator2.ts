@@ -625,7 +625,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
       //   //You have not allownece its reverted
       //   await expect(
       //     proxy1Facotry2.connect(user3).donatorCreateSusuFund(fundDetailsParams3)
-      //   ).to.be.revertedWith("User doesn't provide allowences.");
+      //   ).to.be.revertedWith("User doesn't provide allowences");
 
       //   //Lets approve to to factory contract
       //   // console.log(
@@ -1390,7 +1390,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
       //     .connect(owner)
       //     .BurnFundRewardsToken(await susu2.getAddress())
       // ).to.be.revertedWith(
-      //   "Error: Tokens cannot be burned during the fund's vesting period."
+      //   "Error: Tokens cannot be burned during the fund's vesting period"
       // );
 
       let tx3 = await proxy1Facotry2
@@ -1429,7 +1429,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
           .connect(owner)
           .BurnFundRewardsToken(await susu2.getAddress())
       ).to.be.revertedWith(
-        "Error: Tokens cannot be burned during the fund's vesting period."
+        "Error: Tokens cannot be burned during the fund's vesting period"
       );
 
       //Lets increased time so that vesting periods is over so that admin can burn susu token
@@ -1560,7 +1560,7 @@ describe("Lets write test cases of create susufund-------->", async () => {
       // await mineBlocks(ethers.provider, 60);
       /// fund is active you can not terminated fund before fund expiration its reverted
       await expect(susu3.connect(user1).terminateFund()).to.be.revertedWith(
-        "Fund is active !You can't terminate fund."
+        "Fund is active !You can't terminate fund"
       );
 
       await mineBlocks(ethers.provider, 60);

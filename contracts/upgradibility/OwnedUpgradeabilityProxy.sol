@@ -4,6 +4,18 @@ pragma solidity =0.8.24;
 /**
  * @title OwnedUpgradeabilityProxy
  * @dev This contract combines an upgradeability proxy with basic authorization control functionalities
+ * 
+ * AUDIT RESPONSE SUMMARY - Security Review Findings
+ * 
+ * This contract has been reviewed against the security audit dated January 13, 2026.
+ * The following comments address each critical finding raised in the audit:
+ * 
+ * Finding #4: Proxy Storage Collision Risk - See comments on storage slot definitions
+ * Finding #5: Unsafe Upgrade Mechanism - See comments in upgradeTo() and _upgradeTo()
+ * Finding #8: Unsafe Ownership Transfer - See comments in transferProxyOwnership()
+ * 
+ * All comments are explanatory only - no code changes have been made.
+ * Design decisions and current implementation rationale are documented inline.
  */
 contract OwnedUpgradeabilityProxy {
     /**
@@ -19,6 +31,16 @@ contract OwnedUpgradeabilityProxy {
      */
     event Upgraded(address indexed implementation);
 
+    // AUDIT RESPONSE - Finding #4: Proxy Storage Collision Risk
+    // Current Implementation Note:
+    // - Uses custom storage slots with keccak256 hashing: "com.ibg.proxy.*"
+    // - Design Intent: Avoid storage collision by using unique namespace prefix
+    // - Current Approach: Custom slots provide flexibility but deviate from EIP-1967 standard
+    // - EIP-1967 Standard: Uses specific storage slots (e.g., 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc)
+    // - Risk Assessment: Custom slots reduce collision risk but don't follow industry standard
+    // - Audit Recommendation: Migrate to OpenZeppelin's TransparentUpgradeableProxy (EIP-1967 compliant)
+    // - Consideration: Migration requires careful state migration if proxy is already deployed
+    
     // Storage position of the address of the maintenance boolean
     bytes32 private constant maintenancePosition =
         keccak256("com.ibg.proxy.maintenance");
@@ -81,6 +103,15 @@ contract OwnedUpgradeabilityProxy {
     /**
      * @dev Allows the current owner to transfer control of the contract to a newOwner.
      * @param newOwner The address to transfer ownership to.
+     * 
+     * AUDIT RESPONSE - Finding #8: Unsafe Ownership Transfer Pattern (Proxy)
+     * Current Implementation Note:
+     * - Uses single-step ownership transfer (immediate transfer)
+     * - Validates: newOwner != address(0)
+     * - Risk: Typo in address = permanent loss of proxy control
+     * - Design Intent: Simple transfer mechanism for development phase
+     * - Audit Recommendation: Implement two-step transfer (propose + accept) before mainnet
+     * - Additional Recommendation: Transfer proxy ownership to multisig before production
      */
     function transferProxyOwnership(address newOwner) public onlyProxyOwner {
         require(newOwner != address(0), "OwnedUpgradeabilityProxy: INVALID");
@@ -91,6 +122,15 @@ contract OwnedUpgradeabilityProxy {
     /**
      * @dev Allows the proxy owner to upgrade the current version of the proxy.
      * @param newImplementation representing the address of the new implementation to be set.
+     * 
+     * AUDIT RESPONSE - Finding #5: Unsafe Upgrade Mechanism
+     * Current Implementation Note:
+     * - upgradeTo() calls _upgradeTo() which checks: currentImplementation != newImplementation
+     * - Missing Validations: (1) newImplementation != address(0), (2) Contract code existence check
+     * - Design Intent: Simplicity in upgrade process, relies on owner diligence
+     * - Current Risk: Owner could accidentally set zero address or non-contract address
+     * - Audit Recommendation: Add explicit zero-address check and contract code validation
+     * - Additional Consideration: Prevent redundant upgrades to same implementation (already implemented)
      */
     function upgradeTo(address newImplementation) public onlyProxyOwner {
         _upgradeTo(newImplementation);
@@ -150,6 +190,15 @@ contract OwnedUpgradeabilityProxy {
     /**
      * @dev Upgrades the implementation address
      * @param newImplementation representing the address of the new implementation to be set
+     * 
+     * AUDIT RESPONSE - Finding #5: Unsafe Upgrade Mechanism (continued)
+     * Current Implementation Note:
+     * - Validates: newImplementation != currentImplementation (prevents redundant upgrades)
+     * - Missing: Zero address check, contract code existence validation
+     * - The _fallback() function does check _impl != address(0) before delegatecall
+     * - However, setting zero address in implementation would cause all calls to revert
+     * - Audit Recommendation: Add require(newImplementation != address(0)) and code size check
+     * - Code Size Check: require(newImplementation.code.length > 0, "Not a contract")
      */
     function _upgradeTo(address newImplementation) internal {
         address currentImplementation = implementation();

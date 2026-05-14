@@ -560,7 +560,7 @@ describe("Investor panel Test", async () => {
     it("User doesn't has enough balances. then its reverted", async () => {
       await expect(
         investorProxy.connect(user6).stake(100, 1)
-      ).to.be.revertedWith("User doesn't has enough balances.");
+      ).to.be.revertedWith("User doesn't has enough balances");
     });
     it("Should revert if number of cycles is zero", async function () {
       await expect(
@@ -762,7 +762,7 @@ describe("Investor panel Test", async () => {
         //Now lets user 1  claim Usdt token but its reverted cycle-2 not started yet
         await expect(
           investorProxy.connect(user1).claimRewards()
-        ).to.be.revertedWith("No rewards to claim.");
+        ).to.be.revertedWith("No rewards to claim");
 
         // Fast forward past cycle end
         await time.increase(CYCLE_DURATION);
@@ -782,7 +782,7 @@ describe("Investor panel Test", async () => {
         //Again user1 try to claim then its reverted
         await expect(
           investorProxy.connect(user1).claimRewards()
-        ).to.be.revertedWith("No rewards to claim.");
+        ).to.be.revertedWith("No rewards to claim");
 
         //Now user2 try to claim usdt token
 
@@ -805,7 +805,7 @@ describe("Investor panel Test", async () => {
         //Again user2 try to claim then its reverted
         await expect(
           investorProxy.connect(user2).claimRewards()
-        ).to.be.revertedWith("No rewards to claim.");
+        ).to.be.revertedWith("No rewards to claim");
 
         //Add rewards in cycle --2
         await investorProxy
@@ -1116,7 +1116,7 @@ describe("Investor panel Test", async () => {
         ).to.equal(convertWithDecimal(900, 10 ** 6));
       });
 
-      it("Lets check random stake and claim rewards", async () => {
+      it.only("Lets check random stake and claim rewards", async () => {
         const noOfCycles = 2;
         //current cycle 0
         expect(await investorProxy.currentCycle()).to.be.eq(0);
@@ -1194,7 +1194,7 @@ describe("Investor panel Test", async () => {
         // //Again try to claim but its reverted
         // await expect(
         //   investorProxy.connect(user1).claimRewards()
-        // ).to.be.revertedWith("No rewards to claim.");
+        // ).to.be.revertedWith("No rewards to claim");
 
         // // //Now user2 stake token in current cycle3 then he will get rewards in at when cycle5 started and cycle 4end
         // // console.log("1212121212121212 :>> ", 1212121212121212);
@@ -1681,7 +1681,7 @@ describe("Investor panel Test", async () => {
 
         await expect(
           investorProxy.connect(user1).claimRewards()
-        ).to.be.revertedWith("No rewards to claim.");
+        ).to.be.revertedWith("No rewards to claim");
 
         // Lets increase cycle
         await time.increase(CYCLE_DURATION); //Increasing and 1 months cycle

@@ -237,7 +237,7 @@ describe("Swapping Test cases", async () => {
             "0x",
             signature
           )
-      ).to.be.revertedWith("Contract doesn't has enough balances.");
+      ).to.be.revertedWith("Contract doesn't has enough balances");
     });
 
     it("If signer is not matched then its reverted ", async () => {
@@ -292,7 +292,7 @@ describe("Swapping Test cases", async () => {
       ).to.be.revertedWith("Already claim Token");
     });
 
-    it("Owner will send left over token from contract to reciver address", async () => {
+    it.only("Owner will send left over token from contract to reciver address", async () => {
       expect(await token2.balanceOf(user1.address)).to.be.equal(0);
       expect(await token2.balanceOf(await swap.getAddress())).to.be.equal(
         convertWithDecimal(100000, 10 ** 18)

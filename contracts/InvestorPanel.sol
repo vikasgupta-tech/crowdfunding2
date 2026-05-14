@@ -118,7 +118,7 @@ contract InvestorPanel is
         _grantRole(DEFAULT_ADMIN_ROLE, _owner);
         usdtToken = ITOKEN20(_usdtToken);
         centralRegistry = CentralRegistry(_centralRegistry);
-        FIRST_CYCLE_DELAY = 10 minutes;
+        FIRST_CYCLE_DELAY = 5 minutes;
         CYCLE_DURATION = 15 minutes;
         firstCycleStartTime = uint64(block.timestamp + FIRST_CYCLE_DELAY);
         stakeLimit = 5;
@@ -155,7 +155,7 @@ contract InvestorPanel is
 
         require(
             block.timestamp >= _previousCycle.endDate,
-            "Cycle has not ended."
+            "Cycle has not ended"
         );
 
         _newCycle.startDate = _previousCycle.endDate;
@@ -223,7 +223,7 @@ contract InvestorPanel is
         );
         require(
             block.timestamp >= currentCycleInfo.endDate,
-            "Current cycle still in progress."
+            "Current cycle still in progress"
         );
 
         if (block.timestamp >= firstCycleStartTime && currentCycle == 0)
@@ -245,7 +245,7 @@ contract InvestorPanel is
         require(
             basicSusuFundFactory.susumiPlusToken().balanceOf(msg.sender) >=
                 _amount,
-            "User doesn't has enough balances."
+            "User doesn't has enough balances"
         );
         require(
             basicSusuFundFactory.susumiPlusToken().allowance(
@@ -427,7 +427,7 @@ contract InvestorPanel is
         require(uStake.totalStaked > 0, "You aren't an active user");
 
         uint256 _rewards = calculateTokenRewards(msg.sender);
-        require(_rewards > 0, "No rewards to claim.");
+        require(_rewards > 0, "No rewards to claim");
 
         uStake.previousRewards = 0;
         uStake.lastStakeOrClaimCycle = currentCycle;
@@ -609,7 +609,7 @@ contract InvestorPanel is
     ) public onlyRole(DEFAULT_ADMIN_ROLE) {
         require(
             newOwner != address(0),
-            "The new owner cannot be the zero address."
+            "The new owner cannot be the zero address"
         );
         _grantRole(DEFAULT_ADMIN_ROLE, newOwner);
         _revokeRole(DEFAULT_ADMIN_ROLE, msg.sender);

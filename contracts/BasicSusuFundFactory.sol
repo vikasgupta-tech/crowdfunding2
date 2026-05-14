@@ -489,6 +489,13 @@ contract BasicSusuFundFactory is
             uint64(block.timestamp),
             _createFundDetails.uniqueId
         );
+
+        emit NFTRoyaltyIdAndMetadata(
+              address(newFund),
+            _createFundDetails.nftId,
+            _createFundDetails.nftMetadata,
+             _createFundDetails.uniqueId
+        );
     }
 
     /**
@@ -606,20 +613,20 @@ contract BasicSusuFundFactory is
 
             require(
                 basicSusu.fundMatured() || basicSusu.fundTerminated(),
-                "You can not create new fund till fund has been terminated or matured."
+                "You can not create new fund till fund has been terminated or matured"
             );
         }
 
         require(
             _fundValue >= keyFundParams.minFundValue &&
                 _fundValue <= keyFundParams.maxFundValue,
-            "Fund value must be the range of minimum  and maximum threshold."
+            "Fund value must be the range of minimum  and maximum threshold"
         );
 
         require(
             _numSlots >= keyFundParams.minSlots &&
                 _numSlots <= keyFundParams.maxSlots,
-            "Number of slots must be range of the minimum and maximum threshold."
+            "Number of slots must be range of the minimum and maximum threshold"
         );
     }
     /**
@@ -658,7 +665,7 @@ contract BasicSusuFundFactory is
         require(
             susumiPlusToken.allowance(_fundCreator, address(this)) >=
                 _initialStake,
-            "User doesn't provide allowences."
+            "User doesn't provide allowences"
         );
 
         require(

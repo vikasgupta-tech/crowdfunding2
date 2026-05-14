@@ -316,7 +316,7 @@ describe("Investor Cylce panel Test", async () => {
         const largeAmount = convertWithDecimal(2000, 10 ** 18);
         await expect(
           investorProxy.connect(user1).stake(largeAmount, noOfCycles)
-        ).to.be.revertedWith("User doesn't has enough balances.");
+        ).to.be.revertedWith("User doesn't has enough balances");
       });
     });
     describe("Cycle Management", function () {
@@ -698,7 +698,7 @@ describe("Investor Cylce panel Test", async () => {
       it("User doesn't has enough balances. then its reverted", async () => {
         await expect(
           investorProxy.connect(user6).stake(100, 1)
-        ).to.be.revertedWith("User doesn't has enough balances.");
+        ).to.be.revertedWith("User doesn't has enough balances");
       });
       it("Should revert if number of cycles is zero", async function () {
         await expect(

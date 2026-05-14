@@ -44,7 +44,7 @@ contract Swapping is Ownable, ISwapping, ReentrancyGuard {
 
         require(
             susumiPlusToken.balanceOf(address(this)) >= _amount,
-            "Contract doesn't has enough balances."
+            "Contract doesn't has enough balances"
         );
 
         require(!isClaim[_transactionId], "Already claim Token");

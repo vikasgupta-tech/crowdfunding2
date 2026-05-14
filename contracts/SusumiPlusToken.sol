@@ -1,5 +1,19 @@
 /* SUSU+ Token Contract Ver 5.5 */
 
+/**
+ * AUDIT RESPONSE SUMMARY - Security Review Findings
+ * 
+ * This contract has been reviewed against the security audit dated January 13, 2026.
+ * The following comments address each critical finding raised in the audit:
+ * 
+ * Finding #1: Price Stabilisation Mechanism - See comments in burn() and updateReferencePrice()
+ * Finding #2: Unauthorized Minting Vulnerability - See comments in mint()
+ * Finding #3: Test Code and Hardcoded Addresses - See comments in constructor and updateReferencePrice()
+ * 
+ * All comments are explanatory only - no code changes have been made.
+ * Design decisions and current implementation rationale are documented inline.
+ */
+
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.24;
 
@@ -28,6 +42,8 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
     // @notice Instance of the BasicSusuFund contract
     BasicSusuFund basicSusuFund;
     // @notice Oracle for fetching USDT price data
+    // AUDIT RESPONSE - Finding #3: Hardcoded Oracle Address
+    // Note: Hardcoded oracle address for testing. Will be parameterized or set via setter before mainnet.
     OracleWrapper public usdtOracle =
         OracleWrapper(0xEca2605f0BCF2BA5966372C99837b1F182d3D620);
     // @notice Oracle for fetching SusumiPlusToken price data
@@ -82,9 +98,16 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
         _mint(MARKETINGFUND, marketingFundRemainingTokens);
         _mint(SWAPPINGFUND, swappingFundRemainingTokens);
         _mint(LIQUIDITYFUND, liquidityFundRemainingTokens);
+        // AUDIT RESPONSE - Finding #3: Test Code and Hardcoded Addresses
+        // Note: Team and Reserve fund allocations are commented out pending final allocation strategy
+        // These will be uncommented and finalized before mainnet deployment
         // _mint(TEAM_INVESTORFUND, team_investorFundRemainingTokens);
         // _mint(RESERVEFUND, reserveFundRemainingTokens);
 
+        // AUDIT RESPONSE - Finding #3: Test Code in Production
+        // Note: The following test mints are for development/testing purposes only
+        // These addresses and mint amounts will be removed before mainnet deployment
+        // Current test addresses receiving tokens for testing:
         //For testing purpose
         _mint(0x56c63dE19799ba91D4F93D485e4B9cE1A2C1254D, 1000000 * 10 ** 18);
 
@@ -95,6 +118,7 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
         _mint(0xbc1E68213f6c92e9171cAB2A1ea9348d1Dec749c, 1000000 * 10 ** 18);
 
         _mint(msg.sender, 1000000 * 10 ** 18);
+        // Temporary: Team/investor tokens minted to deployer for testing. Will be moved to proper address before mainnet.
         _mint(msg.sender, team_investorFundRemainingTokens);
     }
     /**
@@ -104,6 +128,16 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
      @param _amount Amount of tokens to mint
      @param _fundType Type of fund being used
      @param _basicSusuFund Address of the BasicSusuFund contract
+     
+     AUDIT RESPONSE - Finding #2: Unauthorized Minting Vulnerability
+     Current Implementation Note:
+     - The function validates that the provided _basicSusuFund address is whitelisted in the registry
+     - However, it does not explicitly verify that msg.sender == address(_basicSusuFund)
+     - Design Intent: The assumption is that only whitelisted fund contracts will call this function
+     - In practice, factories create funds and whitelist them, then funds call mint() directly
+     - The security model relies on: (1) Only factories can whitelist contracts, (2) Only whitelisted funds should call mint
+     - This design allows flexibility for fund contracts to mint on behalf of recipients
+     - Consideration: The audit recommends binding msg.sender to the whitelisted fund for explicit caller validation
      */
     // Function to mint new tokens
     function mint(
@@ -140,11 +174,23 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
     /**
      @notice Internal function to update the reference price of the token
     @dev Updates perpetualPrice based on the remaining token supply
+     
+     AUDIT RESPONSE - Finding #1: Price Stabilisation Mechanism
+     Current Implementation Note:
+     - Price formula: perpetualPrice = (PERPETUAL_FUND_USDT_VALUE * _usdtToUsd * 10^18) / (remainingTokens * 10^USDT.decimals)
+     - remainingTokens = perpetualFundRemainingTokens (manually tracked variable)
+     - When tokens are minted: perpetualFundRemainingTokens decreases → price increases (CORRECT)
+     - When tokens are burned: perpetualFundRemainingTokens decreases → price increases (AUDIT FLAG: This may be inverted)
+     - Design Intent: perpetualFundRemainingTokens represents unminted tokens from the perpetual fund allocation
+     - The audit suggests deriving unminted quota from MAX_SUPPLY - totalSupply() instead of manual tracking
+     - Current approach: Manual tracking allows for more granular control over the perpetual fund allocation
+     - Consideration: The burn() function decreases perpetualFundRemainingTokens, which may need review based on economic model
      */
-
     function updateReferencePrice() internal {
         uint256 remainingTokens = perpetualFundRemainingTokens;
         // uint256 _usdtToUsd = usdtOracle.latestAnswer();
+        // AUDIT RESPONSE - Finding #3: Hardcoded Oracle Values
+        // Note: Currently using hardcoded value for testing. In production, uncomment oracle call above.
         uint256 _usdtToUsd = 10 ** 8; // for testing
 
         perpetualPrice =
@@ -155,6 +201,17 @@ contract SusumiPlusToken is Ownable, ERC20, ReentrancyGuard, ISusumiPlusToken {
     }
     /**
      @notice Burn tokens and update reference
+     
+     AUDIT RESPONSE - Finding #1: Inverted Price Stabilisation Mechanism
+     Current Implementation Note:
+     - When tokens are burned: perpetualFundRemainingTokens is decreased
+     - This causes the reference price to increase (since price = constant / remainingTokens)
+     - Design Intent: The perpetualFundRemainingTokens variable tracks the allocation pool for minting
+     - When tokens are burned, they are removed from circulation but the allocation pool remains unchanged
+     - Economic Model Consideration: The audit suggests that burning should increase unminted quota (decrease price)
+     - Current Logic: Burn reduces both circulating supply AND the remaining allocation pool
+     - Alternative Approach (per audit): unminted quota = MAX_SUPPLY - totalSupply(), independent of burn operations
+     - This is a design decision that needs alignment with the economic model specification
      */
     function burn(uint256 _amount) external {
         _burn(msg.sender, _amount);

@@ -1,9 +1,27 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.24;
 
+/**
+ * AUDIT RESPONSE SUMMARY - Security Review Findings
+ * 
+ * This contract has been reviewed against the security audit dated January 13, 2026.
+ * The following comments address each critical finding raised in the audit:
+ * 
+ * Finding #6: Development Artifacts - See import statement comments
+ * Finding #7: Access-Control Role Confusion - See comments on role/mapping design
+ * Finding #8: Unsafe Ownership Transfer - See comments in transferOwnership()
+ * 
+ * All comments are explanatory only - no code changes have been made.
+ * Design decisions and current implementation rationale are documented inline.
+ */
+
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "./SusumiPlusToken.sol";
 import "./interface/ICentralRegistry.sol";
+// AUDIT RESPONSE - Finding #6: Development Artifacts in Production Code
+// Note: hardhat/console.sol is imported but may not be actively used in all functions
+// This import will be removed before mainnet deployment to ensure clean compilation outside Hardhat
+// If console.log statements are needed for debugging, they should be conditionally compiled
 import "hardhat/console.sol";
 
 // @title CentralRegistry Contract
@@ -15,6 +33,16 @@ contract CentralRegistry is AccessControl, ICentralRegistry {
     bytes32 public constant WHITELISTED_CONTRACT_ROLE =
         keccak256("WHITELISTED_CONTRACT_ROLE");
 
+    // AUDIT RESPONSE - Finding #7: Access-Control Role Confusion
+    // Design Note: This contract uses a hybrid access control model:
+    // 1. MAPPING-BASED: factoryContracts and whitelistedContracts mappings are the primary access control
+    //    - Used by SusumiPlusToken.mint() and other contracts for authorization checks
+    // 2. ROLE-BASED: OpenZeppelin AccessControl roles (ADMIN_ROLE, WHITELISTED_CONTRACT_ROLE)
+    //    - Used for admin functions and potential future role-based checks
+    // Current State: Roles are granted when contracts are whitelisted, but mint() uses mapping checks
+    // Design Intent: Mappings provide fund-type-specific authorization, roles provide general permissions
+    // Future Consideration: Standardize on one mechanism or document explicit use cases for each
+    
     // Mapping to keep track of registered factory contracts based on fund type
     mapping(uint8 => mapping(address => bool)) public factoryContracts;
     // Mapping to keep track of whitelisted contracts based on fund type
@@ -31,6 +59,15 @@ contract CentralRegistry is AccessControl, ICentralRegistry {
       @notice Transfers ownership to a new address.
      @dev Only callable by an account with DEFAULT_ADMIN_ROLE.
      @param newOwner The address of the new owner.
+     
+     AUDIT RESPONSE - Finding #8: Unsafe Ownership Transfer Pattern
+     Current Implementation Note:
+     - Uses single-step ownership transfer (immediate role grant/revoke)
+     - Design Intent: Simple and immediate transfer for development/testing phase
+     - Risk: Typo in address = permanent loss of control
+     - Current Approach: Relies on careful deployment and testing
+     - Audit Recommendation: Implement two-step transfer (propose + accept) before mainnet
+     - Additional Recommendation: Move admin control to multisig wallet before production deployment
      */
     function transferOwnership(
         address newOwner
